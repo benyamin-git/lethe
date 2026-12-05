@@ -1,0 +1,1437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lethe — Android mockups</title>
+<style>
+  /* ---------- canonical fonts (copied next to the mockup) ---------- */
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("assets/fonts/Vazirmatn-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+
+  /* ---------- house tokens, per theme ---------- */
+  .theme-light {
+    color-scheme: light;
+    --bg: #fffbfe;
+    --surface-1: #ffffff;
+    --surface-2: #f8f4f6;
+    --surface-3: #f2ecef;
+    --surface-4: #ece5e9;
+    --surface-5: #e6e0e9;
+    --on-surface: #1c1b1f;
+    --text-2: #5f5a64;
+    --text-body: #3a363e;
+    --outline: #79747e;
+    --outline-variant: #cac4d0;
+    --outline-soft: #ece6ea;
+    --primary: #35639c;
+    --on-primary: #ffffff;
+    --primary-surface: #ecf4ff;
+    --primary-line: #b0c6e4;
+    --profit: #146c2e;
+    --loss: #b3261e;
+    --warning: #7a5900;
+    --scrim: rgba(28, 27, 31, .38);
+    --shadow: none;
+  }
+  .theme-dark {
+    color-scheme: dark;
+    --bg: #141318;
+    --surface-1: #17161b;
+    --surface-2: #1a191e;
+    --surface-3: #1d1c21;
+    --surface-4: #211f25;
+    --surface-5: #242228;
+    --on-surface: #e6e1e5;
+    --text-2: #a9a3ad;
+    --text-body: #c8c3cc;
+    --outline: #938f99;
+    --outline-variant: #35333b;
+    --outline-soft: #242229;
+    --primary: #7daeec;
+    --on-primary: #00284a;
+    --primary-surface: #161d27;
+    --primary-line: #2c3e56;
+    --profit: #6dd58c;
+    --loss: #f2b8b5;
+    --warning: #ffdf9e;
+    --scrim: rgba(0, 0, 0, .62);
+    --shadow: none;
+  }
+  .theme-oled {
+    color-scheme: dark;
+    --bg: #000000;
+    --surface-1: #060608;
+    --surface-2: #0a0a0b;
+    --surface-3: #0e0e10;
+    --surface-4: #121214;
+    --surface-5: #161618;
+    --on-surface: #e8e6ea;
+    --text-2: #a8a3ad;
+    --text-body: #c8c4cc;
+    --outline: #6f6a74;
+    --outline-variant: #232328;
+    --outline-soft: #17171a;
+    --primary: #7daeec;
+    --on-primary: #00284a;
+    --primary-surface: #0a1019;
+    --primary-line: #25384f;
+    --profit: #6dd58c;
+    --loss: #ffb4ab;
+    --warning: #ffdf9e;
+    --scrim: rgba(0, 0, 0, .68);
+    --shadow: none;
+  }
+
+  /* ---------- shared constants ---------- */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #0b0b0d;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: flex-start;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .screen {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--on-surface);
+    border: 1px solid #2a2a30;
+    border-radius: 18px;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+  }
+  .frame-android { width: 411px; height: 891px; }
+
+  /* ---------- type roles ---------- */
+  .t-label {
+    font-size: 12px; line-height: 16px; font-weight: 500;
+    letter-spacing: .14em; text-transform: uppercase;
+  }
+  .t-micro { font-size: 12px; line-height: 16px; font-weight: 400; }
+  .t-body  { font-size: 14px; line-height: 20px; font-weight: 400; }
+  .t-prose { font-size: 16px; line-height: 24px; font-weight: 400; }
+  .t-title { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.01em; }
+  .t-heading { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.02em; }
+  .t-display { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; }
+  .t-numeric { font-size: 32px; line-height: 32px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+  .muted { color: var(--text-2); }
+  .body-text { color: var(--text-body); }
+  .primary-text { color: var(--primary); }
+  .profit { color: var(--profit); }
+  .loss { color: var(--loss); }
+  .warning { color: var(--warning); }
+
+  /* ---------- shell ---------- */
+  .statusbar {
+    flex: 0 0 28px; height: 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; font-size: 12px; color: var(--text-2);
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .app-head {
+    flex: 0 0 48px; height: 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 0 16px;
+    border-bottom: 1px solid var(--outline-soft);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .brand-mark {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: var(--primary); color: var(--on-primary);
+    display: grid; place-items: center; flex: 0 0 24px;
+    font-size: 14px; line-height: 20px; font-weight: 700;
+  }
+  .head-actions { display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    position: relative;
+    width: 40px; height: 40px; display: grid; place-items: center;
+    border: 0; border-radius: 8px; background: transparent; color: var(--on-surface);
+    cursor: pointer;
+  }
+  .icon-btn::after { content: ""; position: absolute; inset: -4px; border-radius: 10px; }
+  .icon-btn.primary { color: var(--primary); }
+
+  /* ---------- app-specific shell ---------- */
+  .tabbar {
+    flex: 0 0 48px; height: 48px;
+    display: flex; align-items: center; gap: 4px;
+    padding: 0 16px; border-bottom: 1px solid var(--outline-soft);
+    overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tabbar .tab { flex: 0 0 auto; }
+  button.tab {
+    border: 0; background: transparent;
+    font-family: "JetBrains Mono", monospace; cursor: pointer;
+  }
+  .tab {
+    position: relative;
+    height: 32px; padding: 0 12px; display: inline-flex; align-items: center;
+    border-radius: 6px; font-size: 14px; color: var(--text-2);
+  }
+  .tab::after { content: ""; position: absolute; inset: -8px 0; border-radius: 8px; }
+  .tab.active { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+
+  .content {
+    flex: 1 1 auto; min-height: 0; overflow: auto;
+    padding: 16px; display: flex; flex-direction: column; gap: 24px;
+  }
+  .content > * { flex-shrink: 0; }
+  .gesture-bar { flex: 0 0 24px; display: grid; place-items: center; }
+  .gesture-bar span { width: 108px; height: 4px; border-radius: 999px; background: var(--outline-variant); }
+
+  .bottom-nav {
+    flex: 0 0 64px; height: 64px;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--outline-soft); background: var(--bg);
+  }
+  .nav-item {
+    position: relative; border: 0; background: transparent; color: var(--text-2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font: 500 12px/16px "JetBrains Mono", monospace;
+    min-height: 48px; cursor: pointer;
+  }
+  .nav-item .icon { width: 20px; height: 20px; }
+  .nav-item.active { color: var(--on-primary); background: var(--primary); border-radius: 12px; margin: 6px 8px; }
+  .nav-item.active::before { display: none; }
+
+  .mini-player {
+    position: relative; flex: 0 0 56px; height: 56px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 12px;
+    border-top: 1px solid var(--outline-soft); background: var(--surface-1);
+  }
+  .mini-progress { position: absolute; inset-block-start: 0; inset-inline: 0; height: 2px; background: var(--surface-3); }
+  .mini-progress span { display: block; height: 100%; width: 38%; background: var(--primary); }
+  .mini-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+  .mini-title { font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-sub { font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .selection-bar {
+    flex: 0 0 64px; height: 64px;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--outline-variant); background: var(--surface-4);
+  }
+  .selection-action {
+    border: 0; background: transparent; color: var(--on-surface);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font: 500 12px/16px "JetBrains Mono", monospace;
+    min-height: 48px; cursor: pointer;
+  }
+  .selection-action .icon { width: 20px; height: 20px; }
+  .selection-action.primary-text { color: var(--primary); }
+  .selection-action.loss { color: var(--loss); }
+
+  .bottom-actions {
+    flex: 0 0 64px; display: flex; gap: 8px; align-items: center;
+    padding: 8px 16px; border-top: 1px solid var(--outline-variant); background: var(--bg);
+  }
+  .bottom-actions .btn-primary { flex: 1; }
+  .bottom-actions .btn-text { flex: 0 0 auto; }
+
+  /* ---------- sections and panels ---------- */
+  .section { display: flex; flex-direction: column; gap: 8px; }
+  .section-head {
+    min-height: 48px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px;
+  }
+  .section-title { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+  .count {
+    min-width: 22px; height: 22px; padding: 0 6px;
+    display: inline-grid; place-items: center;
+    border: 1px solid var(--outline-variant); border-radius: 6px;
+    background: var(--surface-3); color: var(--text-2);
+    font-size: 12px; letter-spacing: 0;
+  }
+  .link-action {
+    border: 0; background: transparent; color: var(--primary);
+    font: 600 12px/16px "JetBrains Mono", monospace; letter-spacing: .04em;
+    display: inline-flex; align-items: center; min-height: 48px;
+    padding: 0 8px; margin-inline-end: -8px; cursor: pointer;
+  }
+
+  .card {
+    background: var(--surface-2); border: 1px solid var(--outline-variant);
+    border-radius: 12px; padding: 16px;
+  }
+  .group {
+    background: var(--surface-2); border: 1px solid var(--outline-variant);
+    border-radius: 12px; overflow: hidden;
+  }
+  .row {
+    min-height: 56px; display: flex; align-items: center; gap: 12px;
+    padding: 8px 14px; background: transparent;
+  }
+  .row.two-line { min-height: 64px; }
+  .row + .row { border-top: 1px solid var(--outline-soft); }
+  .row-icon {
+    width: 32px; height: 32px; flex: 0 0 32px; border-radius: 8px;
+    display: grid; place-items: center;
+    background: var(--surface-3); border: 1px solid var(--outline-variant);
+    color: var(--text-2);
+  }
+  .row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .row-title { font-size: 14px; line-height: 20px; }
+  .row-sub { font-size: 12px; line-height: 16px; color: var(--text-2); }
+  .row-trail { color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+
+  .accent-panel {
+    background: var(--primary-surface); border: 1px solid var(--primary-line);
+    border-radius: 12px; padding: 16px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  }
+  .accent-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .accent-label { color: var(--text-2); }
+  .accent-value { color: var(--primary); }
+  .accent-note { color: var(--on-surface); opacity: .82; }
+
+  /* ---------- controls ---------- */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    min-height: 48px; padding: 0 16px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid transparent; background: transparent; color: var(--on-surface);
+    font: 600 14px/20px "JetBrains Mono", monospace; letter-spacing: 0;
+    cursor: pointer;
+  }
+  .btn-primary { background: var(--primary); color: var(--on-primary); }
+  .btn-tonal { background: var(--surface-3); border-color: var(--outline-variant); }
+  .btn-text { color: var(--primary); padding: 0 10px; }
+  .btn.loss { color: var(--loss); }
+  .btn:disabled { opacity: .38; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label, .field-label {
+    font-size: 12px; line-height: 16px; font-weight: 500;
+    color: var(--text-2); letter-spacing: .04em;
+  }
+  .input {
+    height: 48px; width: 100%; padding: 0 12px;
+    background: var(--surface-1); color: var(--on-surface);
+    border: 1px solid var(--outline-variant); border-radius: 6px;
+    font: 400 14px/20px "JetBrains Mono", monospace;
+  }
+  .input.focused {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--primary);
+  }
+  .input::placeholder { color: var(--text-2); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 24px; padding: 0 8px; border-radius: 6px;
+    border: 1px solid var(--outline-variant); background: var(--surface-2);
+    font-size: 12px; line-height: 16px; white-space: nowrap;
+  }
+  .chip .dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+  .chip-primary { color: var(--primary); border-color: var(--primary-line); background: var(--primary-surface); }
+  .chip-profit { color: var(--profit); }
+  .chip-warning { color: var(--warning); }
+  .chip-loss { color: var(--loss); }
+
+  .add-row {
+    width: 100%; height: 48px; border: 1px dashed var(--outline-variant); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    color: var(--text-2); background: transparent;
+    font: 400 14px/20px "JetBrains Mono", monospace; cursor: pointer;
+  }
+
+  /* ---------- sheet ---------- */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 2; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+    background: var(--surface-4); border-top: 1px solid var(--outline-variant);
+    border-radius: 16px 16px 0 0; padding: 8px 16px 24px;
+    display: flex; flex-direction: column; gap: 16px;
+    max-height: 88%;
+  }
+  .sheet-handle { width: 36px; height: 4px; border-radius: 999px; background: var(--outline-variant); margin: 4px auto 8px; }
+  .sheet-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sheet-body { overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+
+  /* ---------- app-specific helpers ---------- */
+  .stack { display: flex; flex-direction: column; }
+  .hstack { display: flex; align-items: center; }
+  .spread { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .grow { flex: 1 1 auto; min-width: 0; }
+  .toolbar-row { min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .toolbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .hscroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .hscroll::-webkit-scrollbar { display: none; }
+
+  .icon { width: 20px; height: 20px; display: block; }
+  .icon-sm { width: 16px; height: 16px; }
+  .icon-lg { width: 24px; height: 24px; }
+
+  .cover {
+    width: 40px; height: 40px; flex: 0 0 40px; border-radius: 8px;
+    background: var(--surface-3); border: 1px solid var(--outline-variant);
+    display: grid; place-items: center; color: var(--primary);
+    font-size: 14px; line-height: 20px; font-weight: 600;
+  }
+  .cover-sm { width: 32px; height: 32px; flex-basis: 32px; font-size: 12px; line-height: 16px; }
+  .cover-lg { width: 96px; height: 96px; flex-basis: 96px; font-size: 24px; line-height: 30px; }
+  .cover-alt { background: var(--primary-surface); border-color: var(--primary-line); }
+
+  .album-card { flex: 0 0 132px; padding: 12px; }
+  .album-card .cover-art { width: 108px; height: 108px; flex: 0 0 108px; font-size: 24px; line-height: 30px; }
+  .album-card .album-title { margin-top: 8px; font-weight: 600; }
+  .album-card .album-sub { margin-top: 0; }
+
+  .cover-art {
+    width: 100%; aspect-ratio: 1; border-radius: 12px;
+    background: var(--surface-3); border: 1px solid var(--outline-variant);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; color: var(--primary);
+  }
+  .art-letter { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; }
+  .art-label { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .14em; color: var(--text-2); }
+  .art-rule { width: 64px; height: 2px; border-radius: 999px; background: var(--primary); }
+
+  .song-row { min-height: 56px; padding: 8px 12px; gap: 10px; }
+  .song-row.selected { background: var(--surface-3); }
+  .song-row .row-main { gap: 2px; }
+  .song-row .row-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .duration { color: var(--text-2); font-size: 12px; line-height: 16px; }
+  .now-dot { display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: var(--primary); margin-inline-end: 6px; vertical-align: 2px; }
+
+  .checkbox {
+    width: 20px; height: 20px; flex: 0 0 20px;
+    border: 1px solid var(--outline); border-radius: 4px;
+    display: grid; place-items: center;
+    color: var(--on-primary); background: transparent;
+  }
+  .checkbox.checked { background: var(--primary); border-color: var(--primary); }
+  .checkbox .icon { width: 14px; height: 14px; }
+
+  .week-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .week-stat { display: flex; flex-direction: column; gap: 2px; }
+  .week-stat + .week-stat { border-inline-start: 1px solid var(--outline-soft); padding-inline-start: 8px; }
+  .week-stat .value { font-size: 20px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--outline-variant); border-radius: 12px;
+    background: var(--surface-2); overflow: hidden;
+  }
+  .stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; }
+  .stat:nth-child(odd) { border-inline-end: 1px solid var(--outline-soft); }
+  .stat:nth-child(-n+2) { border-bottom: 1px solid var(--outline-soft); }
+  .stat .value { font-size: 20px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .now-art { width: 100%; aspect-ratio: 1; flex: 0 0 auto; margin-inline: auto; }
+  .now-info { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+
+  .transport { display: flex; align-items: center; justify-content: center; gap: 32px; }
+  .transport .icon-btn { width: 48px; height: 48px; }
+  .play-btn {
+    width: 56px; height: 56px; border-radius: 999px; border: 0;
+    background: var(--primary); color: var(--on-primary);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .play-btn .icon { width: 24px; height: 24px; }
+
+  .seek-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .seek { position: relative; height: 16px; display: flex; align-items: center; }
+  .seek-track { width: 100%; height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+  .seek-fill { width: 38%; height: 100%; background: var(--primary); }
+  .seek-thumb {
+    position: absolute; inset-inline-start: 38%; inset-block-start: 50%;
+    transform: translate(-50%, -50%); width: 12px; height: 12px;
+    border-radius: 999px; background: var(--primary); border: 2px solid var(--bg);
+  }
+  .seek-meta { display: flex; justify-content: space-between; }
+
+  .segmented {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+    height: 48px; border: 1px solid var(--outline-variant); border-radius: 6px;
+    background: var(--surface-2);
+  }
+  .seg-option {
+    border: 1px solid transparent; border-radius: 4px; background: transparent;
+    color: var(--text-2); display: flex; align-items: center; justify-content: center;
+    gap: 6px; font: 500 14px/20px "JetBrains Mono", monospace; min-height: 38px;
+    cursor: pointer;
+  }
+  .seg-option.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .seg-option .icon { width: 16px; height: 16px; }
+
+  .secondary-actions { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; margin-top: auto; }
+  .secondary-action {
+    border: 0; background: transparent; color: var(--text-2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font: 500 12px/16px "JetBrains Mono", monospace;
+    min-width: 48px; min-height: 48px; cursor: pointer;
+  }
+  .secondary-action.primary-text { color: var(--primary); }
+
+  .edit-head { display: flex; align-items: center; gap: 12px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  .bulk-field {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 8px 10px; border: 1px solid var(--outline-variant);
+    border-radius: 8px; background: var(--surface-2);
+  }
+  .bulk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .switch {
+    width: 32px; height: 20px; flex: 0 0 32px; padding: 0;
+    border: 1px solid var(--outline-variant); border-radius: 999px;
+    background: var(--surface-3); position: relative; cursor: pointer;
+  }
+  .switch::after {
+    content: ""; position: absolute; inset-block-start: 2px; inset-inline-start: 2px;
+    width: 14px; height: 14px; border-radius: 999px; background: var(--text-2);
+  }
+  .switch.on { background: var(--primary); border-color: var(--primary); }
+  .switch.on::after { background: var(--on-primary); inset-inline-start: 14px; }
+
+  .rank { width: 20px; flex: 0 0 20px; color: var(--text-2); font-size: 12px; line-height: 16px; }
+  .bar { width: 100%; height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--primary); }
+
+  .heatmap-card {
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 16px; border: 1px solid var(--outline-variant);
+    border-radius: 12px; background: var(--surface-2);
+  }
+  .heatmap {
+    display: grid; grid-auto-flow: column;
+    grid-template-rows: repeat(7, 10px);
+    grid-auto-columns: 10px; gap: 3px;
+    overflow-x: auto;
+  }
+  .heat-cell { width: 10px; height: 10px; border-radius: 2px; background: var(--surface-3); }
+  .heat-1 { background: var(--primary-surface); }
+  .heat-2 { background: var(--primary-line); }
+  .heat-3 { background: var(--primary); }
+  .heat-legend { display: flex; align-items: center; gap: 4px; color: var(--text-2); font-size: 12px; line-height: 16px; }
+  .heat-legend .heat-cell { width: 8px; height: 8px; }
+
+  .story { background: var(--primary-surface); }
+  .story .app-head { border-bottom-color: var(--primary-line); }
+  .story .content { gap: 20px; }
+  .story-dots { display: flex; gap: 6px; align-items: center; }
+  .story-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--primary-line); }
+  .story-dot.active { width: 18px; background: var(--primary); }
+  .story-hero { display: flex; flex-direction: column; gap: 4px; }
+  .story-number { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; color: var(--primary); }
+  .story-rule { height: 1px; background: var(--primary-line); width: 100%; }
+  .story-row { display: flex; align-items: center; gap: 12px; }
+  .story-row .cover { background: var(--bg); border-color: var(--primary-line); }
+  .story-stat { display: flex; align-items: baseline; gap: 8px; }
+
+  .sync-status {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px; border: 1px solid var(--outline-variant);
+    border-radius: 12px; background: var(--surface-2);
+  }
+  .sync-url { align-items: flex-start; }
+  .sync-url .row-main { gap: 4px; }
+  .sync-subline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sync-subline .row-sub { white-space: nowrap; }
+  .drag-handle {
+    border: 0; background: transparent; color: var(--text-2);
+    width: 32px; height: 48px; display: grid; place-items: center;
+    flex: 0 0 32px; cursor: pointer;
+  }
+  .font-probe {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    opacity: 0; pointer-events: none; font-family: "Vazirmatn";
+  }
+</style>
+</head>
+<body>
+
+<!-- icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13" y="5" width="4" height="14" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><rect x="5" y="5" width="2" height="14" rx="1" fill="currentColor"/><path d="M19 5l-10 7 10 7z" fill="currentColor"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><rect x="17" y="5" width="2" height="14" rx="1" fill="currentColor"/><path d="M5 5l10 7-10 7z" fill="currentColor"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24">
+      <path d="M4 7h3c4 0 5 10 10 10h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M17 4l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M4 17h3c4 0 5-10 10-10h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M17 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-list" viewBox="0 0 24 24">
+      <path d="M8 6h12M8 12h12M8 18h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24">
+      <path d="M17 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M3 11V9a4 4 0 0 1 4-4h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M7 22l-4-4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M21 13v2a4 4 0 0 1-4 4H3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20 13l-7 7-9-9V4h7l9 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="13" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="6" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 18h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-drag" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5M4 12a8 8 0 0 1 14-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7v5h5M20 17v-5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l10-2v11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="14" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M5 14v5h14v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12l3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="14" width="16" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="7" r="1" fill="currentColor"/><circle cx="8" cy="17" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-equalizer" viewBox="0 0 24 24"><path d="M6 16V8M12 20V4M18 16V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="font-probe" aria-hidden="true">Aa</div>
+
+<template id="screens">
+  <!-- 01 · Library Home -->
+  <section class="screen frame-android theme-light" data-screen-base="01-home">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <div class="brand"><span class="brand-mark">L</span>Lethe</div>
+      <div class="head-actions"><span class="chip"><span class="dot"></span>Offline</span></div>
+    </header>
+    <nav class="tabbar" aria-label="Library sections">
+      <button class="tab active" aria-current="page">Home</button>
+      <button class="tab">Songs</button>
+      <button class="tab">Albums</button>
+      <button class="tab">Artists</button>
+      <button class="tab">Genres</button>
+      <button class="tab">Playlists</button>
+      <button class="tab">Folders</button>
+    </nav>
+    <div class="content">
+      <div class="stack" style="gap:4px">
+        <span class="t-label muted">Saturday, 5 Dec</span>
+        <span class="t-heading">Good evening</span>
+        <span class="t-micro muted">1,284 songs · 96 albums · offline</span>
+      </div>
+
+      <div class="accent-panel">
+        <div class="accent-main">
+          <span class="t-label accent-label">Shuffle</span>
+          <span class="t-title accent-value">1,284 songs</span>
+          <span class="t-micro accent-note">Across 96 albums · 4 days, 6 hours</span>
+        </div>
+        <button class="icon-btn primary" aria-label="Shuffle all"><svg class="icon icon-lg"><use href="#i-play"/></svg></button>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Continue</span><button class="link-action">SEE ALL</button></div>
+        <div class="hscroll">
+          <article class="card album-card">
+            <div class="cover-art cover-alt"><span class="art-letter" style="font-size:24px;line-height:30px">G</span></div>
+            <div class="t-body album-title">Glass Harbor</div>
+            <div class="t-micro muted album-sub">Aria Dial</div>
+          </article>
+          <article class="card album-card">
+            <div class="cover-art"><span class="art-letter" style="font-size:24px;line-height:30px">S</span></div>
+            <div class="t-body album-title">Slow Current</div>
+            <div class="t-micro muted album-sub">Juniper Vale</div>
+          </article>
+          <article class="card album-card">
+            <div class="cover-art"><span class="art-letter" style="font-size:24px;line-height:30px">P</span></div>
+            <div class="t-body album-title">Paper Sun</div>
+            <div class="t-micro muted album-sub">Oskar Lane</div>
+          </article>
+          <article class="card album-card">
+            <div class="cover-art"><span class="art-letter" style="font-size:24px;line-height:30px">L</span></div>
+            <div class="t-body album-title">Low Tide</div>
+            <div class="t-micro muted album-sub">Mira Sol</div>
+          </article>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Playlists</span><button class="link-action">SEE ALL</button></div>
+        <div class="group">
+          <div class="row">
+            <span class="row-icon"><svg class="icon"><use href="#i-music"/></svg></span>
+            <div class="row-main"><span class="row-title">Late Night Drive</span><span class="row-sub">24 songs · 1h 42m</span></div>
+            <div class="row-trail"><svg class="icon icon-sm"><use href="#i-chevron"/></svg></div>
+          </div>
+          <div class="row">
+            <span class="row-icon"><svg class="icon"><use href="#i-music"/></svg></span>
+            <div class="row-main"><span class="row-title">Focus</span><span class="row-sub">18 songs · 1h 08m</span></div>
+            <div class="row-trail"><svg class="icon icon-sm"><use href="#i-chevron"/></svg></div>
+          </div>
+          <div class="row">
+            <span class="row-icon"><svg class="icon"><use href="#i-music"/></svg></span>
+            <div class="row-main"><span class="row-title">Sunday Morning</span><span class="row-sub">32 songs · 2h 15m</span></div>
+            <div class="row-trail"><svg class="icon icon-sm"><use href="#i-chevron"/></svg></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">This week</span><button class="link-action">STATS</button></div>
+        <div class="card">
+          <div class="week-stats">
+            <div class="week-stat"><span class="t-micro muted">Listening</span><span class="value">4h 12m</span></div>
+            <div class="week-stat"><span class="t-micro muted">Plays</span><span class="value">68</span></div>
+            <div class="week-stat"><span class="t-micro muted">Artists</span><span class="value">12</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Recently added</span><button class="link-action">SEE ALL</button></div>
+        <div class="group">
+          <div class="row song-row">
+            <span class="cover cover-alt">N</span>
+            <div class="row-main"><span class="row-title">Nightfall</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+            <span class="duration">3:42</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">S</span>
+            <div class="row-main"><span class="row-title">Static Bloom</span><span class="row-sub">North Arc · Paper Sun</span></div>
+            <span class="duration">4:08</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">L</span>
+            <div class="row-main"><span class="row-title">Low Tide</span><span class="row-sub">Mira Sol · Low Tide</span></div>
+            <span class="duration">3:16</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mini-player">
+      <div class="mini-progress"><span></span></div>
+      <div class="cover cover-sm cover-alt">N</div>
+      <div class="mini-main"><span class="mini-title">Nightfall</span><span class="mini-sub">Aria Dial</span></div>
+      <button class="icon-btn" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+      <button class="icon-btn" aria-label="Open queue"><svg class="icon"><use href="#i-list"/></svg></button>
+    </div>
+    <nav class="bottom-nav" aria-label="Main">
+      <button class="nav-item active" aria-current="page"><svg class="icon"><use href="#i-library"/></svg><span>Library</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-search"/></svg><span>Search</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-stats"/></svg><span>Stats</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 02 · Songs selection -->
+  <section class="screen frame-android theme-light" data-screen-base="02-songs">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Exit selection"><svg class="icon"><use href="#i-close"/></svg></button>
+      <span class="t-title">2 selected</span>
+      <button class="btn btn-text">Select all</button>
+    </header>
+    <div class="content" style="gap:8px">
+      <div class="toolbar-row">
+        <div class="toolbar-left"><span class="t-micro muted">1,284 songs</span><span class="chip"><svg class="icon icon-sm"><use href="#i-sort"/></svg>Title</span></div>
+        <button class="icon-btn" aria-label="Filter songs"><svg class="icon"><use href="#i-filter"/></svg></button>
+      </div>
+      <div class="group" role="listbox" aria-label="Songs" aria-multiselectable="true">
+        <div class="row song-row selected" role="option" aria-selected="true">
+          <span class="checkbox checked" role="checkbox" aria-checked="true" aria-label="Select Nightfall"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span class="cover cover-alt">N</span>
+          <div class="row-main"><span class="row-title">Nightfall</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+          <span class="duration">3:42</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Glass Harbor"></span>
+          <span class="cover">G</span>
+          <div class="row-main"><span class="row-title">Glass Harbor</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+          <span class="duration">4:06</span>
+        </div>
+        <div class="row song-row selected" role="option" aria-selected="true">
+          <span class="checkbox checked" role="checkbox" aria-checked="true" aria-label="Select Low Tide"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span class="cover">L</span>
+          <div class="row-main"><span class="row-title">Low Tide</span><span class="row-sub">Mira Sol · Low Tide</span></div>
+          <span class="duration">3:16</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Static Bloom"></span>
+          <span class="cover">S</span>
+          <div class="row-main"><span class="row-title">Static Bloom</span><span class="row-sub">North Arc · Paper Sun</span></div>
+          <span class="duration">4:08</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Paper Sun"></span>
+          <span class="cover">P</span>
+          <div class="row-main"><span class="row-title">Paper Sun</span><span class="row-sub">Oskar Lane · Paper Sun</span></div>
+          <span class="duration">3:51</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Slow Current"></span>
+          <span class="cover">S</span>
+          <div class="row-main"><span class="row-title">Slow Current</span><span class="row-sub">Juniper Vale · Slow Current</span></div>
+          <span class="duration">5:12</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Harbor Lights"></span>
+          <span class="cover">H</span>
+          <div class="row-main"><span class="row-title">Harbor Lights</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+          <span class="duration">3:28</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Soft Focus"></span>
+          <span class="cover">F</span>
+          <div class="row-main"><span class="row-title">Soft Focus</span><span class="row-sub">Juniper Vale · Slow Current</span></div>
+          <span class="duration">4:22</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Afterimage"></span>
+          <span class="cover">A</span>
+          <div class="row-main"><span class="row-title">Afterimage</span><span class="row-sub">North Arc · Paper Sun</span></div>
+          <span class="duration">3:58</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Quiet Hours"></span>
+          <span class="cover">Q</span>
+          <div class="row-main"><span class="row-title">Quiet Hours</span><span class="row-sub">Mira Sol · Low Tide</span></div>
+          <span class="duration">2:54</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Paper Moon"></span>
+          <span class="cover">P</span>
+          <div class="row-main"><span class="row-title">Paper Moon</span><span class="row-sub">Oskar Lane · Paper Sun</span></div>
+          <span class="duration">3:34</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Coastline"></span>
+          <span class="cover">C</span>
+          <div class="row-main"><span class="row-title">Coastline</span><span class="row-sub">Mira Sol · Low Tide</span></div>
+          <span class="duration">4:01</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Drift"></span>
+          <span class="cover">D</span>
+          <div class="row-main"><span class="row-title">Drift</span><span class="row-sub">Juniper Vale · Slow Current</span></div>
+          <span class="duration">4:47</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Tidal"></span>
+          <span class="cover">T</span>
+          <div class="row-main"><span class="row-title">Tidal</span><span class="row-sub">North Arc · Paper Sun</span></div>
+          <span class="duration">3:22</span>
+        </div>
+      </div>
+    </div>
+    <div class="selection-bar" aria-label="Selection actions">
+      <button class="selection-action primary-text"><svg class="icon"><use href="#i-edit"/></svg><span>Edit tags</span></button>
+      <button class="selection-action"><svg class="icon"><use href="#i-list"/></svg><span>Queue</span></button>
+      <button class="selection-action"><svg class="icon"><use href="#i-plus"/></svg><span>Playlist</span></button>
+      <button class="selection-action loss"><svg class="icon"><use href="#i-trash"/></svg><span>Delete</span></button>
+    </div>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 03 · Playlist detail -->
+  <section class="screen frame-android theme-light" data-screen-base="03-playlist">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <span class="t-label muted">Playlist</span>
+      <button class="icon-btn" aria-label="Playlist actions"><svg class="icon"><use href="#i-more"/></svg></button>
+    </header>
+    <div class="content">
+      <div class="hstack" style="align-items:flex-start; gap:16px">
+        <div class="cover cover-lg cover-alt">LD</div>
+        <div class="stack" style="gap:4px">
+          <span class="t-heading">Late Night Drive</span>
+          <span class="t-micro muted">24 songs · 1h 42m</span>
+          <span class="t-body muted">Slow synths and long roads.</span>
+          <span class="t-micro muted">Updated 2 days ago</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" style="flex:1"><svg class="icon"><use href="#i-play"/></svg>Play</button>
+        <button class="btn btn-tonal" style="flex:1"><svg class="icon"><use href="#i-shuffle"/></svg>Shuffle</button>
+      </div>
+      <div class="section">
+        <div class="section-head"><span class="t-label">Tracks</span><span class="count">24</span></div>
+        <div class="group">
+          <div class="row song-row">
+            <span class="cover cover-alt">N</span>
+            <div class="row-main"><span class="row-title"><span class="now-dot"></span>Nightfall</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+            <span class="duration">3:42</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">G</span>
+            <div class="row-main"><span class="row-title">Glass Harbor</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+            <span class="duration">4:06</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">L</span>
+            <div class="row-main"><span class="row-title">Low Tide</span><span class="row-sub">Mira Sol · Low Tide</span></div>
+            <span class="duration">3:16</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">S</span>
+            <div class="row-main"><span class="row-title">Static Bloom</span><span class="row-sub">North Arc · Paper Sun</span></div>
+            <span class="duration">4:08</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">P</span>
+            <div class="row-main"><span class="row-title">Paper Sun</span><span class="row-sub">Oskar Lane · Paper Sun</span></div>
+            <span class="duration">3:51</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">S</span>
+            <div class="row-main"><span class="row-title">Slow Current</span><span class="row-sub">Juniper Vale · Slow Current</span></div>
+            <span class="duration">5:12</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">H</span>
+            <div class="row-main"><span class="row-title">Harbor Lights</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+            <span class="duration">3:28</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">F</span>
+            <div class="row-main"><span class="row-title">Soft Focus</span><span class="row-sub">Juniper Vale · Slow Current</span></div>
+            <span class="duration">4:22</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mini-player">
+      <div class="mini-progress"><span></span></div>
+      <div class="cover cover-sm cover-alt">N</div>
+      <div class="mini-main"><span class="mini-title">Nightfall</span><span class="mini-sub">Aria Dial</span></div>
+      <button class="icon-btn" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+      <button class="icon-btn" aria-label="Open queue"><svg class="icon"><use href="#i-list"/></svg></button>
+    </div>
+    <nav class="bottom-nav" aria-label="Main">
+      <button class="nav-item active" aria-current="page"><svg class="icon"><use href="#i-library"/></svg><span>Library</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-search"/></svg><span>Search</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-stats"/></svg><span>Stats</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 04 · Now Playing -->
+  <section class="screen frame-android theme-light" data-screen-base="04-now-playing">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Close now playing"><svg class="icon"><use href="#i-down"/></svg></button>
+      <span class="t-label muted">Now playing</span>
+      <button class="icon-btn" aria-label="More"><svg class="icon"><use href="#i-more"/></svg></button>
+    </header>
+    <div class="content" style="gap:20px">
+      <div class="cover-art now-art">
+        <span class="art-letter">N</span>
+        <span class="art-rule"></span>
+        <span class="art-label">ARIA DIAL</span>
+      </div>
+      <div class="now-info">
+        <div class="stack" style="gap:2px">
+          <span class="t-heading">Nightfall</span>
+          <span class="t-body muted">Aria Dial · Glass Harbor</span>
+        </div>
+        <button class="icon-btn" aria-label="Favorite"><svg class="icon"><use href="#i-heart"/></svg></button>
+      </div>
+      <div class="seek-wrap">
+        <div class="seek"><div class="seek-track"><div class="seek-fill"></div></div><div class="seek-thumb"></div></div>
+        <div class="seek-meta t-micro muted"><span>1:24</span><span>3:42</span></div>
+      </div>
+      <div class="stack" style="gap:8px">
+        <span class="t-label muted">Playback mode</span>
+        <div class="segmented" role="group" aria-label="Playback mode">
+          <button class="seg-option active" aria-pressed="true"><svg class="icon icon-sm"><use href="#i-list"/></svg>In order</button>
+          <button class="seg-option" aria-pressed="false"><svg class="icon icon-sm"><use href="#i-shuffle"/></svg>Shuffle</button>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="icon-btn" aria-label="Previous"><svg class="icon icon-lg"><use href="#i-prev"/></svg></button>
+        <button class="play-btn" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+        <button class="icon-btn" aria-label="Next"><svg class="icon icon-lg"><use href="#i-next"/></svg></button>
+      </div>
+      <div class="secondary-actions">
+        <button class="secondary-action" aria-label="Repeat off"><svg class="icon"><use href="#i-repeat"/></svg><span>Repeat</span></button>
+        <button class="secondary-action" aria-label="Open queue"><svg class="icon"><use href="#i-list"/></svg><span>Queue</span></button>
+        <button class="secondary-action" aria-label="Edit tags"><svg class="icon"><use href="#i-tag"/></svg><span>Tags</span></button>
+        <button class="secondary-action" aria-label="Share"><svg class="icon"><use href="#i-share"/></svg><span>Share</span></button>
+      </div>
+    </div>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 05 · Queue -->
+  <section class="screen frame-android theme-light" data-screen-base="05-queue">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <span class="t-title">Queue</span>
+      <button class="icon-btn" aria-label="Queue actions"><svg class="icon"><use href="#i-more"/></svg></button>
+    </header>
+    <div class="content" style="gap:16px">
+      <div class="accent-panel">
+        <div class="accent-main">
+          <span class="t-label accent-label">Now playing</span>
+          <span class="t-title accent-value">Nightfall</span>
+          <span class="t-micro accent-note">Aria Dial · Glass Harbor</span>
+        </div>
+        <span class="chip primary-text"><span class="dot"></span>Playing</span>
+      </div>
+      <div class="section">
+        <div class="section-head">
+          <div class="section-title"><span class="t-label">Next up</span><span class="count">12</span></div>
+          <button class="link-action">SAVE AS PLAYLIST</button>
+        </div>
+        <span class="t-micro muted">Drag to reorder · changes apply immediately</span>
+        <div class="group" role="list">
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Glass Harbor"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">G</span>
+            <div class="row-main"><span class="row-title">Glass Harbor</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+            <span class="duration">4:06</span>
+            <button class="icon-btn" aria-label="Remove Glass Harbor from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Low Tide"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">L</span>
+            <div class="row-main"><span class="row-title">Low Tide</span><span class="row-sub">Mira Sol · Low Tide</span></div>
+            <span class="duration">3:16</span>
+            <button class="icon-btn" aria-label="Remove Low Tide from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Static Bloom"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">S</span>
+            <div class="row-main"><span class="row-title">Static Bloom</span><span class="row-sub">North Arc · Paper Sun</span></div>
+            <span class="duration">4:08</span>
+            <button class="icon-btn" aria-label="Remove Static Bloom from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Paper Sun"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">P</span>
+            <div class="row-main"><span class="row-title">Paper Sun</span><span class="row-sub">Oskar Lane · Paper Sun</span></div>
+            <span class="duration">3:51</span>
+            <button class="icon-btn" aria-label="Remove Paper Sun from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Slow Current"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">S</span>
+            <div class="row-main"><span class="row-title">Slow Current</span><span class="row-sub">Juniper Vale · Slow Current</span></div>
+            <span class="duration">5:12</span>
+            <button class="icon-btn" aria-label="Remove Slow Current from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Harbor Lights"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">H</span>
+            <div class="row-main"><span class="row-title">Harbor Lights</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+            <span class="duration">3:28</span>
+            <button class="icon-btn" aria-label="Remove Harbor Lights from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Soft Focus"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">F</span>
+            <div class="row-main"><span class="row-title">Soft Focus</span><span class="row-sub">Juniper Vale · Slow Current</span></div>
+            <span class="duration">4:22</span>
+            <button class="icon-btn" aria-label="Remove Soft Focus from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Afterimage"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">A</span>
+            <div class="row-main"><span class="row-title">Afterimage</span><span class="row-sub">North Arc · Paper Sun</span></div>
+            <span class="duration">3:58</span>
+            <button class="icon-btn" aria-label="Remove Afterimage from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+        </div>
+        <button class="btn btn-text loss" style="align-self:flex-start"><svg class="icon"><use href="#i-trash"/></svg>Clear queue</button>
+      </div>
+    </div>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 06 · Tag editor -->
+  <section class="screen frame-android theme-light" data-screen-base="06-tag-editor">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <span class="t-label muted">Edit tags</span>
+      <span class="t-micro muted">1 track</span>
+    </header>
+    <div class="content" style="gap:16px">
+      <div class="edit-head">
+        <div class="cover cover-lg cover-alt">N</div>
+        <div class="stack grow" style="gap:2px"><span class="t-title">Nightfall</span><span class="t-micro muted">Aria Dial · FLAC · 3:42</span></div>
+        <button class="btn btn-text">Change</button>
+      </div>
+      <div class="stack" style="gap:8px">
+        <span class="t-label muted">Track</span>
+        <div class="field"><span class="field-label">Title</span><input class="input focused" value="Nightfall" aria-label="Title"></div>
+        <div class="field"><span class="field-label">Artist</span><input class="input" value="Aria Dial" aria-label="Artist"></div>
+        <div class="field"><span class="field-label">Album</span><input class="input" value="Glass Harbor" aria-label="Album"></div>
+        <div class="field"><span class="field-label">Album artist</span><input class="input" value="Aria Dial" aria-label="Album artist"></div>
+      </div>
+      <div class="stack" style="gap:8px">
+        <span class="t-label muted">Release</span>
+        <div class="form-grid-3">
+          <div class="field"><span class="field-label">Year</span><input class="input" value="2026" aria-label="Year"></div>
+          <div class="field"><span class="field-label">Track</span><input class="input" value="4" aria-label="Track number"></div>
+          <div class="field"><span class="field-label">Disc</span><input class="input" value="1" aria-label="Disc number"></div>
+        </div>
+        <div class="field"><span class="field-label">Genre</span><input class="input" value="Dream Pop" aria-label="Genre"></div>
+        <div class="field"><span class="field-label">Composer</span><input class="input" value="Aria Dial" aria-label="Composer"></div>
+        <div class="field"><span class="field-label">Comment</span><input class="input" value="Recorded at the old harbor." aria-label="Comment"></div>
+      </div>
+    </div>
+    <div class="bottom-actions">
+      <button class="btn btn-primary">Save changes</button>
+      <button class="btn btn-text">Cancel</button>
+    </div>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 07 · Bulk edit sheet -->
+  <section class="screen frame-android theme-light" data-screen-base="07-bulk-edit">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Exit selection"><svg class="icon"><use href="#i-close"/></svg></button>
+      <span class="t-title">2 selected</span>
+      <button class="btn btn-text">Select all</button>
+    </header>
+    <div class="content" style="gap:8px">
+      <div class="toolbar-row">
+        <div class="toolbar-left"><span class="t-micro muted">1,284 songs</span><span class="chip"><svg class="icon icon-sm"><use href="#i-sort"/></svg>Title</span></div>
+        <button class="icon-btn" aria-label="Filter songs"><svg class="icon"><use href="#i-filter"/></svg></button>
+      </div>
+      <div class="group" role="listbox" aria-label="Songs" aria-multiselectable="true">
+        <div class="row song-row selected" role="option" aria-selected="true">
+          <span class="checkbox checked" role="checkbox" aria-checked="true" aria-label="Select Nightfall"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span class="cover cover-alt">N</span>
+          <div class="row-main"><span class="row-title">Nightfall</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+          <span class="duration">3:42</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Glass Harbor"></span>
+          <span class="cover">G</span>
+          <div class="row-main"><span class="row-title">Glass Harbor</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+          <span class="duration">4:06</span>
+        </div>
+        <div class="row song-row selected" role="option" aria-selected="true">
+          <span class="checkbox checked" role="checkbox" aria-checked="true" aria-label="Select Low Tide"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span class="cover">L</span>
+          <div class="row-main"><span class="row-title">Low Tide</span><span class="row-sub">Mira Sol · Low Tide</span></div>
+          <span class="duration">3:16</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Static Bloom"></span>
+          <span class="cover">S</span>
+          <div class="row-main"><span class="row-title">Static Bloom</span><span class="row-sub">North Arc · Paper Sun</span></div>
+          <span class="duration">4:08</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Paper Sun"></span>
+          <span class="cover">P</span>
+          <div class="row-main"><span class="row-title">Paper Sun</span><span class="row-sub">Oskar Lane · Paper Sun</span></div>
+          <span class="duration">3:51</span>
+        </div>
+        <div class="row song-row" role="option" aria-selected="false">
+          <span class="checkbox" role="checkbox" aria-checked="false" aria-label="Select Slow Current"></span>
+          <span class="cover">S</span>
+          <div class="row-main"><span class="row-title">Slow Current</span><span class="row-sub">Juniper Vale · Slow Current</span></div>
+          <span class="duration">5:12</span>
+        </div>
+      </div>
+    </div>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-label="Edit 2 tracks">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span class="t-title">Edit 2 tracks</span>
+        <button class="icon-btn" aria-label="Close bulk editor"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="sheet-body">
+        <span class="t-micro muted">Only fields you switch on will change. The rest stay untouched.</span>
+        <div class="bulk-field">
+          <div class="bulk-head"><span class="field-label">Title</span><button class="switch" role="switch" aria-checked="false" aria-label="Change title"></button></div>
+        </div>
+        <div class="bulk-field">
+          <div class="bulk-head"><span class="field-label">Artist</span><button class="switch" role="switch" aria-checked="false" aria-label="Change artist"></button></div>
+        </div>
+        <div class="bulk-field">
+          <div class="bulk-head"><span class="field-label">Album</span><button class="switch on" role="switch" aria-checked="true" aria-label="Change album"></button></div>
+          <input class="input" value="Glass Harbor" aria-label="Album">
+        </div>
+        <div class="bulk-field">
+          <div class="bulk-head"><span class="field-label">Album artist</span><button class="switch" role="switch" aria-checked="false" aria-label="Change album artist"></button></div>
+        </div>
+        <div class="bulk-field">
+          <div class="bulk-head"><span class="field-label">Genre</span><button class="switch" role="switch" aria-checked="false" aria-label="Change genre"></button></div>
+        </div>
+        <div class="bulk-field">
+          <div class="bulk-head"><span class="field-label">Year</span><button class="switch" role="switch" aria-checked="false" aria-label="Change year"></button></div>
+        </div>
+        <div class="spread"><span class="t-micro muted">2 tracks · 1 field will change</span></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" style="flex:1">Apply to 2 tracks</button>
+          <button class="btn btn-tonal" style="flex:1">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 08 · Stats dashboard -->
+  <section class="screen frame-android theme-light" data-screen-base="08-stats">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <span class="t-title">Stats</span>
+      <div class="head-actions"><span class="chip">2026</span><button class="icon-btn" aria-label="Export stats"><svg class="icon"><use href="#i-share"/></svg></button></div>
+    </header>
+    <div class="content">
+      <div class="accent-panel">
+        <div class="accent-main">
+          <span class="t-label accent-label">Listening time · 2026</span>
+          <span class="t-numeric accent-value">12,480 min</span>
+          <span class="t-micro accent-note">1,284 plays · 96 artists · 214 albums</span>
+        </div>
+        <span class="chip">On track</span>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><span class="t-micro muted">Plays</span><span class="value">1,284</span></div>
+        <div class="stat"><span class="t-micro muted">Artists</span><span class="value">96</span></div>
+        <div class="stat"><span class="t-micro muted">Albums</span><span class="value">214</span></div>
+        <div class="stat"><span class="t-micro muted">Streak</span><span class="value">12 days</span></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Top artists</span><button class="link-action">SEE ALL</button></div>
+        <div class="group">
+          <div class="row"><span class="rank">1</span><span class="cover cover-alt">AD</span><div class="row-main"><span class="row-title">Aria Dial</span><span class="row-sub">Dream Pop</span></div><div class="row-trail"><span class="t-body muted">8h 12m</span></div></div>
+          <div class="row"><span class="rank">2</span><span class="cover">JV</span><div class="row-main"><span class="row-title">Juniper Vale</span><span class="row-sub">Ambient</span></div><div class="row-trail"><span class="t-body muted">6h 40m</span></div></div>
+          <div class="row"><span class="rank">3</span><span class="cover">NA</span><div class="row-main"><span class="row-title">North Arc</span><span class="row-sub">Indie</span></div><div class="row-trail"><span class="t-body muted">5h 18m</span></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Top genres</span></div>
+        <div class="stack" style="gap:12px">
+          <div class="stack" style="gap:4px"><div class="spread"><span class="t-body">Dream Pop</span><span class="t-micro muted">32%</span></div><div class="bar"><span style="width:32%"></span></div></div>
+          <div class="stack" style="gap:4px"><div class="spread"><span class="t-body">Ambient</span><span class="t-micro muted">24%</span></div><div class="bar"><span style="width:24%"></span></div></div>
+          <div class="stack" style="gap:4px"><div class="spread"><span class="t-body">Indie</span><span class="t-micro muted">18%</span></div><div class="bar"><span style="width:18%"></span></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Listening</span><span class="t-micro muted">Last 12 weeks</span></div>
+        <div class="heatmap-card">
+          <div class="heatmap" aria-hidden="true">
+            <span class="heat-cell"></span><span class="heat-cell"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span><span class="heat-cell"></span>
+            <span class="heat-cell"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span>
+            <span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span>
+            <span class="heat-cell"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span><span class="heat-cell"></span>
+            <span class="heat-cell"></span><span class="heat-cell"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span>
+            <span class="heat-cell heat-1"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span>
+            <span class="heat-cell"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span><span class="heat-cell"></span>
+            <span class="heat-cell"></span><span class="heat-cell"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span>
+            <span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span>
+            <span class="heat-cell"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span><span class="heat-cell"></span>
+            <span class="heat-cell"></span><span class="heat-cell"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span>
+            <span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-3"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-1"></span><span class="heat-cell"></span>
+          </div>
+          <div class="spread">
+            <span class="t-micro muted">Most active: Tuesday evenings</span>
+            <div class="heat-legend"><span>Less</span><span class="heat-cell"></span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span><span class="heat-cell heat-3"></span><span>More</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Year in review</span></div>
+        <div class="card">
+          <div class="spread">
+            <div class="stack" style="gap:2px"><span class="t-title">Your 2026 in review</span><span class="t-micro muted">12,480 minutes, 96 artists, and one song on repeat.</span></div>
+            <button class="link-action">OPEN RECAP</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mini-player">
+      <div class="mini-progress"><span></span></div>
+      <div class="cover cover-sm cover-alt">N</div>
+      <div class="mini-main"><span class="mini-title">Nightfall</span><span class="mini-sub">Aria Dial</span></div>
+      <button class="icon-btn" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+      <button class="icon-btn" aria-label="Open queue"><svg class="icon"><use href="#i-list"/></svg></button>
+    </div>
+    <nav class="bottom-nav" aria-label="Main">
+      <button class="nav-item"><svg class="icon"><use href="#i-library"/></svg><span>Library</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-search"/></svg><span>Search</span></button>
+      <button class="nav-item active" aria-current="page"><svg class="icon"><use href="#i-stats"/></svg><span>Stats</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 09 · Year in Review -->
+  <section class="screen frame-android theme-light story" data-screen-base="09-year-review">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Close recap"><svg class="icon"><use href="#i-close"/></svg></button>
+      <span class="t-label muted">2026</span>
+      <button class="icon-btn" aria-label="Share recap"><svg class="icon"><use href="#i-share"/></svg></button>
+    </header>
+    <div class="content">
+      <div class="story-dots" aria-label="Story page 1 of 5">
+        <span class="story-dot active"></span><span class="story-dot"></span><span class="story-dot"></span><span class="story-dot"></span><span class="story-dot"></span>
+      </div>
+      <div class="story-hero">
+        <span class="t-label muted">Your year in music</span>
+        <span class="story-number">12,480</span>
+        <span class="t-body">minutes listened</span>
+      </div>
+      <div class="story-rule"></div>
+      <div class="story-row">
+        <div class="cover cover-lg cover-alt">AD</div>
+        <div class="stack" style="gap:2px"><span class="t-label muted">Top artist</span><span class="t-heading">Aria Dial</span><span class="t-micro muted">1,284 plays · 8h 12m</span></div>
+      </div>
+      <div class="story-row">
+        <div class="cover cover-alt">N</div>
+        <div class="stack" style="gap:2px"><span class="t-label muted">Top song</span><span class="t-title">Nightfall</span><span class="t-micro muted">86 plays</span></div>
+        <div class="grow"></div>
+        <button class="icon-btn" aria-label="Play Nightfall"><svg class="icon"><use href="#i-play"/></svg></button>
+      </div>
+      <div class="story-row">
+        <div class="cover cover-alt">GH</div>
+        <div class="stack" style="gap:2px"><span class="t-label muted">Top album</span><span class="t-title">Glass Harbor</span><span class="t-micro muted">84 plays · Aria Dial</span></div>
+      </div>
+      <div class="spread">
+        <div class="stack" style="gap:2px"><span class="t-label muted">Longest streak</span><span class="t-display primary-text">12 days</span></div>
+        <div class="stack" style="gap:2px"><span class="t-label muted">Artists</span><span class="t-display primary-text">96</span></div>
+      </div>
+      <div class="story-rule"></div>
+      <p class="t-prose" style="margin:0">96 artists. 214 albums. One year of listening, kept on your device.</p>
+      <button class="btn btn-primary" style="align-self:stretch; margin-top:auto"><svg class="icon"><use href="#i-share"/></svg>Share recap</button>
+    </div>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 10 · Sync setup -->
+  <section class="screen frame-android theme-light" data-screen-base="10-sync">
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <span class="t-title">Sync</span>
+      <span class="chip chip-profit"><span class="dot"></span>Synced</span>
+    </header>
+    <div class="content" style="gap:16px">
+      <div class="sync-status">
+        <span class="row-icon"><svg class="icon"><use href="#i-sync"/></svg></span>
+        <div class="row-main"><span class="row-title">Connected via Tailscale</span><span class="row-sub">Last sync 2h ago · 3 devices</span></div>
+        <span class="chip chip-profit"><span class="dot"></span>Online</span>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Server</span></div>
+        <div class="group">
+          <div class="row">
+            <span class="row-icon"><svg class="icon"><use href="#i-server"/></svg></span>
+            <div class="row-main"><span class="row-title">lethe.home</span><span class="row-sub">Self-hosted · Docker</span></div>
+            <button class="btn btn-text">Rename</button>
+          </div>
+          <div class="row two-line">
+            <span class="row-icon"><svg class="icon"><use href="#i-lock"/></svg></span>
+            <div class="row-main"><span class="row-title">Token</span><span class="row-sub">•••••••• · never expires</span></div>
+            <button class="btn btn-text">Replace</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><div class="section-title"><span class="t-label">Server URLs</span><span class="count">2</span></div></div>
+        <span class="t-micro muted">Tried in order; the first reachable URL wins.</span>
+        <div class="group">
+          <div class="row two-line sync-url">
+            <button class="drag-handle" aria-label="Reorder LAN URL"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <div class="row-main">
+              <span class="row-title">http://192.168.1.100:8080</span>
+              <div class="sync-subline"><span class="row-sub">LAN · Preferred</span><span class="chip chip-warning"><span class="dot"></span>Unreachable</span></div>
+            </div>
+            <button class="icon-btn" aria-label="More LAN URL"><svg class="icon"><use href="#i-more"/></svg></button>
+          </div>
+          <div class="row two-line sync-url">
+            <button class="drag-handle" aria-label="Reorder Tailscale URL"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <div class="row-main">
+              <span class="row-title">https://lethe.tailnet.ts.net</span>
+              <div class="sync-subline"><span class="row-sub">Tailscale · Fallback</span><span class="chip chip-profit"><span class="dot"></span>Active</span></div>
+            </div>
+            <button class="icon-btn" aria-label="More Tailscale URL"><svg class="icon"><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+        <button class="add-row"><svg class="icon"><use href="#i-plus"/></svg>Add server URL</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" style="flex:1"><svg class="icon"><use href="#i-sync"/></svg>Sync now</button>
+        <button class="btn btn-tonal" style="flex:1">Test connection</button>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Last sync</span></div>
+        <div class="group">
+          <div class="row"><span class="row-icon"><svg class="icon"><use href="#i-check-circle"/></svg></span><div class="row-main"><span class="row-title">Library metadata</span><span class="row-sub">2h ago</span></div></div>
+          <div class="row"><span class="row-icon"><svg class="icon"><use href="#i-check-circle"/></svg></span><div class="row-main"><span class="row-title">Playlists</span><span class="row-sub">2h ago</span></div></div>
+          <div class="row"><span class="row-icon"><svg class="icon"><use href="#i-check-circle"/></svg></span><div class="row-main"><span class="row-title">Listening history</span><span class="row-sub">2h ago</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="t-body" style="margin:0">Music files stay on this device. Sync only shares library metadata, playlists, and listening history.</p>
+      </div>
+
+      <button class="btn btn-text loss" style="align-self:flex-start"><svg class="icon"><use href="#i-trash"/></svg>Disconnect server</button>
+    </div>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+</template>
+
+<script>
+  const themes = ["light", "dark", "oled"];
+  const template = document.getElementById("screens");
+  const bases = [...template.content.querySelectorAll("[data-screen-base]")];
+  for (const base of bases) {
+    for (const theme of themes) {
+      const clone = base.cloneNode(true);
+      clone.classList.remove("theme-light", "theme-dark", "theme-oled");
+      clone.classList.add(`theme-${theme}`);
+      clone.dataset.screen = `${base.dataset.screenBase}-${theme}`;
+      clone.removeAttribute("data-screen-base");
+      document.body.append(clone);
+    }
+  }
+</script>
+</body>
+</html>
