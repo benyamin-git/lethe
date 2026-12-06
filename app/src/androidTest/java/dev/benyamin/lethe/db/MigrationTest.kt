@@ -89,6 +89,10 @@ class MigrationTest {
 
     @Test
     fun migrationFromOneToTwoPreservesTracksAndPlaylistsAndBuildsFtsIndex() = runBlocking {
+        // The helper keeps its file between runs; a stale database would make
+        // createDatabase(1) fail before the migration gets a chance to run.
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .deleteDatabase("migration-helper.db")
         val versionOne = helper.createDatabase(1)
         versionOne.execSQL(
             """

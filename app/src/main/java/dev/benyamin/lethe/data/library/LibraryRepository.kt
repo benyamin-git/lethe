@@ -37,6 +37,30 @@ class LibraryRepository @Inject constructor(
     fun recentlyAdded(limit: Int): Flow<List<Track>> = trackDao.observeRecentlyAdded(limit)
         .map { rows -> rows.map { it.toTrack() } }
 
+    fun albumTracks(key: String): Flow<List<Track>> = trackDao.observeAlbumTracks(key)
+        .map { rows -> rows.map { it.toTrack() } }
+
+    fun artistTracks(artist: String): Flow<List<Track>> = trackDao.observeArtistTracks(artist)
+        .map { rows -> rows.map { it.toTrack() } }
+
+    fun artistAlbums(artist: String): Flow<List<AlbumSummary>> =
+        trackDao.observeArtistAlbums(artist).map { rows -> rows.map { it.toSummary() } }
+
+    fun genreTracks(genre: String): Flow<List<Track>> = trackDao.observeGenreTracks(genre)
+        .map { rows -> rows.map { it.toTrack() } }
+
+    fun folderTracks(path: String): Flow<List<Track>> = trackDao.observeFolderTracks(path)
+        .map { rows -> rows.map { it.toTrack() } }
+
+    fun folder(path: String): Flow<FolderSummary?> = folderDao.observeByPath(path)
+        .map { folder -> folder?.toSummary() }
+
+    fun subfolders(path: String): Flow<List<FolderSummary>> = folderDao.observeChildren(path)
+        .map { rows -> rows.map { it.toSummary() } }
+
+    fun rootFolders(): Flow<List<FolderSummary>> = folderDao.observeTopLevel()
+        .map { rows -> rows.map { it.toSummary() } }
+
     fun albums(): Flow<List<AlbumSummary>> = trackDao.observeAlbumSummaries()
         .map { rows -> rows.map { it.toSummary() } }
 
@@ -49,8 +73,7 @@ class LibraryRepository @Inject constructor(
     fun playlists(): Flow<List<PlaylistSummary>> = playlistDao.observeSummaries()
         .map { rows -> rows.map { it.toSummary() } }
 
-    fun folders(): Flow<List<FolderSummary>> = folderDao.observeAll()
-        .map { rows -> rows.map { it.toSummary() } }
+    fun folders(): Flow<List<FolderSummary>> = rootFolders()
 
     private companion object {
         const val PAGE_SIZE = 50

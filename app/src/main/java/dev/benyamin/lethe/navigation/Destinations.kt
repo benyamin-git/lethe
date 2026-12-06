@@ -1,5 +1,7 @@
 package dev.benyamin.lethe.navigation
 
+import android.net.Uri
+
 sealed interface Destination {
     val route: String
 
@@ -32,23 +34,23 @@ sealed interface Destination {
     }
 
     data class Playlist(val id: String) : Destination {
-        override val route = "playlist/$id"
+        override val route = "playlist/${Uri.encode(id)}"
     }
 
     data class Album(val key: String) : Destination {
-        override val route = "album/$key"
+        override val route = "album/${Uri.encode(key)}"
     }
 
     data class Artist(val name: String) : Destination {
-        override val route = "artist/$name"
+        override val route = "artist/${Uri.encode(name)}"
     }
 
     data class Genre(val name: String) : Destination {
-        override val route = "genre/$name"
+        override val route = "genre/${Uri.encode(name)}"
     }
 
     data class Folder(val path: String) : Destination {
-        override val route = "folder/$path"
+        override val route = "folder?path=${Uri.encode(path)}"
     }
 
     data class YearReview(val year: Int) : Destination {
@@ -97,6 +99,11 @@ sealed interface Destination {
 }
 
 enum class LibraryTab { Home, Songs, Albums, Artists, Genres, Playlists, Folders }
+
+const val ALBUM_ROUTE = "album/{key}"
+const val ARTIST_ROUTE = "artist/{name}"
+const val GENRE_ROUTE = "genre/{name}"
+const val FOLDER_ROUTE = "folder?path={path}"
 
 val topLevelDestinations = listOf(
     Destination.Library,

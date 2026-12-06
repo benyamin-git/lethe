@@ -47,6 +47,82 @@ interface TrackDao {
     )
     fun observeRecentlyAdded(limit: Int): Flow<List<TrackRecord>>
 
+    @Query(
+        """
+        SELECT t.*,
+            EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id) AS isExcluded,
+            (t.filePath = '') AS isMissing
+        FROM tracks t
+        WHERE t.deletedAt IS NULL
+            AND (COALESCE(NULLIF(t.albumArtist, ''), t.artist) || '|' || t.album) = :key
+        ORDER BY COALESCE(t.discNo, 0) ASC,
+            COALESCE(t.trackNo, 0) ASC,
+            t.title COLLATE NOCASE ASC
+        """,
+    )
+    fun observeAlbumTracks(key: String): Flow<List<TrackRecord>>
+
+    @Query(
+        """
+        SELECT t.*,
+            EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id) AS isExcluded,
+            (t.filePath = '') AS isMissing
+        FROM tracks t
+        WHERE t.deletedAt IS NULL AND t.artist = :artist
+        ORDER BY t.album COLLATE NOCASE ASC,
+            COALESCE(t.discNo, 0) ASC,
+            COALESCE(t.trackNo, 0) ASC,
+            t.title COLLATE NOCASE ASC
+        """,
+    )
+    fun observeArtistTracks(artist: String): Flow<List<TrackRecord>>
+
+    @Query(
+        """
+        SELECT COALESCE(NULLIF(albumArtist, ''), artist) || '|' || album AS `key`,
+            album AS title,
+            COALESCE(NULLIF(albumArtist, ''), artist) AS albumArtist,
+            MIN(year) AS year,
+            MAX(artworkHash) AS artworkHash,
+            COUNT(*) AS trackCount,
+            COALESCE(SUM(durationMs), 0) AS totalDurationMs
+        FROM tracks
+        WHERE deletedAt IS NULL AND artist = :artist
+        GROUP BY COALESCE(NULLIF(albumArtist, ''), artist), album
+        ORDER BY album COLLATE NOCASE ASC, albumArtist COLLATE NOCASE ASC
+        """,
+    )
+    fun observeArtistAlbums(artist: String): Flow<List<AlbumSummaryRow>>
+
+    @Query(
+        """
+        SELECT t.*,
+            EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id) AS isExcluded,
+            (t.filePath = '') AS isMissing
+        FROM tracks t
+        WHERE t.deletedAt IS NULL AND t.genre = :genre
+        ORDER BY t.title COLLATE NOCASE ASC
+        """,
+    )
+    fun observeGenreTracks(genre: String): Flow<List<TrackRecord>>
+
+    @Query(
+        """
+        SELECT t.*,
+            EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id) AS isExcluded,
+            (t.filePath = '') AS isMissing
+        FROM tracks t
+        WHERE t.deletedAt IS NULL
+            AND substr(t.relativePath, 1, length(:folderPath) + 1) = :folderPath || '/'
+            AND instr(substr(t.relativePath, length(:folderPath) + 2), '/') = 0
+        ORDER BY t.title COLLATE NOCASE ASC
+        """,
+    )
+    fun observeFolderTracks(folderPath: String): Flow<List<TrackRecord>>
+
+    @Query("SELECT relativePath FROM tracks WHERE deletedAt IS NULL")
+    suspend fun getRelativePaths(): List<String>
+
     @Query("SELECT COUNT(*) FROM tracks WHERE deletedAt IS NULL")
     fun observeCount(): Flow<Int>
 

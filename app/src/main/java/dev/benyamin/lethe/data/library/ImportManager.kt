@@ -22,6 +22,7 @@ class ImportManager @Inject constructor(
     private val trackDao: TrackDao,
     private val clock: Clock,
     private val safImport: SafImport,
+    private val folderIndexer: FolderIndexer,
 ) {
 
     suspend fun importTree(
@@ -70,6 +71,8 @@ class ImportManager @Inject constructor(
                 ),
             )
         }
+
+        folderIndexer.rebuild()
 
         ImportResult(imported = imported, skipped = skipped, failed = failures)
     }

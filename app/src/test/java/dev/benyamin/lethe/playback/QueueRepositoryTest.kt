@@ -235,4 +235,17 @@ private class FakeTrackDao : TrackDao {
     override fun observeArtistSummaries(): Flow<List<ArtistSummaryRow>> = flowOf(emptyList())
 
     override fun observeGenreSummaries(): Flow<List<GenreSummaryRow>> = flowOf(emptyList())
+
+    override fun observeAlbumTracks(key: String): Flow<List<TrackRecord>> = flowOf(emptyList())
+
+    override fun observeArtistTracks(artist: String): Flow<List<TrackRecord>> = flowOf(emptyList())
+
+    override fun observeArtistAlbums(artist: String): Flow<List<AlbumSummaryRow>> = flowOf(emptyList())
+
+    override fun observeGenreTracks(genre: String): Flow<List<TrackRecord>> = flowOf(emptyList())
+
+    override fun observeFolderTracks(folderPath: String): Flow<List<TrackRecord>> = flowOf(emptyList())
+
+    override suspend fun getRelativePaths(): List<String> =
+        tracks.values.map { it.relativePath }
 }

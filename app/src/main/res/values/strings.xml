@@ -155,4 +155,13 @@
     <string name="library_empty_artists">No artists yet</string>
     <string name="library_empty_genres">No genres yet</string>
     <string name="library_empty_folders">No folders yet</string>
+    <string name="detail_back">Back</string>
+    <string name="detail_play">Play</string>
+    <string name="detail_shuffle">Shuffle</string>
+    <string name="detail_songs">Songs</string>
+    <string name="detail_albums">Albums</string>
+    <string name="detail_subfolders">Folders</string>
+    <string name="detail_genre">Genre</string>
+    <string name="detail_empty">Nothing here yet</string>
+    <string name="detail_empty_body">Songs added to this collection will appear here.</string>
 </resources>

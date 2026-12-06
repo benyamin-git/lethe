@@ -30,6 +30,17 @@ class FakeTrackDao(
     var albumSummaries: List<AlbumSummaryRow> = emptyList()
     var artistSummaries: List<ArtistSummaryRow> = emptyList()
     var genreSummaries: List<GenreSummaryRow> = emptyList()
+    var albumTrackRecords: List<TrackRecord> = emptyList()
+    var artistTrackRecords: List<TrackRecord> = emptyList()
+    var artistAlbumRows: List<AlbumSummaryRow> = emptyList()
+    var genreTrackRecords: List<TrackRecord> = emptyList()
+    var folderTrackRecords: List<TrackRecord> = emptyList()
+    var relativePaths: List<String> = emptyList()
+    var lastAlbumKey: String? = null
+    var lastArtistTracks: String? = null
+    var lastArtistAlbums: String? = null
+    var lastGenreTracks: String? = null
+    var lastFolderTracks: String? = null
 
     override fun observeById(id: String): Flow<TrackEntity?> = flowOf(null)
     override suspend fun getById(id: String): TrackEntity? = null
@@ -64,6 +75,33 @@ class FakeTrackDao(
     override fun observeAlbumSummaries(): Flow<List<AlbumSummaryRow>> = flowOf(albumSummaries)
     override fun observeArtistSummaries(): Flow<List<ArtistSummaryRow>> = flowOf(artistSummaries)
     override fun observeGenreSummaries(): Flow<List<GenreSummaryRow>> = flowOf(genreSummaries)
+
+    override fun observeAlbumTracks(key: String): Flow<List<TrackRecord>> {
+        lastAlbumKey = key
+        return flowOf(albumTrackRecords)
+    }
+
+    override fun observeArtistTracks(artist: String): Flow<List<TrackRecord>> {
+        lastArtistTracks = artist
+        return flowOf(artistTrackRecords)
+    }
+
+    override fun observeArtistAlbums(artist: String): Flow<List<AlbumSummaryRow>> {
+        lastArtistAlbums = artist
+        return flowOf(artistAlbumRows)
+    }
+
+    override fun observeGenreTracks(genre: String): Flow<List<TrackRecord>> {
+        lastGenreTracks = genre
+        return flowOf(genreTrackRecords)
+    }
+
+    override fun observeFolderTracks(folderPath: String): Flow<List<TrackRecord>> {
+        lastFolderTracks = folderPath
+        return flowOf(folderTrackRecords)
+    }
+
+    override suspend fun getRelativePaths(): List<String> = relativePaths
 }
 
 class FakePlaylistDao(
@@ -98,12 +136,38 @@ class FakePlaylistDao(
 class FakeFolderDao(
     var folders: List<FolderEntity> = emptyList(),
 ) : FolderDao {
+    var lastReplaced: List<FolderEntity> = emptyList()
+
     override fun observeAll(): Flow<List<FolderEntity>> = flowOf(folders)
+    override fun observeTopLevel(): Flow<List<FolderEntity>> =
+        flowOf(folders.filter { !it.path.contains('/') })
+    override fun observeByPath(path: String): Flow<FolderEntity?> =
+        flowOf(folders.firstOrNull { it.path == path })
+    override fun observeChildren(parent: String): Flow<List<FolderEntity>> = flowOf(
+        folders.filter { folder ->
+            folder.path.startsWith("$parent/") &&
+                !folder.path.removePrefix("$parent/").contains('/')
+        },
+    )
     override suspend fun getAll(): List<FolderEntity> = folders
-    override suspend fun getByPath(path: String): FolderEntity? = null
-    override suspend fun upsert(folder: FolderEntity) = Unit
-    override suspend fun upsertAll(folders: List<FolderEntity>) = Unit
-    override suspend fun deleteAll() = Unit
+    override suspend fun getByPath(path: String): FolderEntity? =
+        folders.firstOrNull { it.path == path }
+    override suspend fun upsert(folder: FolderEntity) {
+        folders = folders.filterNot { it.path == folder.path } + folder
+    }
+    override suspend fun upsertAll(folders: List<FolderEntity>) {
+        val updated = this.folders.associateBy { it.path }.toMutableMap()
+        folders.forEach { updated[it.path] = it }
+        this.folders = updated.values.toList()
+    }
+    override suspend fun deleteAll() {
+        folders = emptyList()
+    }
+    override suspend fun replaceAll(folders: List<FolderEntity>) {
+        lastReplaced = folders
+        deleteAll()
+        upsertAll(folders)
+    }
 }
 
 class FakeTrackFtsDao(

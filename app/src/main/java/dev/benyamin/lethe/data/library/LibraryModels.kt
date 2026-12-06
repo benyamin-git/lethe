@@ -45,6 +45,10 @@ data class FolderSummary(
     val trackCount: Int,
 )
 
+/** Matches the SQL album grouping key: album artist with a fallback to artist. */
+fun albumKey(albumArtist: String, artist: String, album: String): String =
+    "${albumArtist.ifEmpty { artist }}|$album"
+
 fun TrackRecord.toTrack(): Track {
     val availability = when {
         isExcluded -> TrackAvailability.Excluded

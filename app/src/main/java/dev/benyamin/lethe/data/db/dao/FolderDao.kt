@@ -2,6 +2,7 @@ package dev.benyamin.lethe.data.db.dao
 
 import androidx.room3.Dao
 import androidx.room3.Query
+import androidx.room3.Transaction
 import androidx.room3.Upsert
 import dev.benyamin.lethe.data.db.entity.FolderEntity
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +12,25 @@ interface FolderDao {
 
     @Query("SELECT * FROM folders ORDER BY path COLLATE NOCASE")
     fun observeAll(): Flow<List<FolderEntity>>
+
+    @Query(
+        "SELECT * FROM folders WHERE instr(path, '/') = 0 " +
+            "ORDER BY displayName COLLATE NOCASE",
+    )
+    fun observeTopLevel(): Flow<List<FolderEntity>>
+
+    @Query("SELECT * FROM folders WHERE path = :path")
+    fun observeByPath(path: String): Flow<FolderEntity?>
+
+    @Query(
+        """
+        SELECT * FROM folders
+        WHERE substr(path, 1, length(:parent) + 1) = :parent || '/'
+            AND instr(substr(path, length(:parent) + 2), '/') = 0
+        ORDER BY displayName COLLATE NOCASE
+        """,
+    )
+    fun observeChildren(parent: String): Flow<List<FolderEntity>>
 
     @Query("SELECT * FROM folders ORDER BY path COLLATE NOCASE")
     suspend fun getAll(): List<FolderEntity>
@@ -26,4 +46,10 @@ interface FolderDao {
 
     @Query("DELETE FROM folders")
     suspend fun deleteAll()
+
+    @Transaction
+    suspend fun replaceAll(folders: List<FolderEntity>) {
+        deleteAll()
+        upsertAll(folders)
+    }
 }

@@ -19,3 +19,9 @@ fun formatTotalDuration(durationMs: Long): String {
 
 /** Grouped count for library summaries, e.g. `1,284`. */
 fun formatCount(count: Int): String = String.format(Locale.ENGLISH, "%,d", count)
+
+/** Joins non-blank metadata parts with the Quiet Current separator. */
+fun metaLine(vararg parts: String?): String = parts
+    .filterNotNull()
+    .filter { it.isNotBlank() }
+    .joinToString(" · ")

@@ -9,7 +9,20 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.navigation.ALBUM_ROUTE
+import dev.benyamin.lethe.navigation.ARTIST_ROUTE
+import dev.benyamin.lethe.navigation.FOLDER_ROUTE
+import dev.benyamin.lethe.navigation.GENRE_ROUTE
 import dev.benyamin.lethe.ui.components.PlaceholderScreen
+import dev.benyamin.lethe.ui.detail.AlbumScreen
+import dev.benyamin.lethe.ui.detail.AlbumViewModel
+import dev.benyamin.lethe.ui.detail.ArtistScreen
+import dev.benyamin.lethe.ui.detail.ArtistViewModel
+import dev.benyamin.lethe.ui.detail.DetailActions
+import dev.benyamin.lethe.ui.detail.FolderScreen
+import dev.benyamin.lethe.ui.detail.FolderViewModel
+import dev.benyamin.lethe.ui.detail.GenreScreen
+import dev.benyamin.lethe.ui.detail.GenreViewModel
 import dev.benyamin.lethe.ui.library.LibraryActions
 import dev.benyamin.lethe.ui.library.LibraryScreen
 import dev.benyamin.lethe.ui.library.LibraryViewModel
@@ -42,11 +55,25 @@ fun LetheNavHost(
                 actions = LibraryActions(
                     selectTab = viewModel::selectTab,
                     playSong = viewModel::playSong,
-                    openAlbum = {},
-                    openArtist = {},
-                    openGenre = {},
+                    openAlbum = { key ->
+                        navController.navigate(Destination.Album(key).route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    openArtist = { name ->
+                        navController.navigate(Destination.Artist(name).route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    openGenre = { name ->
+                        navController.navigate(Destination.Genre(name).route) {
+                            launchSingleTop = true
+                        }
+                    },
                     openPlaylist = {},
-                    openFolder = {},
+                    openFolder = { path ->
+                        navController.navigate(Destination.Folder(path).route)
+                    },
                     openStats = {
                         navController.navigate(Destination.Stats.route) {
                             launchSingleTop = true
@@ -60,6 +87,70 @@ fun LetheNavHost(
                     setSongSort = viewModel::setSongSort,
                     setSongFilter = viewModel::setSongFilter,
                 ),
+            )
+        }
+        composable(ALBUM_ROUTE) {
+            val viewModel: AlbumViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            AlbumScreen(
+                state = state,
+                actions = DetailActions(
+                    play = viewModel::play,
+                    shuffle = viewModel::shuffle,
+                    playSong = viewModel::playSong,
+                ),
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(ARTIST_ROUTE) {
+            val viewModel: ArtistViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            ArtistScreen(
+                state = state,
+                actions = DetailActions(
+                    play = viewModel::play,
+                    shuffle = viewModel::shuffle,
+                    playSong = viewModel::playSong,
+                    openAlbum = { key ->
+                        navController.navigate(Destination.Album(key).route) {
+                            launchSingleTop = true
+                        }
+                    },
+                ),
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(GENRE_ROUTE) {
+            val viewModel: GenreViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            GenreScreen(
+                state = state,
+                actions = DetailActions(
+                    play = viewModel::play,
+                    shuffle = viewModel::shuffle,
+                    playSong = viewModel::playSong,
+                ),
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(FOLDER_ROUTE) {
+            val viewModel: FolderViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            FolderScreen(
+                state = state,
+                actions = DetailActions(
+                    play = viewModel::play,
+                    shuffle = viewModel::shuffle,
+                    playSong = viewModel::playSong,
+                    openFolder = { path ->
+                        navController.navigate(Destination.Folder(path).route)
+                    },
+                ),
+                onBack = { navController.popBackStack() },
             )
         }
         composable(Destination.Search.route) {

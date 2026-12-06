@@ -112,11 +112,18 @@ class LibraryRepositoryTest {
         val folderDao = FakeFolderDao(
             folders = listOf(
                 FolderEntity(
-                    path = "/music/Root",
-                    importRoot = "/music",
-                    relativePath = "Root",
+                    path = "Root",
+                    importRoot = "Root",
+                    relativePath = "",
                     displayName = "Root",
                     trackCount = 3,
+                ),
+                FolderEntity(
+                    path = "Root/Nested",
+                    importRoot = "Root",
+                    relativePath = "Nested",
+                    displayName = "Nested",
+                    trackCount = 1,
                 ),
             ),
         )
@@ -132,6 +139,59 @@ class LibraryRepositoryTest {
         assertEquals("Mix", playlist.name)
         assertEquals(5, playlist.trackCount)
         assertEquals(listOf("a", "b", "c", "d"), playlist.coverHashes)
+        assertEquals(listOf("Root"), repository.folders().first().map { it.displayName })
+    }
+
+    @Test
+    fun detailQueriesPassKeysAndMapAvailability() = runBlocking {
+        val dao = FakeTrackDao().apply {
+            albumTrackRecords = listOf(
+                trackRecord(trackEntity(id = "album"), missing = true),
+            )
+            artistTrackRecords = listOf(trackRecord(trackEntity(id = "artist")))
+            genreTrackRecords = listOf(trackRecord(trackEntity(id = "genre")))
+            folderTrackRecords = listOf(trackRecord(trackEntity(id = "folder")))
+            artistAlbumRows = listOf(
+                AlbumSummaryRow(
+                    key = "Artist|Album",
+                    title = "Album",
+                    albumArtist = "Artist",
+                    year = 2026,
+                    artworkHash = null,
+                    trackCount = 1,
+                    totalDurationMs = 180_000L,
+                ),
+            )
+        }
+        val folderDao = FakeFolderDao(
+            folders = listOf(
+                FolderEntity("Root", "Root", "", "Root", 1),
+                FolderEntity("Root/Nested", "Root", "Nested", "Nested", 1),
+            ),
+        )
+        val repository = LibraryRepository(dao, FakePlaylistDao(), folderDao)
+
+        val album = repository.albumTracks("Artist|Album").first()
+        assertEquals(listOf("album"), album.map { it.id })
+        assertEquals(TrackAvailability.Missing, album.single().availability)
+        assertEquals("Artist|Album", dao.lastAlbumKey)
+
+        assertEquals(listOf("artist"), repository.artistTracks("Artist").first().map { it.id })
+        assertEquals("Artist", dao.lastArtistTracks)
+        assertEquals(
+            listOf("Artist|Album"),
+            repository.artistAlbums("Artist").first().map { it.key },
+        )
+        assertEquals("Artist", dao.lastArtistAlbums)
+
+        assertEquals(listOf("genre"), repository.genreTracks("Rock").first().map { it.id })
+        assertEquals("Rock", dao.lastGenreTracks)
+
+        assertEquals(listOf("folder"), repository.folderTracks("Root").first().map { it.id })
+        assertEquals("Root", dao.lastFolderTracks)
+
+        assertEquals("Root", repository.folder("Root").first()?.displayName)
+        assertEquals(listOf("Nested"), repository.subfolders("Root").first().map { it.displayName })
         assertEquals(listOf("Root"), repository.folders().first().map { it.displayName })
     }
 }
