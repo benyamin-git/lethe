@@ -67,6 +67,22 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun recentlyAddedPassesLimitAndMapsTracks() = runBlocking {
+        val dao = FakeTrackDao(
+            recentRecords = listOf(
+                trackRecord(trackEntity(id = "new"), missing = true),
+            ),
+        )
+        val repository = LibraryRepository(dao, FakePlaylistDao(), FakeFolderDao())
+
+        val recent = repository.recentlyAdded(6).first()
+
+        assertEquals(6, dao.lastRecentLimit)
+        assertEquals(listOf("new"), recent.map { it.id })
+        assertEquals(TrackAvailability.Missing, recent.single().availability)
+    }
+
+    @Test
     fun summariesMapRowsAndCapPlaylistCovers() = runBlocking {
         val trackDao = FakeTrackDao().apply {
             albumSummaries = listOf(

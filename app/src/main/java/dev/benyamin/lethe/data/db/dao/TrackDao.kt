@@ -34,6 +34,19 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE deletedAt IS NULL ORDER BY title COLLATE NOCASE")
     fun observeAll(): Flow<List<TrackEntity>>
 
+    @Query(
+        """
+        SELECT t.*,
+            EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id) AS isExcluded,
+            (t.filePath = '') AS isMissing
+        FROM tracks t
+        WHERE t.deletedAt IS NULL
+        ORDER BY t.addedAt DESC, t.title COLLATE NOCASE
+        LIMIT :limit
+        """,
+    )
+    fun observeRecentlyAdded(limit: Int): Flow<List<TrackRecord>>
+
     @Query("SELECT COUNT(*) FROM tracks WHERE deletedAt IS NULL")
     fun observeCount(): Flow<Int>
 

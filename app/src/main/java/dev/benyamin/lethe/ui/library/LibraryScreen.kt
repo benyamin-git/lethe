@@ -1,0 +1,144 @@
+package dev.benyamin.lethe.ui.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.paging.PagingData
+import dev.benyamin.lethe.R
+import dev.benyamin.lethe.data.library.Track
+import dev.benyamin.lethe.navigation.LibraryTab
+import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import kotlinx.coroutines.flow.Flow
+
+@Composable
+fun LibraryScreen(
+    state: LibraryUiState,
+    songs: Flow<PagingData<Track>>,
+    actions: LibraryActions,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .testTag("library-screen"),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .testTag("library-header"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "L",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onPrimary,
+                )
+            }
+            Text(
+                text = stringResource(R.string.library_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp),
+            )
+            OfflineChip()
+        }
+
+        LibraryTabBar(selected = state.selectedTab, onSelect = actions.selectTab)
+        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+
+        Box(modifier = Modifier.weight(1f)) {
+            when (state.selectedTab) {
+                LibraryTab.Home -> HomeTab(
+                    state = state,
+                    actions = actions,
+                )
+                LibraryTab.Songs -> SongsTab(
+                    songs = songs,
+                    count = state.songCount,
+                    sort = state.songSort,
+                    filter = state.songFilter,
+                    genres = state.genres,
+                    actions = actions,
+                )
+                LibraryTab.Albums -> AlbumsTab(
+                    albums = state.albums,
+                    onOpen = actions.openAlbum,
+                )
+                LibraryTab.Artists -> ArtistsTab(
+                    artists = state.artists,
+                    onOpen = actions.openArtist,
+                )
+                LibraryTab.Genres -> GenresTab(
+                    genres = state.genres,
+                    onOpen = actions.openGenre,
+                )
+                LibraryTab.Playlists -> PlaylistsTab(
+                    playlists = state.playlists,
+                    onOpen = actions.openPlaylist,
+                )
+                LibraryTab.Folders -> FoldersTab(
+                    folders = state.folders,
+                    onOpen = actions.openFolder,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfflineChip() {
+    val colors = LocalLetheColors.current
+    val shape = RoundedCornerShape(8.dp)
+
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .border(1.dp, colors.outlineVariant, shape)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(colors.textSecondary),
+        )
+        Text(
+            text = stringResource(R.string.library_offline),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textSecondary,
+        )
+    }
+}

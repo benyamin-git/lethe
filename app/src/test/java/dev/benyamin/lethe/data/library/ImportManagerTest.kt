@@ -280,6 +280,8 @@ private class FakeTrackDao : TrackDao {
 
     override fun observeAll(): Flow<List<TrackEntity>> = flowOf(tracks.values.toList())
 
+    override fun observeRecentlyAdded(limit: Int): Flow<List<TrackRecord>> = flowOf(emptyList())
+
     override fun observeCount(): Flow<Int> = flowOf(tracks.size)
 
     override fun observeLibrarySize(): Flow<Long> =

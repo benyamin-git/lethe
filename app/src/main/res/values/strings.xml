@@ -93,4 +93,66 @@
     <string name="settings_export_logs_confirm_action">Export</string>
     <string name="settings_export_logs_cancel">Cancel</string>
     <string name="settings_version">Version</string>
+
+    <string name="library_title">Lethe</string>
+    <string name="library_offline">Offline</string>
+    <string name="library_tab_home">Home</string>
+    <string name="library_tab_songs">Songs</string>
+    <string name="library_tab_albums">Albums</string>
+    <string name="library_tab_artists">Artists</string>
+    <string name="library_tab_genres">Genres</string>
+    <string name="library_tab_playlists">Playlists</string>
+    <string name="library_tab_folders">Folders</string>
+    <plurals name="library_song_count">
+        <item quantity="one">%1$s song</item>
+        <item quantity="other">%1$s songs</item>
+    </plurals>
+    <plurals name="library_album_count">
+        <item quantity="one">%1$s album</item>
+        <item quantity="other">%1$s albums</item>
+    </plurals>
+    <plurals name="library_play_count">
+        <item quantity="one">%1$s play</item>
+        <item quantity="other">%1$s plays</item>
+    </plurals>
+    <string name="library_song_meta">%1$s · %2$s</string>
+    <string name="library_home_counts">%1$s · %2$s · offline</string>
+    <string name="library_artist_meta">%1$s · %2$s</string>
+    <string name="library_playlist_meta">%1$s · %2$s</string>
+    <string name="library_week_stats">%1$s listened · %2$s</string>
+    <string name="library_sort_title">Title</string>
+    <string name="library_sort_artist">Artist</string>
+    <string name="library_sort_album">Album</string>
+    <string name="library_sort_date_added">Date added</string>
+    <string name="library_sort_duration">Duration</string>
+    <string name="library_filter">Filter songs</string>
+    <string name="library_filter_title">Filter songs</string>
+    <string name="library_filter_genre">Genre</string>
+    <string name="library_filter_format">Format</string>
+    <string name="library_filter_availability">Availability</string>
+    <string name="library_filter_all">All</string>
+    <string name="library_filter_clear">Clear filters</string>
+    <string name="library_filter_done">Done</string>
+    <string name="library_availability_downloaded">Downloaded</string>
+    <string name="library_availability_missing">Missing</string>
+    <string name="library_availability_excluded">Excluded</string>
+    <string name="library_section_continue">Continue</string>
+    <string name="library_section_playlists">Playlists</string>
+    <string name="library_section_week">This week</string>
+    <string name="library_section_recent">Recently added</string>
+    <string name="library_see_all">See all</string>
+    <string name="library_stats">Stats</string>
+    <string name="library_empty_continue">Nothing to continue yet</string>
+    <string name="library_empty_continue_body">Albums you start will show up here.</string>
+    <string name="library_empty_playlists">No playlists yet</string>
+    <string name="library_empty_playlists_body">Create a playlist to collect songs.</string>
+    <string name="library_empty_week">No listening yet</string>
+    <string name="library_empty_week_body">Play a song and your week appears here.</string>
+    <string name="library_empty_recent">Nothing here yet</string>
+    <string name="library_empty_songs">No songs yet</string>
+    <string name="library_empty_songs_body">Import a folder to bring your music in.</string>
+    <string name="library_empty_albums">No albums yet</string>
+    <string name="library_empty_artists">No artists yet</string>
+    <string name="library_empty_genres">No genres yet</string>
+    <string name="library_empty_folders">No folders yet</string>
 </resources>

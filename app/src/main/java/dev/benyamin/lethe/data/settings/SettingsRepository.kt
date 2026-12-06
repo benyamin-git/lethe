@@ -5,7 +5,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.Binds
@@ -15,11 +14,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.benyamin.lethe.ui.theme.ThemeMode
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 data class PlaybackSettings(
@@ -62,14 +59,6 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setKeepScreenOnInNowPlaying(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[KEEP_SCREEN_ON_IN_NOW_PLAYING] = enabled }
-    }
-
-    private fun DataStore<Preferences>.safeData(): Flow<Preferences> = data.catch { error ->
-        if (error is IOException) {
-            emit(emptyPreferences())
-        } else {
-            throw error
-        }
     }
 
     private companion object {

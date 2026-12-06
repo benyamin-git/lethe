@@ -34,6 +34,9 @@ class LibraryRepository @Inject constructor(
         )
     }.flow.map { pagingData -> pagingData.map { record -> record.toTrack() } }
 
+    fun recentlyAdded(limit: Int): Flow<List<Track>> = trackDao.observeRecentlyAdded(limit)
+        .map { rows -> rows.map { it.toTrack() } }
+
     fun albums(): Flow<List<AlbumSummary>> = trackDao.observeAlbumSummaries()
         .map { rows -> rows.map { it.toSummary() } }
 

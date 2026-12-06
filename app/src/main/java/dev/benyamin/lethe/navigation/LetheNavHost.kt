@@ -10,6 +10,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.PlaceholderScreen
+import dev.benyamin.lethe.ui.library.LibraryActions
+import dev.benyamin.lethe.ui.library.LibraryScreen
+import dev.benyamin.lethe.ui.library.LibraryViewModel
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingScreen
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
@@ -30,7 +33,34 @@ fun LetheNavHost(
 ) {
     NavHost(navController = navController, startDestination = startDestination) {
         composable(Destination.Library.route) {
-            PlaceholderScreen(stringResource(R.string.nav_library))
+            val viewModel: LibraryViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            LibraryScreen(
+                state = state,
+                songs = viewModel.songs,
+                actions = LibraryActions(
+                    selectTab = viewModel::selectTab,
+                    playSong = viewModel::playSong,
+                    openAlbum = {},
+                    openArtist = {},
+                    openGenre = {},
+                    openPlaylist = {},
+                    openFolder = {},
+                    openStats = {
+                        navController.navigate(Destination.Stats.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    openSearch = {
+                        navController.navigate(Destination.Search.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    setSongSort = viewModel::setSongSort,
+                    setSongFilter = viewModel::setSongFilter,
+                ),
+            )
         }
         composable(Destination.Search.route) {
             PlaceholderScreen(stringResource(R.string.nav_search))

@@ -1,0 +1,174 @@
+package dev.benyamin.lethe.ui.library
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.library.AlbumSummary
+import dev.benyamin.lethe.data.library.ArtistSummary
+import dev.benyamin.lethe.data.library.FolderSummary
+import dev.benyamin.lethe.data.library.GenreSummary
+import dev.benyamin.lethe.data.library.LibraryRepository
+import dev.benyamin.lethe.data.library.PlaylistSummary
+import dev.benyamin.lethe.data.library.SongFilter
+import dev.benyamin.lethe.data.library.SongSort
+import dev.benyamin.lethe.data.library.Track
+import dev.benyamin.lethe.data.settings.LibraryViewPreferences
+import dev.benyamin.lethe.navigation.LibraryTab
+import dev.benyamin.lethe.playback.PlaybackController
+import java.time.LocalTime
+import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class WeekStats(
+    val listeningMs: Long = 0L,
+    val plays: Int = 0,
+)
+
+data class HomeUiState(
+    val greeting: String = "",
+    val continueAlbums: List<AlbumSummary> = emptyList(),
+    val playlists: List<PlaylistSummary> = emptyList(),
+    val weekStats: WeekStats = WeekStats(),
+    val recentlyAdded: List<Track> = emptyList(),
+)
+
+data class LibraryUiState(
+    val selectedTab: LibraryTab = LibraryTab.Home,
+    val home: HomeUiState = HomeUiState(),
+    val songCount: Int = 0,
+    val songSort: SongSort = SongSort.Title,
+    val songFilter: SongFilter = SongFilter(),
+    val albums: List<AlbumSummary> = emptyList(),
+    val artists: List<ArtistSummary> = emptyList(),
+    val genres: List<GenreSummary> = emptyList(),
+    val playlists: List<PlaylistSummary> = emptyList(),
+    val folders: List<FolderSummary> = emptyList(),
+)
+
+data class LibraryActions(
+    val selectTab: (LibraryTab) -> Unit,
+    val playSong: (ids: List<String>, startIndex: Int) -> Unit,
+    val openAlbum: (String) -> Unit,
+    val openArtist: (String) -> Unit,
+    val openGenre: (String) -> Unit,
+    val openPlaylist: (String) -> Unit,
+    val openFolder: (String) -> Unit,
+    val openStats: () -> Unit,
+    val openSearch: () -> Unit,
+    val setSongSort: (SongSort) -> Unit,
+    val setSongFilter: (SongFilter) -> Unit,
+)
+
+@HiltViewModel
+class LibraryViewModel @Inject constructor(
+    private val libraryRepository: LibraryRepository,
+    private val preferences: LibraryViewPreferences,
+    private val playbackController: PlaybackController,
+    trackDao: TrackDao,
+    private val savedStateHandle: SavedStateHandle,
+) : ViewModel() {
+
+    private val selectedTab = savedStateHandle.getStateFlow(TAB_KEY, LibraryTab.Home)
+
+    val songs: Flow<PagingData<Track>> = combine(
+        preferences.songSort,
+        preferences.songFilter,
+    ) { sort, filter -> sort to filter }
+        .flatMapLatest { (sort, filter) -> libraryRepository.songs(sort, filter) }
+        .cachedIn(viewModelScope)
+
+    private val summaries = combine(
+        libraryRepository.albums(),
+        libraryRepository.artists(),
+        libraryRepository.genres(),
+    ) { albums, artists, genres -> Summaries(albums, artists, genres) }
+
+    private val collections = combine(
+        libraryRepository.playlists(),
+        libraryRepository.folders(),
+        trackDao.observeCount(),
+    ) { playlists, folders, count -> Collections(playlists, folders, count) }
+
+    private val recent = libraryRepository.recentlyAdded(RECENT_LIMIT)
+
+    val state: StateFlow<LibraryUiState> = combine(
+        selectedTab,
+        summaries,
+        collections,
+        recent,
+        combine(preferences.songSort, preferences.songFilter) { sort, filter ->
+            sort to filter
+        },
+    ) { tab, sums, cols, recentTracks, sortFilter ->
+        LibraryUiState(
+            selectedTab = tab,
+            home = HomeUiState(
+                greeting = greetingFor(LocalTime.now().hour),
+                playlists = cols.playlists,
+                recentlyAdded = recentTracks,
+            ),
+            songCount = cols.count,
+            songSort = sortFilter.first,
+            songFilter = sortFilter.second,
+            albums = sums.albums,
+            artists = sums.artists,
+            genres = sums.genres,
+            playlists = cols.playlists,
+            folders = cols.folders,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = LibraryUiState(),
+    )
+
+    fun selectTab(tab: LibraryTab) {
+        savedStateHandle[TAB_KEY] = tab
+    }
+
+    fun setSongSort(sort: SongSort) {
+        viewModelScope.launch { preferences.setSongSort(sort) }
+    }
+
+    fun setSongFilter(filter: SongFilter) {
+        viewModelScope.launch { preferences.setSongFilter(filter) }
+    }
+
+    fun playSong(ids: List<String>, startIndex: Int) {
+        playbackController.playTracks(ids, startIndex)
+    }
+
+    private data class Summaries(
+        val albums: List<AlbumSummary>,
+        val artists: List<ArtistSummary>,
+        val genres: List<GenreSummary>,
+    )
+
+    private data class Collections(
+        val playlists: List<PlaylistSummary>,
+        val folders: List<FolderSummary>,
+        val count: Int,
+    )
+
+    private companion object {
+        const val RECENT_LIMIT = 6
+        const val TAB_KEY = "library_tab"
+    }
+}
+
+internal fun greetingFor(hour: Int): String = when (hour) {
+    in 5..11 -> "Good morning"
+    in 12..17 -> "Good afternoon"
+    in 18..22 -> "Good evening"
+    else -> "Good night"
+}

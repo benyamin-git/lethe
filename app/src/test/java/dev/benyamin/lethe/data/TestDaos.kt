@@ -20,11 +20,13 @@ import kotlinx.coroutines.flow.flowOf
 
 class FakeTrackDao(
     var records: List<TrackRecord> = emptyList(),
+    var recentRecords: List<TrackRecord> = emptyList(),
 ) : TrackDao {
     var lastSort: Int? = null
     var lastGenre: String? = null
     var lastFormat: String? = null
     var lastAvailability: Int? = null
+    var lastRecentLimit: Int? = null
     var albumSummaries: List<AlbumSummaryRow> = emptyList()
     var artistSummaries: List<ArtistSummaryRow> = emptyList()
     var genreSummaries: List<GenreSummaryRow> = emptyList()
@@ -34,6 +36,10 @@ class FakeTrackDao(
     override fun observeDirty(): Flow<List<TrackEntity>> = flowOf(emptyList())
     override suspend fun getDirty(): List<TrackEntity> = emptyList()
     override fun observeAll(): Flow<List<TrackEntity>> = flowOf(emptyList())
+    override fun observeRecentlyAdded(limit: Int): Flow<List<TrackRecord>> {
+        lastRecentLimit = limit
+        return flowOf(recentRecords)
+    }
     override fun observeCount(): Flow<Int> = flowOf(0)
     override fun observeLibrarySize(): Flow<Long> = flowOf(0L)
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? = null

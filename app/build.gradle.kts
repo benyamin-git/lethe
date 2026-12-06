@@ -76,6 +76,7 @@ dependencies {
     implementation(libs.androidx.room3.runtime)
     implementation(libs.androidx.room3.paging)
     implementation(libs.androidx.paging.runtime)
+    implementation(libs.androidx.paging.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.media3.exoplayer)

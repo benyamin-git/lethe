@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -40,7 +38,7 @@ class NavigationTest {
     fun bottomNavOpensEachTopLevelScreen() {
         compose.setContent { LetheRoot() }
 
-        compose.onNodeWithTag("placeholder-title").assertTextEquals("Library")
+        compose.onNodeWithTag("library-screen").assertExists()
 
         compose.onNodeWithTag("nav-search").performClick()
         compose.onNodeWithTag("placeholder-title").assertTextEquals("Search")
@@ -52,7 +50,7 @@ class NavigationTest {
         compose.onNodeWithTag("settings-screen").assertExists()
 
         compose.onNodeWithTag("nav-library").performClick()
-        compose.onNodeWithTag("placeholder-title").assertTextEquals("Library")
+        compose.onNodeWithTag("library-screen").assertExists()
     }
 
     @Test
@@ -68,6 +66,6 @@ class NavigationTest {
         }
 
         compose.onNodeWithTag("lethe-content").assertWidthIsEqualTo(640.dp)
-        compose.onAllNodesWithTag("placeholder-title").assertCountEquals(1)
+        compose.onNodeWithTag("library-screen").assertExists()
     }
 }

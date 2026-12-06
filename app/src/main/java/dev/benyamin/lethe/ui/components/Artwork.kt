@@ -67,8 +67,8 @@ fun Artwork(
         val letterSize = (width.value * 0.11f).coerceIn(12f, 32f).sp
         val labelSize = (width.value * 0.045f).coerceIn(7f, 12f).sp
         val ruleWidth = (width * 0.28f).coerceIn(20.dp, 64.dp)
-        val showLabel = width >= 120.dp
-        val showRule = width >= 80.dp
+        val showLabel = width >= 280.dp
+        val showRule = width >= 200.dp
 
         if (bitmap != null) {
             Image(
