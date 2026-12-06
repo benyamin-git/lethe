@@ -1,0 +1,14 @@
+services:
+  lethe-server:
+    image: ghcr.io/benyamin-git/lethe-server:latest
+    container_name: lethe-server
+    ports:
+      - "7412:8080"
+    volumes:
+      - lethe-data:/data
+    environment:
+      LETHE_LOG: info
+    restart: unless-stopped
+
+volumes:
+  lethe-data:

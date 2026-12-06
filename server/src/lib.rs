@@ -1,0 +1,11 @@
+pub mod config;
+pub mod error;
+pub mod routes;
+pub mod state;
+
+use axum::Router;
+use state::AppState;
+
+pub fn app(state: AppState) -> Router {
+    routes::router().with_state(state)
+}
