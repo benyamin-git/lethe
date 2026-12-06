@@ -1,2 +1,10 @@
 .ai-state
 node_modules/
+.gradle/
+local.properties
+**/build/
+.kotlin/
+server/target/
+.idea/
+*.iml
+.DS_Store
