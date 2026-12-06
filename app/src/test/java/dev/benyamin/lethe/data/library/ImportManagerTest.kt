@@ -1,0 +1,296 @@
+package dev.benyamin.lethe.data.library
+
+import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.db.entity.TrackEntity
+import dev.benyamin.lethe.data.tags.TagReader
+import dev.benyamin.lethe.data.tags.TrackTags
+import dev.benyamin.lethe.util.Clock
+import dev.benyamin.lethe.util.sha256
+import dev.benyamin.lethe.util.trackIdForSha256
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class ImportManagerTest {
+
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
+    private lateinit var storage: TestLibraryStorage
+    private lateinit var trackDao: FakeTrackDao
+
+    private val clock = Clock { 1_000L }
+
+    @Before
+    fun setUp() {
+        storage = TestLibraryStorage(temporaryFolder.newFolder("library"))
+        trackDao = FakeTrackDao()
+    }
+
+    @Test
+    fun importsNestedFilesAndAppliesFallbacks() = runBlocking {
+        val tree = FakeTree(
+            files = listOf(
+                "Album/01 - First.mp3" to "first file".toByteArray(),
+                "Album/02 - Second.flac" to "second file".toByteArray(),
+            ),
+        )
+        val tags = TrackTags(
+            title = "Second",
+            artist = "Artist",
+            album = "Tag Album",
+            albumArtist = null,
+            year = "2026",
+            track = "2/10",
+            disc = "1",
+            genre = "Rock",
+            composer = "Composer",
+            comment = "Comment",
+            artwork = null,
+            durationMs = 1_234,
+            sampleRate = 44_100,
+            channels = 2,
+            bitRate = 320_000,
+        )
+        val manager = manager(
+            TagReader { file -> tags.takeIf { file.extension == "flac" } },
+        )
+        val progress = mutableListOf<ImportProgress>()
+
+        val result = manager.importTree(tree) { progress += it }
+
+        assertEquals(2, result.imported)
+        assertEquals(0, result.skipped)
+        assertTrue(result.failed.isEmpty())
+        assertEquals(2, trackDao.tracks.size)
+        assertEquals(2, progress.last().copied)
+        assertEquals(2, progress.last().total)
+
+        val first = trackDao.tracks.values.first { it.title == "01 - First" }
+        assertEquals("Unknown Artist", first.artist)
+        assertEquals("Album", first.album)
+        assertEquals("Unknown Artist", first.albumArtist)
+        assertEquals("mp3", first.format)
+        assertEquals("Root/Album/01 - First.mp3", first.relativePath)
+        assertEquals(sha256("first file".toByteArray()), first.blobHash)
+        assertEquals(trackIdForSha256(first.blobHash!!), first.id)
+        assertEquals(1_000L, first.addedAt)
+        assertTrue(first.dirty)
+        assertTrue(File(first.filePath).isFile)
+
+        val second = trackDao.tracks.values.first { it.title == "Second" }
+        assertEquals("Artist", second.artist)
+        assertEquals("Tag Album", second.album)
+        assertEquals("Artist", second.albumArtist)
+        assertEquals(2026, second.year)
+        assertEquals(2, second.trackNo)
+        assertEquals(1, second.discNo)
+        assertEquals("Rock", second.genre)
+        assertEquals("Composer", second.composer)
+        assertEquals("Comment", second.comment)
+        assertEquals(1_234L, second.durationMs)
+        assertEquals(44_100, second.sampleRate)
+        assertEquals(2, second.channels)
+        assertEquals(320_000, second.bitRate)
+        assertEquals("Root/Album/02 - Second.flac", second.relativePath)
+        assertEquals(sha256("second file".toByteArray()), second.blobHash)
+    }
+
+    @Test
+    fun skipsDuplicateHashes() = runBlocking {
+        val bytes = "identical".toByteArray()
+        val tree = FakeTree(
+            files = listOf(
+                "A/one.mp3" to bytes,
+                "B/two.mp3" to bytes,
+            ),
+        )
+
+        val result = manager(TagReader { null }).importTree(tree)
+
+        assertEquals(1, result.imported)
+        assertEquals(1, result.skipped)
+        assertEquals(1, trackDao.tracks.size)
+    }
+
+    @Test
+    fun storesArtworkContentAddressed() = runBlocking {
+        val artwork = byteArrayOf(
+            0x89.toByte(),
+            0x50.toByte(),
+            0x4E.toByte(),
+            0x47.toByte(),
+            0x0D.toByte(),
+            0x0A.toByte(),
+            0x1A.toByte(),
+            0x0A.toByte(),
+        )
+        val tags = TrackTags(
+            title = "Art",
+            artist = "Artist",
+            album = "Album",
+            albumArtist = "Artist",
+            year = "2026",
+            track = "1",
+            disc = "1",
+            genre = null,
+            composer = null,
+            comment = null,
+            artwork = artwork,
+            durationMs = 600,
+            sampleRate = 44_100,
+            channels = 1,
+            bitRate = 64_000,
+        )
+        val tree = FakeTree(files = listOf("Art/art.mp3" to "art file".toByteArray()))
+
+        manager(TagReader { tags }).importTree(tree)
+
+        val track = trackDao.tracks.values.single()
+        val expectedHash = sha256(artwork)
+        assertEquals(expectedHash, track.artworkHash)
+        assertTrue(storage.artworkFile(expectedHash).isFile)
+    }
+
+    @Test
+    fun ignoresUnsupportedFiles() = runBlocking {
+        val tree = FakeTree(
+            files = listOf(
+                "cover.jpg" to "jpeg".toByteArray(),
+                "notes.txt" to "text".toByteArray(),
+                "song.mp3" to "audio".toByteArray(),
+            ),
+        )
+        val progress = mutableListOf<ImportProgress>()
+
+        val result = manager(TagReader { null }).importTree(tree) { progress += it }
+
+        assertEquals(1, result.imported)
+        assertEquals(1, trackDao.tracks.size)
+        assertEquals(1, progress.last().total)
+    }
+
+    @Test
+    fun recordsFailuresAndContinues() = runBlocking {
+        val tree = object : SafDocumentTree {
+            override val rootName = "Root"
+            override val entries = listOf(
+                SafEntry("broken", "broken.mp3", "broken.mp3", 1),
+                SafEntry("good", "good.mp3", "good.mp3", 4),
+            )
+
+            override fun open(entry: SafEntry): InputStream {
+                if (entry.documentUri == "broken") {
+                    throw IOException("cannot read")
+                }
+                return "good".byteInputStream()
+            }
+        }
+
+        val result = manager(TagReader { null }).importTree(tree)
+
+        assertEquals(1, result.imported)
+        assertEquals(1, result.failed.size)
+        assertEquals("broken", result.failed.single().documentUri)
+        assertEquals("cannot read", result.failed.single().reason)
+        assertEquals("Root/good.mp3", trackDao.tracks.values.single().relativePath)
+    }
+
+    @Test
+    fun sanitizesLibraryPaths() {
+        assertEquals(
+            "Root One/Album/01.mp3",
+            LibraryPaths.libraryRelativePath("Root One", "Album/01.mp3"),
+        )
+        assertEquals(
+            "Root_Music/Album/01.mp3",
+            LibraryPaths.libraryRelativePath("Root/Music", "Album/01.mp3"),
+        )
+        assertEquals(
+            "Root/etc/passwd",
+            LibraryPaths.libraryRelativePath("Root", "../../etc/passwd"),
+        )
+    }
+
+    private fun manager(tagReader: TagReader) = ImportManager(
+        storage = storage,
+        tagReader = tagReader,
+        trackDao = trackDao,
+        clock = clock,
+        safImport = SafImport { error("SAF is not used in these tests") },
+    )
+}
+
+private class TestLibraryStorage(root: File) : LibraryStorage {
+
+    override val musicDir: File = File(root, "music").apply { mkdirs() }
+    override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
+
+    override fun fileFor(relativePath: String): File = File(musicDir, relativePath)
+
+    override fun artworkFile(hash: String): File = File(artworkDir, hash)
+}
+
+private class FakeTree(
+    override val rootName: String = "Root",
+    files: List<Pair<String, ByteArray>>,
+) : SafDocumentTree {
+
+    private val contents = files.toMap()
+
+    override val entries: List<SafEntry> = files.map { (path, bytes) ->
+        SafEntry(
+            documentUri = path,
+            relativePath = path,
+            displayName = path.substringAfterLast('/'),
+            sizeBytes = bytes.size.toLong(),
+        )
+    }
+
+    override fun open(entry: SafEntry): InputStream =
+        contents.getValue(entry.relativePath).inputStream()
+}
+
+private class FakeTrackDao : TrackDao {
+
+    val tracks = linkedMapOf<String, TrackEntity>()
+
+    override fun observeById(id: String): Flow<TrackEntity?> = flowOf(tracks[id])
+
+    override suspend fun getById(id: String): TrackEntity? = tracks[id]
+
+    override fun observeDirty(): Flow<List<TrackEntity>> =
+        flowOf(tracks.values.filter { it.dirty })
+
+    override suspend fun getDirty(): List<TrackEntity> = tracks.values.filter { it.dirty }
+
+    override fun observeAll(): Flow<List<TrackEntity>> = flowOf(tracks.values.toList())
+
+    override fun observeCount(): Flow<Int> = flowOf(tracks.size)
+
+    override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
+        tracks.values.firstOrNull { it.blobHash == hash }
+
+    override suspend fun upsert(track: TrackEntity) {
+        tracks[track.id] = track
+    }
+
+    override suspend fun upsertAll(tracks: List<TrackEntity>) {
+        tracks.forEach { track -> this.tracks[track.id] = track }
+    }
+
+    override suspend fun markDeleted(id: String, deletedAt: Long) {
+        tracks[id]?.let { track ->
+            this.tracks[id] = track.copy(deletedAt = deletedAt, updatedAt = deletedAt, dirty = true)
+        }
+    }
+}

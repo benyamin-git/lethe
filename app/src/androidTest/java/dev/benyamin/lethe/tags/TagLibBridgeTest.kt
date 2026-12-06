@@ -57,6 +57,10 @@ class TagLibBridgeTest {
             assertEquals("genre for $format", tags.genre, read.genre)
             assertEquals("composer for $format", tags.composer, read.composer)
             assertEquals("comment for $format", tags.comment, read.comment)
+            assertTrue("duration for $format", read.durationMs > 0)
+            assertTrue("sample rate for $format", read.sampleRate > 0)
+            assertEquals("channels for $format", 1, read.channels)
+            assertTrue("bit rate for $format", read.bitRate > 0)
             assertArrayEquals("artwork for $format", tags.artwork, read.artwork)
 
             assertTrue(

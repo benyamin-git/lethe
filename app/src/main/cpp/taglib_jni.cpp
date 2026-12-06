@@ -1,6 +1,7 @@
 #include <jni.h>
 
 #include <taglib/fileref.h>
+#include <taglib/audioproperties.h>
 #include <taglib/toolkit/tpropertymap.h>
 #include <taglib/toolkit/tvariant.h>
 
@@ -14,7 +15,7 @@ constexpr const char *kNativeTagsClass = "dev/benyamin/lethe/data/tags/NativeTag
 constexpr const char *kNativeTagsSignature =
     "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;"
     "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;"
-    "Ljava/lang/String;Ljava/lang/String;[B)V";
+    "Ljava/lang/String;Ljava/lang/String;[BJIII)V";
 
 std::string toUtf8(JNIEnv *env, jstring value) {
     if (value == nullptr) {
@@ -229,6 +230,12 @@ Java_dev_benyamin_lethe_data_tags_TagLibBridge_read(
     const jstring comment = propertyValue(env, properties, "COMMENT");
     const jbyteArray artwork = pictureData(env, file);
 
+    const TagLib::AudioProperties *audio = file.audioProperties();
+    const jlong durationMs = audio != nullptr ? audio->lengthInMilliseconds() : 0;
+    const jint sampleRate = audio != nullptr ? audio->sampleRate() : 0;
+    const jint channels = audio != nullptr ? audio->channels() : 0;
+    const jint bitRate = audio != nullptr ? audio->bitrate() : 0;
+
     jclass tagsClass = env->FindClass(kNativeTagsClass);
     if (tagsClass == nullptr) {
         return nullptr;
@@ -254,7 +261,11 @@ Java_dev_benyamin_lethe_data_tags_TagLibBridge_read(
         genre,
         composer,
         comment,
-        artwork);
+        artwork,
+        durationMs,
+        sampleRate,
+        channels,
+        bitRate);
 
     env->DeleteLocalRef(tagsClass);
     return result;
