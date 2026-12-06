@@ -1,0 +1,106 @@
+package dev.benyamin.lethe.navigation
+
+sealed interface Destination {
+    val route: String
+
+    data object Library : Destination {
+        override val route = "library"
+    }
+
+    data object Search : Destination {
+        override val route = "search"
+    }
+
+    data object Stats : Destination {
+        override val route = "stats"
+    }
+
+    data object Settings : Destination {
+        override val route = "settings"
+    }
+
+    data object NowPlaying : Destination {
+        override val route = "now-playing"
+    }
+
+    data object Queue : Destination {
+        override val route = "queue"
+    }
+
+    data class TagEditor(val trackId: String) : Destination {
+        override val route = "tag-editor/$trackId"
+    }
+
+    data class Playlist(val id: String) : Destination {
+        override val route = "playlist/$id"
+    }
+
+    data class Album(val key: String) : Destination {
+        override val route = "album/$key"
+    }
+
+    data class Artist(val name: String) : Destination {
+        override val route = "artist/$name"
+    }
+
+    data class Genre(val name: String) : Destination {
+        override val route = "genre/$name"
+    }
+
+    data class Folder(val path: String) : Destination {
+        override val route = "folder/$path"
+    }
+
+    data class YearReview(val year: Int) : Destination {
+        override val route = "year-review/$year"
+    }
+
+    data object SyncSetup : Destination {
+        override val route = "sync-setup"
+    }
+
+    data object Conflicts : Destination {
+        override val route = "conflicts"
+    }
+
+    data object Onboarding : Destination {
+        override val route = "onboarding"
+    }
+
+    data object LibraryData : Destination {
+        override val route = "settings/library-data"
+    }
+
+    data object StatsData : Destination {
+        override val route = "settings/stats-data"
+    }
+
+    data object Storage : Destination {
+        override val route = "settings/storage"
+    }
+
+    data object Exclusions : Destination {
+        override val route = "settings/exclusions"
+    }
+
+    data object NetworkSettings : Destination {
+        override val route = "settings/network"
+    }
+
+    data object Data : Destination {
+        override val route = "settings/data"
+    }
+
+    data object About : Destination {
+        override val route = "settings/about"
+    }
+}
+
+enum class LibraryTab { Home, Songs, Albums, Artists, Genres, Playlists, Folders }
+
+val topLevelDestinations = listOf(
+    Destination.Library,
+    Destination.Search,
+    Destination.Stats,
+    Destination.Settings,
+)

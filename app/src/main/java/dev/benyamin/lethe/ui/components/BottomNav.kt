@@ -1,0 +1,123 @@
+package dev.benyamin.lethe.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.R
+import dev.benyamin.lethe.navigation.Destination
+import dev.benyamin.lethe.navigation.topLevelDestinations
+import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.LocalLetheSpacing
+
+@Composable
+fun BottomNav(
+    currentRoute: String?,
+    onNavigate: (Destination) -> Unit,
+) {
+    val colors = LocalLetheColors.current
+    val spacing = LocalLetheSpacing.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.background)
+            .navigationBarsPadding(),
+    ) {
+        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .padding(horizontal = spacing.sm, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            topLevelDestinations.forEach { destination ->
+                NavItem(
+                    destination = destination,
+                    selected = currentRoute == destination.route,
+                    onClick = { onNavigate(destination) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavItem(
+    destination: Destination,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+    val contentColor = if (selected) colors.onPrimary else colors.textSecondary
+    val icon = destination.icon()
+    val label = destination.label()
+
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) colors.primary else Color.Transparent)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .testTag("nav-${destination.route}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            painter = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = contentColor,
+        )
+    }
+}
+
+@Composable
+private fun Destination.label(): String = when (this) {
+    Destination.Library -> stringResource(R.string.nav_library)
+    Destination.Search -> stringResource(R.string.nav_search)
+    Destination.Stats -> stringResource(R.string.nav_stats)
+    Destination.Settings -> stringResource(R.string.nav_settings)
+    else -> route
+}
+
+@Composable
+private fun Destination.icon(): Painter = when (this) {
+    Destination.Library -> painterResource(R.drawable.ic_nav_library)
+    Destination.Search -> painterResource(R.drawable.ic_nav_search)
+    Destination.Stats -> painterResource(R.drawable.ic_nav_stats)
+    else -> painterResource(R.drawable.ic_nav_settings)
+}

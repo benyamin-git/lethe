@@ -1,15 +1,21 @@
 package dev.benyamin.lethe.ui
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.navigation.compose.rememberNavController
+import dev.benyamin.lethe.navigation.Destination
+import dev.benyamin.lethe.navigation.LetheNavHost
+import dev.benyamin.lethe.ui.theme.LetheTheme
 
 @Composable
 fun LetheApp() {
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
+    val navController = rememberNavController()
+
+    LetheTheme {
+        LetheScaffold(navController = navController) {
+            LetheNavHost(
+                navController = navController,
+                startDestination = Destination.Library.route,
+            )
         }
     }
 }
