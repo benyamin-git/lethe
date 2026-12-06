@@ -23,3 +23,5 @@
 `09-year-review-{light,dark,oled}.png`, `10-sync-{light,dark,oled}.png`.
 
 **Departures:** Active selection controls use a solid primary fill instead of the house selected state (rung 2 plus `primary-line`), per review. Now Playing artwork fills the content width and the secondary actions are pinned to the bottom. No other departures; no production code or implementation decisions are captured here.
+
+**Post-approval revision (2026-12-05):** Full file sync was added to v1 after the mockup approval. The Sync screen copy and Last sync rows were updated to state that audio files sync through the server and every device keeps the full library locally; a Sync conflicts row was added. Screenshots for `10-sync-*` were regenerated. The layout and design direction are unchanged.
