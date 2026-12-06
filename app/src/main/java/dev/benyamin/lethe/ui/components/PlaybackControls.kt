@@ -195,6 +195,7 @@ fun SecondaryPlaybackActions(
     repeat: RepeatMode,
     onCycleRepeat: () -> Unit,
     onOpenQueue: () -> Unit,
+    onOpenTags: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -216,8 +217,8 @@ fun SecondaryPlaybackActions(
         SecondaryAction(
             icon = painterResource(R.drawable.ic_tag),
             label = stringResource(R.string.now_playing_tags),
-            onClick = {},
-            enabled = false,
+            onClick = onOpenTags,
+            modifier = Modifier.testTag("now-playing-tags"),
         )
         SecondaryAction(
             icon = painterResource(R.drawable.ic_share),

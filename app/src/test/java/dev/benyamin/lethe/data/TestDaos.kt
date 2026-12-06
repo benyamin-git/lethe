@@ -41,9 +41,11 @@ class FakeTrackDao(
     var lastArtistAlbums: String? = null
     var lastGenreTracks: String? = null
     var lastFolderTracks: String? = null
+    var storedById: MutableMap<String, TrackEntity> = mutableMapOf()
+    var lastUpserted: TrackEntity? = null
 
-    override fun observeById(id: String): Flow<TrackEntity?> = flowOf(null)
-    override suspend fun getById(id: String): TrackEntity? = null
+    override fun observeById(id: String): Flow<TrackEntity?> = flowOf(storedById[id])
+    override suspend fun getById(id: String): TrackEntity? = storedById[id]
     override fun observeDirty(): Flow<List<TrackEntity>> = flowOf(emptyList())
     override suspend fun getDirty(): List<TrackEntity> = emptyList()
     override fun observeAll(): Flow<List<TrackEntity>> = flowOf(emptyList())
@@ -55,8 +57,13 @@ class FakeTrackDao(
     override fun observeLibrarySize(): Flow<Long> = flowOf(0L)
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? = null
     override suspend fun getByIds(ids: List<String>): List<TrackEntity> = emptyList()
-    override suspend fun upsert(track: TrackEntity) = Unit
-    override suspend fun upsertAll(tracks: List<TrackEntity>) = Unit
+    override suspend fun upsert(track: TrackEntity) {
+        storedById[track.id] = track
+        lastUpserted = track
+    }
+    override suspend fun upsertAll(tracks: List<TrackEntity>) {
+        tracks.forEach { track -> storedById[track.id] = track }
+    }
     override suspend fun markDeleted(id: String, deletedAt: Long) = Unit
 
     override fun pagingSource(

@@ -45,6 +45,7 @@ class PlaybackUiTest {
     fun nowPlayingTogglesPlaybackAndPlaybackMode() {
         var playPauseCalls = 0
         var queueOpened = false
+        var tagsOpened = false
         var shuffle = false
         var repeat = RepeatMode.Off
         val state = mutableStateOf(
@@ -78,6 +79,7 @@ class PlaybackUiTest {
                             state.value = state.value.copy(repeat = repeat)
                         },
                         openQueue = { queueOpened = true },
+                        openTags = { tagsOpened = true },
                     ),
                     onClose = {},
                 )
@@ -101,6 +103,9 @@ class PlaybackUiTest {
 
         compose.onNodeWithTag("now-playing-queue").performClick()
         assertTrue(queueOpened)
+
+        compose.onNodeWithTag("now-playing-tags").performClick()
+        assertTrue(tagsOpened)
     }
 
     @Test
@@ -237,6 +242,7 @@ class PlaybackUiTest {
                         toggleShuffle = {},
                         cycleRepeat = {},
                         openQueue = {},
+                        openTags = {},
                     ),
                     onClose = {},
                 )

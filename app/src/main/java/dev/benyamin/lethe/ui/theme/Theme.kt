@@ -52,17 +52,19 @@ fun LetheTheme(
         onDispose {}
     }
 
-    CompositionLocalProvider(
-        LocalLetheColors provides colors,
-        LocalLetheTypography provides LetheTypography,
-        LocalLetheSpacing provides LetheSpacing(),
-    ) {
-        MaterialTheme(
-            colorScheme = colors.toMaterialColorScheme(dark = resolved != ThemeMode.Light),
-            typography = LetheTypography,
-            shapes = LetheShapes,
-            content = content,
-        )
+    ProvideSubPixelSafeBringIntoView {
+        CompositionLocalProvider(
+            LocalLetheColors provides colors,
+            LocalLetheTypography provides LetheTypography,
+            LocalLetheSpacing provides LetheSpacing(),
+        ) {
+            MaterialTheme(
+                colorScheme = colors.toMaterialColorScheme(dark = resolved != ThemeMode.Light),
+                typography = LetheTypography,
+                shapes = LetheShapes,
+                content = content,
+            )
+        }
     }
 }
 

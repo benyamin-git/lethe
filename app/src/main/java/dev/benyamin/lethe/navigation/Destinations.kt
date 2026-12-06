@@ -30,7 +30,7 @@ sealed interface Destination {
     }
 
     data class TagEditor(val trackId: String) : Destination {
-        override val route = "tag-editor/$trackId"
+        override val route = "tag-editor/${Uri.encode(trackId)}"
     }
 
     data class Playlist(val id: String) : Destination {
@@ -104,6 +104,7 @@ const val ALBUM_ROUTE = "album/{key}"
 const val ARTIST_ROUTE = "artist/{name}"
 const val GENRE_ROUTE = "genre/{name}"
 const val FOLDER_ROUTE = "folder?path={path}"
+const val TAG_EDITOR_ROUTE = "tag-editor/{trackId}"
 
 val topLevelDestinations = listOf(
     Destination.Library,

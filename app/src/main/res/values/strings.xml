@@ -173,4 +173,34 @@
     <string name="search_empty_recent_body">Find songs, albums, artists, genres and playlists.</string>
     <string name="search_no_results">No results</string>
     <string name="search_no_results_body">Try a different word or spelling.</string>
+    <string name="tag_title">Edit tags</string>
+    <string name="tag_back">Back</string>
+    <string name="tag_untitled">Untitled</string>
+    <plurals name="tag_track_count">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <string name="tag_section_track">Track</string>
+    <string name="tag_section_release">Release</string>
+    <string name="tag_field_title">Title</string>
+    <string name="tag_field_artist">Artist</string>
+    <string name="tag_field_album">Album</string>
+    <string name="tag_field_album_artist">Album artist</string>
+    <string name="tag_field_year">Year</string>
+    <string name="tag_field_track_no">Track</string>
+    <string name="tag_field_disc_no">Disc</string>
+    <string name="tag_field_genre">Genre</string>
+    <string name="tag_field_composer">Composer</string>
+    <string name="tag_field_comment">Comment</string>
+    <string name="tag_artwork_change">Change</string>
+    <string name="tag_artwork_remove">Remove</string>
+    <string name="tag_artwork_error_type">Choose a JPEG or PNG image up to 10 MB.</string>
+    <string name="tag_artwork_error_read">That image could not be read. Try another file.</string>
+    <string name="tag_error_year">Enter a year between 1 and 9999.</string>
+    <string name="tag_error_number">Enter a whole number greater than zero.</string>
+    <string name="tag_save">Save changes</string>
+    <string name="tag_cancel">Cancel</string>
+    <string name="tag_save_failed">Could not save tags. Try again.</string>
+    <string name="tag_missing">Track not found</string>
+    <string name="tag_missing_body">It may have been removed from the library.</string>
 </resources>

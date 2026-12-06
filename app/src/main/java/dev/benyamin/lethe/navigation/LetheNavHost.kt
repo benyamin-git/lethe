@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -13,6 +14,7 @@ import dev.benyamin.lethe.navigation.ALBUM_ROUTE
 import dev.benyamin.lethe.navigation.ARTIST_ROUTE
 import dev.benyamin.lethe.navigation.FOLDER_ROUTE
 import dev.benyamin.lethe.navigation.GENRE_ROUTE
+import dev.benyamin.lethe.navigation.TAG_EDITOR_ROUTE
 import dev.benyamin.lethe.ui.components.PlaceholderScreen
 import dev.benyamin.lethe.ui.detail.AlbumScreen
 import dev.benyamin.lethe.ui.detail.AlbumViewModel
@@ -42,6 +44,9 @@ import dev.benyamin.lethe.ui.search.SearchViewModel
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
 import dev.benyamin.lethe.ui.settings.SettingsViewModel
+import dev.benyamin.lethe.ui.tags.TagEditorActions
+import dev.benyamin.lethe.ui.tags.TagEditorScreen
+import dev.benyamin.lethe.ui.tags.TagEditorViewModel
 
 @Composable
 fun LetheNavHost(
@@ -251,8 +256,37 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    openTags = {
+                        val trackId = state.track?.id
+                        if (trackId != null) {
+                            navController.navigate(Destination.TagEditor(trackId).route) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                 ),
                 onClose = { navController.popBackStack() },
+            )
+        }
+        composable(TAG_EDITOR_ROUTE) {
+            val viewModel: TagEditorViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            LaunchedEffect(state.saved) {
+                if (state.saved) {
+                    navController.popBackStack()
+                }
+            }
+
+            TagEditorScreen(
+                state = state,
+                actions = TagEditorActions(
+                    onFieldChanged = viewModel::onFieldChanged,
+                    onArtworkPicked = viewModel::onArtworkPicked,
+                    onRemoveArtwork = viewModel::onRemoveArtwork,
+                    save = viewModel::save,
+                ),
+                onBack = { navController.popBackStack() },
             )
         }
         composable(Destination.Queue.route) {

@@ -191,6 +191,7 @@ fun NowPlayingScreen(
                 repeat = state.repeat,
                 onCycleRepeat = actions.cycleRepeat,
                 onOpenQueue = actions.openQueue,
+                onOpenTags = actions.openTags,
                 modifier = Modifier.padding(
                     start = LocalLetheSpacing.current.lg,
                     end = LocalLetheSpacing.current.lg,

@@ -32,6 +32,7 @@ data class NowPlayingActions(
     val toggleShuffle: () -> Unit,
     val cycleRepeat: () -> Unit,
     val openQueue: () -> Unit,
+    val openTags: () -> Unit,
 )
 
 @HiltViewModel

@@ -64,7 +64,7 @@ fun Artwork(
         contentAlignment = Alignment.Center,
     ) {
         val width = maxWidth
-        val letterSize = (width.value * 0.11f).coerceIn(12f, 32f).sp
+        val letterSize = (width.value * 0.11f + 8f).coerceIn(12f, 40f).sp
         val labelSize = (width.value * 0.045f).coerceIn(7f, 12f).sp
         val ruleWidth = (width * 0.28f).coerceIn(20.dp, 64.dp)
         val showLabel = width >= 280.dp
