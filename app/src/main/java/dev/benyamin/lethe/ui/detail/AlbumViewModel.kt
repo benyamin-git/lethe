@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.benyamin.lethe.data.artwork.albumArtwork
 import dev.benyamin.lethe.data.library.LibraryRepository
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.playback.PlaybackController
@@ -61,7 +62,7 @@ internal fun albumStateFrom(key: String, tracks: List<Track>): AlbumUiState {
         title = first.album,
         albumArtist = first.albumArtist.ifBlank { first.artist },
         year = tracks.firstNotNullOfOrNull { track -> track.year },
-        artworkHash = tracks.firstNotNullOfOrNull { track -> track.artworkHash },
+        artworkHash = albumArtwork(tracks),
         tracks = tracks,
         totalDurationMs = tracks.sumOf { track -> track.durationMs },
     )

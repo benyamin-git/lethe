@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.data.library
 
 import android.net.Uri
+import dev.benyamin.lethe.data.artwork.ArtworkRepository
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.tags.TagReader
@@ -18,6 +19,7 @@ import kotlinx.coroutines.withContext
 @Singleton
 class ImportManager @Inject constructor(
     private val storage: LibraryStorage,
+    private val artworkRepository: ArtworkRepository,
     private val tagReader: TagReader,
     private val trackDao: TrackDao,
     private val clock: Clock,
@@ -181,19 +183,11 @@ class ImportManager @Inject constructor(
         return candidate
     }
 
-    private fun storeArtwork(artwork: ByteArray?): String? {
+    private suspend fun storeArtwork(artwork: ByteArray?): String? {
         if (artwork == null || artwork.isEmpty()) {
             return null
         }
-        return runCatching {
-            val hash = sha256(artwork)
-            val file = storage.artworkFile(hash)
-            if (!file.exists()) {
-                file.parentFile?.mkdirs()
-                file.writeBytes(artwork)
-            }
-            hash
-        }.getOrNull()
+        return runCatching { artworkRepository.import(artwork) }.getOrNull()
     }
 
     private fun parentFolderName(relativePath: String): String {

@@ -2,6 +2,8 @@ package dev.benyamin.lethe.data.library
 
 import androidx.paging.PagingSource
 import dev.benyamin.lethe.data.FakeFolderDao
+import dev.benyamin.lethe.data.artwork.ArtworkProcessor
+import dev.benyamin.lethe.data.artwork.ArtworkRepository
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.dao.AlbumSummaryRow
 import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
@@ -230,6 +232,7 @@ class ImportManagerTest {
 
     private fun manager(tagReader: TagReader) = ImportManager(
         storage = storage,
+        artworkRepository = ArtworkRepository(storage, ArtworkProcessor()),
         tagReader = tagReader,
         trackDao = trackDao,
         clock = clock,

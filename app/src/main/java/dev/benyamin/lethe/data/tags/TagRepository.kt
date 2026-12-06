@@ -1,12 +1,11 @@
 package dev.benyamin.lethe.data.tags
 
+import dev.benyamin.lethe.data.artwork.ArtworkRepository
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.entity.TrackEntity
-import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.toTrack
 import dev.benyamin.lethe.util.Clock
-import dev.benyamin.lethe.util.sha256
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +18,7 @@ import kotlinx.coroutines.withContext
 @Singleton
 class TagRepository @Inject constructor(
     private val trackDao: TrackDao,
-    private val storage: LibraryStorage,
+    private val artworkRepository: ArtworkRepository,
     private val clock: Clock,
 ) {
 
@@ -61,11 +60,11 @@ class TagRepository @Inject constructor(
             updated.size
         }
 
-    private fun resolveArtwork(patch: TagPatch, current: String?): String? =
+    private suspend fun resolveArtwork(patch: TagPatch, current: String?): String? =
         when (val change = patch.artwork) {
             FieldChange.Unchanged -> current
             FieldChange.Clear -> null
-            is FieldChange.Set -> change.value?.let { bytes -> storeArtwork(bytes) }
+            is FieldChange.Set -> change.value?.let { bytes -> artworkRepository.import(bytes) }
         }
 
     private fun TrackEntity.withPatch(
@@ -87,15 +86,4 @@ class TagRepository @Inject constructor(
         updatedAt = updatedAt,
         dirty = true,
     )
-
-    private fun storeArtwork(bytes: ByteArray): String {
-        validateArtwork(bytes).getOrThrow()
-        val hash = sha256(bytes)
-        val file = storage.artworkFile(hash)
-        if (!file.exists()) {
-            file.parentFile?.mkdirs()
-            file.writeBytes(bytes)
-        }
-        return hash
-    }
 }

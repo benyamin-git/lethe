@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.benyamin.lethe.data.artwork.albumArtwork
 import dev.benyamin.lethe.data.library.AlbumSummary
 import dev.benyamin.lethe.data.library.LibraryRepository
 import dev.benyamin.lethe.data.library.Track
@@ -36,8 +37,8 @@ class ArtistViewModel @Inject constructor(
     ) { tracks, albums ->
         ArtistUiState(
             name = name,
-            artworkHash = albums.firstNotNullOfOrNull { album -> album.artworkHash }
-                ?: tracks.firstNotNullOfOrNull { track -> track.artworkHash },
+            artworkHash = albumArtwork(tracks)
+                ?: albums.firstNotNullOfOrNull { album -> album.artworkHash },
             albums = albums,
             tracks = tracks,
         )

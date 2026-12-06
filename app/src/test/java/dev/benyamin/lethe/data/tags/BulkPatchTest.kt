@@ -1,6 +1,8 @@
 package dev.benyamin.lethe.data.tags
 
 import dev.benyamin.lethe.data.FakeTrackDao
+import dev.benyamin.lethe.data.artwork.ArtworkProcessor
+import dev.benyamin.lethe.data.artwork.ArtworkRepository
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.util.Clock
@@ -26,7 +28,10 @@ class BulkPatchTest {
         trackDao = FakeTrackDao()
         repository = TagRepository(
             trackDao = trackDao,
-            storage = BulkTestStorage(temporaryFolder.newFolder("bulk")),
+            artworkRepository = ArtworkRepository(
+                BulkTestStorage(temporaryFolder.newFolder("bulk")),
+                ArtworkProcessor(),
+            ),
             clock = Clock { 1_000L },
         )
         trackDao.storedById[FIRST_ID] = entity(FIRST_ID, "First Light")

@@ -1,6 +1,8 @@
 package dev.benyamin.lethe.data.tags
 
 import dev.benyamin.lethe.data.FakeTrackDao
+import dev.benyamin.lethe.data.artwork.ArtworkProcessor
+import dev.benyamin.lethe.data.artwork.ArtworkRepository
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.util.Clock
@@ -31,7 +33,7 @@ class TagPatchTest {
         trackDao = FakeTrackDao()
         repository = TagRepository(
             trackDao = trackDao,
-            storage = storage,
+            artworkRepository = ArtworkRepository(storage, ArtworkProcessor()),
             clock = Clock { 1_000L },
         )
         trackDao.storedById[TRACK_ID] = entity()
