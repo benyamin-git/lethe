@@ -4,7 +4,6 @@ import dev.benyamin.lethe.data.db.dao.BlobTrashDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.entity.BlobTrashEntity
 import dev.benyamin.lethe.data.db.entity.BlobTrashReason
-import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.BlobHasher
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.util.Clock
@@ -58,7 +57,10 @@ class TagWriter @Inject constructor(
             return TagWriteResult.Failure(trackId, "File not found")
         }
 
-        val written = fileWriter.write(file, entity.toNativeTags())
+        val artwork = entity.artworkHash?.let { hash ->
+            storage.artworkFile(hash).takeIf { file -> file.isFile }?.readBytes()
+        }
+        val written = fileWriter.write(file, entity.toNativeTags(artwork))
         if (!written) {
             return TagWriteResult.Failure(trackId, "Tag write failed")
         }
@@ -85,24 +87,5 @@ class TagWriter @Inject constructor(
             ),
         )
         return TagWriteResult.Success(trackId, newHash)
-    }
-
-    private fun TrackEntity.toNativeTags(): NativeTags {
-        val artwork = artworkHash?.let { hash ->
-            storage.artworkFile(hash).takeIf { file -> file.isFile }?.readBytes()
-        }
-        return NativeTags(
-            title = title,
-            artist = artist,
-            album = album,
-            albumArtist = albumArtist,
-            year = year?.toString(),
-            track = trackNo?.toString(),
-            disc = discNo?.toString(),
-            genre = genre,
-            composer = composer,
-            comment = comment,
-            artwork = artwork,
-        )
     }
 }

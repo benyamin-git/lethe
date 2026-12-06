@@ -36,6 +36,7 @@ class ImportManagerTest {
     private lateinit var storage: TestLibraryStorage
     private lateinit var trackDao: FakeTrackDao
     private val folderDao = FakeFolderDao()
+    private var rescans = 0
 
     private val clock = Clock { 1_000L }
 
@@ -43,6 +44,7 @@ class ImportManagerTest {
     fun setUp() {
         storage = TestLibraryStorage(temporaryFolder.newFolder("library"))
         trackDao = FakeTrackDao()
+        rescans = 0
     }
 
     @Test
@@ -189,6 +191,20 @@ class ImportManagerTest {
     }
 
     @Test
+    fun enqueuesOneRescanAfterImport() = runBlocking {
+        val tree = FakeTree(
+            files = listOf(
+                "A/one.mp3" to "one".toByteArray(),
+                "A/two.mp3" to "two".toByteArray(),
+            ),
+        )
+
+        manager(TagReader { null }).importTree(tree)
+
+        assertEquals(1, rescans)
+    }
+
+    @Test
     fun recordsFailuresAndContinues() = runBlocking {
         val tree = object : SafDocumentTree {
             override val rootName = "Root"
@@ -238,6 +254,7 @@ class ImportManagerTest {
         clock = clock,
         safImport = SafImport { error("SAF is not used in these tests") },
         folderIndexer = FolderIndexer(trackDao, folderDao),
+        rescanScheduler = RescanScheduler { rescans++ },
     )
 }
 

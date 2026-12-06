@@ -3,12 +3,10 @@ package dev.benyamin.lethe.data.library
 import android.net.Uri
 import dev.benyamin.lethe.data.artwork.ArtworkRepository
 import dev.benyamin.lethe.data.db.dao.TrackDao
-import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.tags.TagReader
 import dev.benyamin.lethe.util.Clock
 import dev.benyamin.lethe.util.copyAndSha256
 import dev.benyamin.lethe.util.sha256
-import dev.benyamin.lethe.util.trackIdForSha256
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
@@ -25,6 +23,7 @@ class ImportManager @Inject constructor(
     private val clock: Clock,
     private val safImport: SafImport,
     private val folderIndexer: FolderIndexer,
+    private val rescanScheduler: RescanScheduler,
 ) {
 
     suspend fun importTree(
@@ -75,6 +74,7 @@ class ImportManager @Inject constructor(
         }
 
         folderIndexer.rebuild()
+        rescanScheduler.enqueue()
 
         ImportResult(imported = imported, skipped = skipped, failed = failures)
     }
@@ -124,43 +124,14 @@ class ImportManager @Inject constructor(
         }
 
         val tags = runCatching { tagReader.read(destination) }.getOrNull()
-        val now = clock.now()
-        val artist = tags?.artist?.takeIf { it.isNotBlank() } ?: UNKNOWN_ARTIST
-        val album = tags?.album?.takeIf { it.isNotBlank() }
-            ?: parentFolderName(destinationRelative)
-        val artworkHash = storeArtwork(tags?.artwork)
-
         trackDao.upsert(
-            TrackEntity(
-                id = trackIdForSha256(hash),
-                title = tags?.title?.takeIf { it.isNotBlank() }
-                    ?: destination.nameWithoutExtension,
-                artist = artist,
-                album = album,
-                albumArtist = tags?.albumArtist?.takeIf { it.isNotBlank() } ?: artist,
-                year = parseYear(tags?.year),
-                trackNo = parseNumber(tags?.track),
-                discNo = parseNumber(tags?.disc),
-                genre = tags?.genre?.takeIf { it.isNotBlank() },
-                composer = tags?.composer?.takeIf { it.isNotBlank() },
-                comment = tags?.comment?.takeIf { it.isNotBlank() },
-                durationMs = tags?.durationMs ?: 0L,
-                format = format.wireValue,
-                sampleRate = tags?.sampleRate,
-                channels = tags?.channels,
-                bitRate = tags?.bitRate,
+            trackFromFile(
+                file = destination,
                 relativePath = destinationRelative,
-                filePath = destination.absolutePath,
-                fileSize = destination.length(),
-                blobHash = hash,
-                artworkHash = artworkHash,
-                importedAt = now,
-                addedAt = now,
-                updatedAt = now,
-                lastPlayedAt = null,
-                baseRevision = null,
-                dirty = true,
-                deletedAt = null,
+                hash = hash,
+                tags = tags,
+                artworkHash = artworkRepository.importOrNull(tags?.artwork),
+                now = clock.now(),
             ),
         )
         return ImportOutcome.Imported
@@ -183,38 +154,12 @@ class ImportManager @Inject constructor(
         return candidate
     }
 
-    private suspend fun storeArtwork(artwork: ByteArray?): String? {
-        if (artwork == null || artwork.isEmpty()) {
-            return null
-        }
-        return runCatching { artworkRepository.import(artwork) }.getOrNull()
-    }
-
-    private fun parentFolderName(relativePath: String): String {
-        val parent = relativePath.substringBeforeLast('/', "")
-        return parent.substringAfterLast('/').ifBlank { UNKNOWN_ALBUM }
-    }
-
-    private fun parseYear(value: String?): Int? {
-        val text = value?.trim()?.take(4) ?: return null
-        return text.toIntOrNull()?.takeIf { it in 1..9999 }
-    }
-
-    private fun parseNumber(value: String?): Int? = value
-        ?.trim()
-        ?.substringBefore('/')
-        ?.trim()
-        ?.toIntOrNull()
-        ?.takeIf { it > 0 }
-
     private enum class ImportOutcome {
         Imported,
         Skipped,
     }
 
     private companion object {
-        const val UNKNOWN_ARTIST = "Unknown Artist"
-        const val UNKNOWN_ALBUM = "Unknown Album"
         const val DEFAULT_ROOT_NAME = "Imported"
     }
 }

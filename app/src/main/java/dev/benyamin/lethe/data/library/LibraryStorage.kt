@@ -48,6 +48,14 @@ abstract class LibraryModule {
 
     @Binds
     @Singleton
+    abstract fun bindSafExport(safExport: AndroidSafExport): SafExport
+
+    @Binds
+    @Singleton
+    abstract fun bindRescanScheduler(scheduler: WorkManagerRescanScheduler): RescanScheduler
+
+    @Binds
+    @Singleton
     abstract fun bindTagReader(tagReader: TagLibTagReader): TagReader
 
     @Binds

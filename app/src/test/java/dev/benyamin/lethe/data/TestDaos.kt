@@ -48,14 +48,16 @@ class FakeTrackDao(
     override suspend fun getById(id: String): TrackEntity? = storedById[id]
     override fun observeDirty(): Flow<List<TrackEntity>> = flowOf(emptyList())
     override suspend fun getDirty(): List<TrackEntity> = emptyList()
-    override fun observeAll(): Flow<List<TrackEntity>> = flowOf(emptyList())
+    override fun observeAll(): Flow<List<TrackEntity>> = flowOf(storedById.values.toList())
     override fun observeRecentlyAdded(limit: Int): Flow<List<TrackRecord>> {
         lastRecentLimit = limit
         return flowOf(recentRecords)
     }
-    override fun observeCount(): Flow<Int> = flowOf(0)
-    override fun observeLibrarySize(): Flow<Long> = flowOf(0L)
-    override suspend fun getAnyByBlobHash(hash: String): TrackEntity? = null
+    override fun observeCount(): Flow<Int> = flowOf(storedById.size)
+    override fun observeLibrarySize(): Flow<Long> =
+        flowOf(storedById.values.sumOf { it.fileSize })
+    override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
+        storedById.values.firstOrNull { it.blobHash == hash }
     override suspend fun getByIds(ids: List<String>): List<TrackEntity> =
         ids.mapNotNull { id -> storedById[id] }
     override suspend fun upsert(track: TrackEntity) {

@@ -33,6 +33,9 @@ class ArtworkRepository @Inject constructor(
     suspend fun read(hash: String): ByteArray? = withContext(Dispatchers.IO) {
         file(hash).takeIf { it.isFile }?.readBytes()
     }
+
+    suspend fun importOrNull(bytes: ByteArray?): String? =
+        bytes?.takeIf { it.isNotEmpty() }?.let { runCatching { import(it) }.getOrNull() }
 }
 
 /**

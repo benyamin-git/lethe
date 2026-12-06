@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.benyamin.lethe.data.library.RescanResult
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
 import dev.benyamin.lethe.ui.settings.SettingsUiState
@@ -92,6 +93,60 @@ class SettingsUiTest {
     }
 
     @Test
+    fun rescanRunsAndShowsCounts() {
+        var state by mutableStateOf(SettingsUiState())
+        var rescans = 0
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = state,
+                    actions = actions(
+                        rescanLibrary = {
+                            rescans++
+                            state = state.copy(
+                                rescanResult = RescanResult(
+                                    added = 2,
+                                    updated = 1,
+                                    missing = 3,
+                                ),
+                            )
+                        },
+                        openLibraryData = {},
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-rescan-library"))
+        compose.onNodeWithTag("settings-rescan-library").performClick()
+
+        assertEquals(1, rescans)
+        compose.onNodeWithText("Added 2 · Updated 1 · Missing 3").assertExists()
+    }
+
+    @Test
+    fun exportRowOpensLibraryData() {
+        var opened = 0
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = SettingsUiState(),
+                    actions = actions(openLibraryData = { opened++ }),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-export-library"))
+        compose.onNodeWithTag("settings-export-library").performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun exportingDebugLogsRequiresConfirmation() {
         var exports = 0
 
@@ -121,10 +176,14 @@ class SettingsUiTest {
         setPause: (Boolean) -> Unit = {},
         setKeepScreenOn: (Boolean) -> Unit = {},
         exportDebugLogs: () -> Unit = {},
+        rescanLibrary: () -> Unit = {},
+        openLibraryData: () -> Unit = {},
     ) = SettingsActions(
         setTheme = setTheme,
         setPauseOnHeadphoneDisconnect = setPause,
         setKeepScreenOnInNowPlaying = setKeepScreenOn,
         exportDebugLogs = exportDebugLogs,
+        rescanLibrary = rescanLibrary,
+        openLibraryData = openLibraryData,
     )
 }

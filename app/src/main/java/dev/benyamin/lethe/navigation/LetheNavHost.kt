@@ -43,6 +43,8 @@ import dev.benyamin.lethe.ui.search.SearchActions
 import dev.benyamin.lethe.ui.search.SearchScreen
 import dev.benyamin.lethe.ui.search.SearchTarget
 import dev.benyamin.lethe.ui.search.SearchViewModel
+import dev.benyamin.lethe.ui.settings.LibraryDataScreen
+import dev.benyamin.lethe.ui.settings.LibraryDataViewModel
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
 import dev.benyamin.lethe.ui.settings.SettingsViewModel
@@ -226,9 +228,25 @@ fun LetheNavHost(
                     setPauseOnHeadphoneDisconnect = viewModel::setPauseOnHeadphoneDisconnect,
                     setKeepScreenOnInNowPlaying = viewModel::setKeepScreenOnInNowPlaying,
                     exportDebugLogs = viewModel::exportDebugLogs,
+                    rescanLibrary = viewModel::rescanLibrary,
+                    openLibraryData = {
+                        navController.navigate(Destination.LibraryData.route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
                 exportedLogs = exportedLogs,
                 onLogsShareHandled = viewModel::onLogsShareHandled,
+            )
+        }
+        composable(Destination.LibraryData.route) {
+            val viewModel: LibraryDataViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            LibraryDataScreen(
+                state = state,
+                onBack = { navController.popBackStack() },
+                onFolderPicked = viewModel::startExport,
             )
         }
         composable(Destination.Onboarding.route) {

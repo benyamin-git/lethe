@@ -6,13 +6,14 @@ import java.util.Locale
 enum class AudioFormat(
     val wireValue: String,
     val extensions: Set<String>,
+    val mimeType: String,
 ) {
-    Mp3("mp3", setOf("mp3")),
-    Flac("flac", setOf("flac")),
-    M4a("m4a", setOf("m4a", "mp4")),
-    Ogg("ogg", setOf("ogg", "oga")),
-    Opus("opus", setOf("opus")),
-    Wav("wav", setOf("wav", "wave"));
+    Mp3("mp3", setOf("mp3"), "audio/mpeg"),
+    Flac("flac", setOf("flac"), "audio/flac"),
+    M4a("m4a", setOf("m4a", "mp4"), "audio/mp4"),
+    Ogg("ogg", setOf("ogg", "oga"), "audio/ogg"),
+    Opus("opus", setOf("opus"), "audio/opus"),
+    Wav("wav", setOf("wav", "wave"), "audio/wav");
 
     companion object {
 

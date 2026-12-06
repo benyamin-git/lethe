@@ -6,8 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -98,6 +100,33 @@ fun SettingsScreen(
                     showDivider = false,
                     trailing = { SettingsValue(FileSize.format(state.librarySize)) },
                 )
+                SettingsRow(
+                    title = stringResource(R.string.settings_rescan_library),
+                    subtitle = rescanSubtitle(state),
+                    modifier = Modifier.testTag("settings-rescan-library"),
+                    interaction = Modifier.clickable(
+                        enabled = !state.rescanRunning,
+                        role = Role.Button,
+                        onClick = actions.rescanLibrary,
+                    ),
+                    trailing = {
+                        if (state.rescanRunning) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        }
+                    },
+                )
+                SettingsRow(
+                    title = stringResource(R.string.settings_export_library),
+                    subtitle = stringResource(R.string.settings_export_library_note),
+                    modifier = Modifier.testTag("settings-export-library"),
+                    interaction = Modifier.clickable(
+                        role = Role.Button,
+                        onClick = actions.openLibraryData,
+                    ),
+                )
             }
         }
 
@@ -165,6 +194,19 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun rescanSubtitle(state: SettingsUiState): String = when {
+    state.rescanRunning -> stringResource(R.string.settings_rescan_running)
+    state.rescanFailed -> stringResource(R.string.settings_rescan_failed)
+    state.rescanResult != null -> stringResource(
+        R.string.settings_rescan_result,
+        state.rescanResult.added,
+        state.rescanResult.updated,
+        state.rescanResult.missing,
+    )
+    else -> stringResource(R.string.settings_rescan_library_note)
 }
 
 private fun ThemeMode.labelRes(): Int = when (this) {
