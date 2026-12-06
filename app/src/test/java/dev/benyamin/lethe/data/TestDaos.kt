@@ -128,27 +128,78 @@ class FakePlaylistDao(
 ) : PlaylistDao {
     var lastPattern: String? = null
     var lastLimit: Int? = null
+    val playlists = linkedMapOf<String, PlaylistEntity>()
+    val items = mutableMapOf<String, MutableList<PlaylistItemEntity>>()
 
-    override fun observeAll(): Flow<List<PlaylistEntity>> = flowOf(emptyList())
-    override fun observeById(id: String): Flow<PlaylistEntity?> = flowOf(null)
-    override suspend fun getById(id: String): PlaylistEntity? = null
-    override fun observeSummaries(): Flow<List<PlaylistSummaryRow>> = flowOf(summaries)
+    override fun observeAll(): Flow<List<PlaylistEntity>> =
+        flowOf(playlists.values.filter { playlist -> playlist.deletedAt == null })
+
+    override fun observeById(id: String): Flow<PlaylistEntity?> =
+        flowOf(playlists[id]?.takeIf { playlist -> playlist.deletedAt == null })
+
+    override suspend fun getById(id: String): PlaylistEntity? =
+        playlists[id]?.takeIf { playlist -> playlist.deletedAt == null }
+
+    override fun observeSummaries(): Flow<List<PlaylistSummaryRow>> =
+        flowOf(summaries.ifEmpty { derivedSummaries() })
+
     override suspend fun searchSummaries(pattern: String, limit: Int): List<PlaylistSummaryRow> {
         lastPattern = pattern
         lastLimit = limit
         return searchResults
     }
 
-    override fun observeDirty(): Flow<List<PlaylistEntity>> = flowOf(emptyList())
-    override suspend fun getDirty(): List<PlaylistEntity> = emptyList()
-    override fun observeItems(playlistId: String): Flow<List<PlaylistItemEntity>> =
-        flowOf(emptyList())
+    override fun observeDirty(): Flow<List<PlaylistEntity>> =
+        flowOf(playlists.values.filter { playlist -> playlist.dirty })
 
-    override suspend fun getItems(playlistId: String): List<PlaylistItemEntity> = emptyList()
-    override suspend fun upsert(playlist: PlaylistEntity) = Unit
-    override suspend fun upsertItems(items: List<PlaylistItemEntity>) = Unit
-    override suspend fun clearItems(playlistId: String) = Unit
-    override suspend fun markDeleted(id: String, deletedAt: Long) = Unit
+    override suspend fun getDirty(): List<PlaylistEntity> =
+        playlists.values.filter { playlist -> playlist.dirty }
+
+    override fun observeItems(playlistId: String): Flow<List<PlaylistItemEntity>> =
+        flowOf(sortedItems(playlistId))
+
+    override suspend fun getItems(playlistId: String): List<PlaylistItemEntity> =
+        sortedItems(playlistId)
+
+    override suspend fun upsert(playlist: PlaylistEntity) {
+        playlists[playlist.id] = playlist
+    }
+
+    override suspend fun upsertItems(items: List<PlaylistItemEntity>) {
+        items.forEach { item ->
+            val playlistItems = this.items.getOrPut(item.playlistId) { mutableListOf() }
+            playlistItems.removeAll { existing -> existing.id == item.id }
+            playlistItems += item
+        }
+    }
+
+    override suspend fun clearItems(playlistId: String) {
+        items[playlistId]?.clear()
+    }
+
+    override suspend fun markDeleted(id: String, deletedAt: Long) {
+        val existing = playlists[id] ?: return
+        playlists[id] = existing.copy(
+            deletedAt = deletedAt,
+            updatedAt = deletedAt,
+            dirty = true,
+        )
+    }
+
+    private fun sortedItems(playlistId: String): List<PlaylistItemEntity> =
+        items[playlistId].orEmpty().sortedBy { item -> item.position }
+
+    private fun derivedSummaries(): List<PlaylistSummaryRow> = playlists.values
+        .filter { playlist -> playlist.deletedAt == null }
+        .sortedBy { playlist -> playlist.name.lowercase() }
+        .map { playlist ->
+            PlaylistSummaryRow(
+                playlist = playlist,
+                trackCount = items[playlist.id].orEmpty().size,
+                totalDurationMs = 0L,
+                artworkHashes = null,
+            )
+        }
 }
 
 class FakeFolderDao(

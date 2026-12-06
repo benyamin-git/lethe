@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,45 +31,79 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.PlaylistSummary
-import dev.benyamin.lethe.ui.components.Artwork
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
+import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.components.formatTotalDuration
+import dev.benyamin.lethe.ui.playlist.PlaylistCover
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 @Composable
 fun PlaylistsTab(
     playlists: List<PlaylistSummary>,
     onOpen: (String) -> Unit,
+    onCreate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (playlists.isEmpty()) {
-        EmptyState(
-            title = stringResource(R.string.library_empty_playlists),
-            body = stringResource(R.string.library_empty_playlists_body),
-            modifier = modifier.fillMaxSize(),
-        )
-        return
-    }
-
     val colors = LocalLetheColors.current
 
-    ListPanel(
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            .padding(horizontal = 16.dp),
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("library-playlists"),
-            contentPadding = PaddingValues(vertical = 4.dp),
-        ) {
-            itemsIndexed(playlists, key = { _, playlist -> playlist.id }) { index, playlist ->
-                PlaylistRow(playlist = playlist, onClick = { onOpen(playlist.id) })
-                if (index < playlists.lastIndex) {
-                    HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+        SectionHeader(
+            title = stringResource(R.string.library_section_playlists),
+            actionLabel = stringResource(R.string.playlist_new),
+            actionTag = "playlists-new",
+            onAction = onCreate,
+        )
+        if (playlists.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                EmptyState(
+                    title = stringResource(R.string.library_empty_playlists),
+                    body = stringResource(R.string.library_empty_playlists_body),
+                )
+                Button(
+                    onClick = onCreate,
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("playlists-new-empty"),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
+                    ),
+                ) {
+                    Text(stringResource(R.string.playlist_new))
+                }
+            }
+        } else {
+            ListPanel(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 16.dp),
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("library-playlists"),
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                ) {
+                    itemsIndexed(playlists, key = { _, playlist -> playlist.id }) { index, playlist ->
+                        PlaylistRow(playlist = playlist, onClick = { onOpen(playlist.id) })
+                        if (index < playlists.lastIndex) {
+                            HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+                        }
+                    }
                 }
             }
         }
@@ -91,10 +128,9 @@ fun PlaylistRow(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(
-            artworkHash = playlist.coverHashes.firstOrNull(),
+        PlaylistCover(
+            artworkHashes = playlist.coverHashes,
             title = playlist.name,
-            artist = stringResource(R.string.library_tab_playlists),
             modifier = Modifier.size(48.dp),
             shape = RoundedCornerShape(8.dp),
         )

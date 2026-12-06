@@ -16,6 +16,7 @@ import dev.benyamin.lethe.data.library.PlaylistSummary
 import dev.benyamin.lethe.data.library.SongFilter
 import dev.benyamin.lethe.data.library.SongSort
 import dev.benyamin.lethe.data.library.Track
+import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.settings.LibraryViewPreferences
 import dev.benyamin.lethe.navigation.LibraryTab
 import dev.benyamin.lethe.playback.PlaybackController
@@ -67,11 +68,13 @@ data class LibraryActions(
     val openSearch: () -> Unit,
     val setSongSort: (SongSort) -> Unit,
     val setSongFilter: (SongFilter) -> Unit,
+    val createPlaylist: (name: String, description: String, onCreated: (String) -> Unit) -> Unit,
 )
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val libraryRepository: LibraryRepository,
+    private val playlistRepository: PlaylistRepository,
     private val preferences: LibraryViewPreferences,
     private val playbackController: PlaybackController,
     trackDao: TrackDao,
@@ -146,6 +149,12 @@ class LibraryViewModel @Inject constructor(
 
     fun playSong(ids: List<String>, startIndex: Int) {
         playbackController.playTracks(ids, startIndex)
+    }
+
+    fun createPlaylist(name: String, description: String, onCreated: (String) -> Unit) {
+        viewModelScope.launch {
+            onCreated(playlistRepository.create(name, description))
+        }
     }
 
     private data class Summaries(

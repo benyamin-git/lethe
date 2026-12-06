@@ -15,6 +15,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +30,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.navigation.LibraryTab
 import dev.benyamin.lethe.ui.components.SelectionBar
+import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import kotlinx.coroutines.flow.Flow
 
@@ -39,6 +44,7 @@ fun LibraryScreen(
     selectionActions: SelectionActions = SelectionActions(),
 ) {
     val colors = LocalLetheColors.current
+    var creatingPlaylist by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -113,6 +119,7 @@ fun LibraryScreen(
                 LibraryTab.Playlists -> PlaylistsTab(
                     playlists = state.playlists,
                     onOpen = actions.openPlaylist,
+                    onCreate = { creatingPlaylist = true },
                 )
                 LibraryTab.Folders -> FoldersTab(
                     folders = state.folders,
@@ -128,6 +135,19 @@ fun LibraryScreen(
                 onWriteTags = selectionActions.writeTags,
             )
         }
+    }
+
+    if (creatingPlaylist) {
+        PlaylistEditSheet(
+            title = stringResource(R.string.playlist_edit_new_title),
+            initialName = "",
+            initialDescription = "",
+            onSave = { name, description ->
+                creatingPlaylist = false
+                actions.createPlaylist(name, description, actions.openPlaylist)
+            },
+            onDismiss = { creatingPlaylist = false },
+        )
     }
 }
 

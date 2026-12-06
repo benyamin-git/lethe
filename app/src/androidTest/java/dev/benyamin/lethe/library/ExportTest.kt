@@ -15,6 +15,7 @@ import dev.benyamin.lethe.util.sha256
 import dev.benyamin.lethe.util.trackIdForSha256
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -52,13 +53,19 @@ class ExportTest {
         InstrumentationRegistry.getInstrumentation().targetContext.cacheDir,
         "export-test",
     )
-    private var addedTrackId: String? = null
+    private var addedTrackIds: List<String> = emptyList()
 
     @Before
     fun setUp() {
         hiltRule.inject()
         exportRoot.deleteRecursively()
-        runBlocking { database.trackDao().deleteTracks(ALL_IDS) }
+        // Instrumented tests share the app database; start from a clean
+        // library so the exporter only sees rows this test creates.
+        runBlocking {
+            database.trackDao().deleteTracks(
+                database.trackDao().observeAll().first().map { track -> track.id },
+            )
+        }
         storage.fileFor(SOURCE_RELATIVE_PATH).delete()
         storage.fileFor(RESCAN_RELATIVE_PATH).delete()
     }
@@ -116,14 +123,16 @@ class ExportTest {
         assertTrue(result.missing >= 1)
         val added = database.trackDao().getById(trackIdForSha256(sha256(source)))
         assertEquals(RESCAN_RELATIVE_PATH, added?.relativePath)
-        addedTrackId = added?.id
+        addedTrackIds = database.trackDao().observeAll().first()
+            .map { track -> track.id }
+            .filterNot { id -> id == MISSING_ID }
         assertEquals("", database.trackDao().getById(MISSING_ID)?.filePath)
     }
 
     @After
     fun tearDown(): Unit = runBlocking {
         database.trackDao().deleteTracks(
-            listOfNotNull(ID, MISSING_ID, addedTrackId).distinct(),
+            (ALL_IDS + addedTrackIds).distinct(),
         )
         storage.fileFor(SOURCE_RELATIVE_PATH).delete()
         storage.fileFor(RESCAN_RELATIVE_PATH).delete()

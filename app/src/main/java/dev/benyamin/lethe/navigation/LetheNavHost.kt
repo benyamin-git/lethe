@@ -14,6 +14,7 @@ import dev.benyamin.lethe.navigation.ALBUM_ROUTE
 import dev.benyamin.lethe.navigation.ARTIST_ROUTE
 import dev.benyamin.lethe.navigation.FOLDER_ROUTE
 import dev.benyamin.lethe.navigation.GENRE_ROUTE
+import dev.benyamin.lethe.navigation.PLAYLIST_ROUTE
 import dev.benyamin.lethe.navigation.TAG_EDITOR_ROUTE
 import dev.benyamin.lethe.ui.components.PlaceholderScreen
 import dev.benyamin.lethe.ui.detail.AlbumScreen
@@ -36,6 +37,9 @@ import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
 import dev.benyamin.lethe.ui.onboarding.OnboardingActions
 import dev.benyamin.lethe.ui.onboarding.OnboardingScreen
 import dev.benyamin.lethe.ui.onboarding.OnboardingViewModel
+import dev.benyamin.lethe.ui.playlist.PlaylistActions
+import dev.benyamin.lethe.ui.playlist.PlaylistScreen
+import dev.benyamin.lethe.ui.playlist.PlaylistViewModel
 import dev.benyamin.lethe.ui.queue.QueueActions
 import dev.benyamin.lethe.ui.queue.QueueScreen
 import dev.benyamin.lethe.ui.queue.QueueViewModel
@@ -85,7 +89,11 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
-                    openPlaylist = {},
+                    openPlaylist = { id ->
+                        navController.navigate(Destination.Playlist(id).route) {
+                            launchSingleTop = true
+                        }
+                    },
                     openFolder = { path ->
                         navController.navigate(Destination.Folder(path).route)
                     },
@@ -101,6 +109,7 @@ fun LetheNavHost(
                     },
                     setSongSort = viewModel::setSongSort,
                     setSongFilter = viewModel::setSongFilter,
+                    createPlaylist = viewModel::createPlaylist,
                 ),
                 selection = selection,
                 selectionActions = selectionActions,
@@ -178,6 +187,22 @@ fun LetheNavHost(
                 selectionActions = selectionActions,
             )
         }
+        composable(PLAYLIST_ROUTE) {
+            val viewModel: PlaylistViewModel = hiltViewModel()
+            val detail by viewModel.state.collectAsStateWithLifecycle()
+
+            PlaylistScreen(
+                detail = detail,
+                actions = PlaylistActions(
+                    play = viewModel::play,
+                    shuffle = viewModel::shuffle,
+                    playSong = viewModel::playSong,
+                    rename = viewModel::rename,
+                    delete = viewModel::delete,
+                ),
+                onBack = { navController.popBackStack() },
+            )
+        }
         composable(Destination.Search.route) {
             val viewModel: SearchViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
@@ -206,8 +231,11 @@ fun LetheNavHost(
                             ) {
                                 launchSingleTop = true
                             }
-                            // Playlist detail arrives with Task 3.2.
-                            is SearchTarget.Playlist -> Unit
+                            is SearchTarget.Playlist -> navController.navigate(
+                                Destination.Playlist(target.id).route,
+                            ) {
+                                launchSingleTop = true
+                            }
                         }
                     },
                 ),

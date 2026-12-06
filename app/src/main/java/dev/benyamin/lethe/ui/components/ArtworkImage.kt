@@ -44,6 +44,7 @@ fun ArtworkImage(
     artist: String,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(12.dp),
+    showBorder: Boolean = true,
 ) {
     val context = LocalContext.current
     val colors = LocalLetheColors.current
@@ -60,7 +61,13 @@ fun ArtworkImage(
         modifier = modifier
             .clip(shape)
             .background(colors.surface3)
-            .border(1.dp, colors.outlineVariant, shape),
+            .then(
+                if (showBorder) {
+                    Modifier.border(1.dp, colors.outlineVariant, shape)
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         val width = maxWidth

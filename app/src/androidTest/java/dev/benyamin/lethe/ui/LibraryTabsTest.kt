@@ -251,6 +251,7 @@ class LibraryTabsTest {
         openSearch = {},
         setSongSort = setSongSort,
         setSongFilter = setSongFilter,
+        createPlaylist = { _, _, _ -> },
     )
 
     private fun track(id: String, title: String, artist: String) = Track(

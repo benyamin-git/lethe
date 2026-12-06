@@ -1,0 +1,73 @@
+package dev.benyamin.lethe.ui.playlist
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.benyamin.lethe.data.playlist.PlaylistDetail
+import dev.benyamin.lethe.data.playlist.PlaylistRepository
+import dev.benyamin.lethe.playback.PlaybackController
+import dev.benyamin.lethe.ui.detail.startDetailPlayback
+import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class PlaylistActions(
+    val play: () -> Unit,
+    val shuffle: () -> Unit,
+    val playSong: (ids: List<String>, startIndex: Int) -> Unit,
+    val rename: (name: String, description: String) -> Unit,
+    val delete: () -> Unit,
+)
+
+@HiltViewModel
+class PlaylistViewModel @Inject constructor(
+    private val playlistRepository: PlaylistRepository,
+    private val playbackController: PlaybackController,
+    savedStateHandle: SavedStateHandle,
+) : ViewModel() {
+
+    private val id: String = savedStateHandle.get<String>(KEY_ARG).orEmpty()
+
+    val state: StateFlow<PlaylistDetail?> = playlistRepository.observe(id)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
+    fun play() {
+        startPlayback(shuffle = false)
+    }
+
+    fun shuffle() {
+        startPlayback(shuffle = true)
+    }
+
+    fun playSong(ids: List<String>, startIndex: Int) {
+        playbackController.playTracks(ids, startIndex)
+    }
+
+    fun rename(name: String, description: String) {
+        viewModelScope.launch {
+            playlistRepository.update(id, name, description)
+        }
+    }
+
+    fun delete() {
+        viewModelScope.launch {
+            playlistRepository.delete(id)
+        }
+    }
+
+    private fun startPlayback(shuffle: Boolean) {
+        val tracks = state.value?.items?.map { item -> item.track }.orEmpty()
+        startDetailPlayback(playbackController, tracks, shuffle)
+    }
+
+    private companion object {
+        const val KEY_ARG = "id"
+    }
+}
