@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lethe — launcher icon directions</title>
+<style>
+  @font-face {
+    font-family: "Noto Old Persian";
+    src: url("assets/fonts/NotoSansOldPersian-Regular.ttf") format("truetype");
+  }
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+    font-weight: 100 800;
+    font-style: normal;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px;
+    background: #0b0b0d;
+    color: #e8e6ea;
+    font-family: "JetBrains Mono", monospace;
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  .note { margin: 0 0 32px; color: #a8a3ad; font-size: 12px; line-height: 18px; max-width: 760px; }
+  .note b { color: #e8e6ea; font-weight: 600; }
+  .variants { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .variant {
+    width: 360px;
+    padding: 18px;
+    border: 1px solid #232328;
+    border-radius: 16px;
+    background: #09090a;
+  }
+  .variant-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+  .variant-title { font-size: 13px; font-weight: 600; }
+  .variant-sub { font-size: 10px; color: #6f6a74; letter-spacing: .08em; text-transform: uppercase; }
+  .sizes { display: flex; align-items: flex-end; gap: 16px; }
+  .size { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .icon {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+  .icon .sign { font-family: "Noto Old Persian"; line-height: 1; }
+  .i192 { width: 140px; height: 140px; border-radius: 32px; }
+  .i192 .sign { font-size: 94px; }
+  .i96 { width: 72px; height: 72px; border-radius: 17px; }
+  .i96 .sign { font-size: 48px; }
+  .i48 { width: 40px; height: 40px; border-radius: 10px; }
+  .i48 .sign { font-size: 27px; }
+  .i24 { width: 26px; height: 26px; border-radius: 7px; }
+  .i24 .sign { font-size: 17px; }
+  .size-label { font-size: 10px; color: #6f6a74; }
+  .a .icon { background: #0a0a0b; color: #fff; border: 1px solid #1b1b1f; }
+  .b .icon { background: #35639c; color: #fff; border: 1px solid #2b507e; }
+  .c .icon { background: #7daeec; color: #00284a; border: 1px solid #6b9ad4; }
+  .row { margin-top: 30px; }
+  .caption { color: #6f6a74; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 12px; }
+  .themed-wall {
+    display: flex; gap: 28px; align-items: center;
+    padding: 22px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #18202c 0%, #0d1118 60%, #15101c 100%);
+    border: 1px solid #232328;
+  }
+  .themed { background: #dbe6f7; color: #1b3656; border-radius: 999px; }
+  .themed.squircle { border-radius: 24px; background: #c8d8ef; }
+  .mark-row { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+  .mark { width: 44px; height: 44px; border-radius: 11px; background: #7daeec; color: #00284a; display: grid; place-items: center; }
+  .mark .sign { font-family: "Noto Old Persian"; font-size: 28px; line-height: 1; }
+  .mark-copy { font-size: 11px; color: #a8a3ad; line-height: 17px; }
+  .footer { margin-top: 34px; color: #6f6a74; font-size: 11px; line-height: 18px; max-width: 800px; }
+</style>
+</head>
+<body>
+  <h1>Lethe — launcher icon directions</h1>
+  <p class="note">Sign <b>𐎾</b> (la, U+103BE) from Noto Sans Old Persian. Lethe begins with L; Old Persian uses the borrowed <b>la</b> sign for foreign /l/. Three color treatments in the Quill family; the glyph and tile geometry stay identical across sizes.</p>
+
+  <div class="variants">
+    <section class="variant a">
+      <div class="variant-head"><span class="variant-title">A · Quill family</span><span class="variant-sub">monochrome</span></div>
+      <div class="sizes">
+        <div class="size"><div class="icon i192"><span class="sign">𐎾</span></div><span class="size-label">192</span></div>
+        <div class="size"><div class="icon i96"><span class="sign">𐎾</span></div><span class="size-label">96</span></div>
+        <div class="size"><div class="icon i48"><span class="sign">𐎾</span></div><span class="size-label">48</span></div>
+        <div class="size"><div class="icon i24"><span class="sign">𐎾</span></div><span class="size-label">24</span></div>
+      </div>
+    </section>
+
+    <section class="variant b">
+      <div class="variant-head"><span class="variant-title">B · House blue</span><span class="variant-sub">solid primary</span></div>
+      <div class="sizes">
+        <div class="size"><div class="icon i192"><span class="sign">𐎾</span></div><span class="size-label">192</span></div>
+        <div class="size"><div class="icon i96"><span class="sign">𐎾</span></div><span class="size-label">96</span></div>
+        <div class="size"><div class="icon i48"><span class="sign">𐎾</span></div><span class="size-label">48</span></div>
+        <div class="size"><div class="icon i24"><span class="sign">𐎾</span></div><span class="size-label">24</span></div>
+      </div>
+    </section>
+
+    <section class="variant c">
+      <div class="variant-head"><span class="variant-title">C · Tinted blue</span><span class="variant-sub">light surface</span></div>
+      <div class="sizes">
+        <div class="size"><div class="icon i192"><span class="sign">𐎾</span></div><span class="size-label">192</span></div>
+        <div class="size"><div class="icon i96"><span class="sign">𐎾</span></div><span class="size-label">96</span></div>
+        <div class="size"><div class="icon i48"><span class="sign">𐎾</span></div><span class="size-label">48</span></div>
+        <div class="size"><div class="icon i24"><span class="sign">𐎾</span></div><span class="size-label">24</span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="row">
+    <div class="caption">Themed icon (Android 13+) — variant A</div>
+    <div class="themed-wall">
+      <div class="size"><div class="icon i96 themed"><span class="sign">𐎾</span></div><span class="size-label">circle mask</span></div>
+      <div class="size"><div class="icon i96 themed squircle"><span class="sign">𐎾</span></div><span class="size-label">squircle mask</span></div>
+      <div class="mark-row">
+        <div class="mark"><span class="sign">𐎾</span></div>
+        <div class="mark-copy">In-app mark<br>blue tile, dark glyph</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer">All variants use the same tile and glyph proportions. The final choice sets the adaptive-icon background, foreground tint, monochrome layer, splash mark and the small in-app header mark.</p>
+</body>
+</html>
