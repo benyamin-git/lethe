@@ -78,5 +78,5 @@ or crash-reporting SDK. App-data backup is a plain ZIP that you choose to export
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE). Third-party notices are added alongside the
-components they cover.
+MIT. See [`LICENSE`](LICENSE). Third-party notices and license texts are in
+[`NOTICE`](NOTICE) and `third_party/`.

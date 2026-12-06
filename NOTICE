@@ -1,0 +1,29 @@
+# Third-party notices
+
+Lethe is distributed under the MIT License. It includes the following
+third-party components.
+
+## TagLib 2.3.2
+
+Copyright (C) 2002-2026 the TagLib authors.
+
+TagLib is free software; you can redistribute it and/or modify it under the
+terms of either the GNU Lesser General Public License version 2.1 or the
+Mozilla Public License version 1.1. Lethe links TagLib dynamically as
+`libtag.so`.
+
+- Source: https://github.com/taglib/taglib/tree/v2.3.2
+- Vendored source: `third_party/taglib/`
+- License texts: `third_party/taglib/COPYING.LGPL` and
+  `third_party/taglib/COPYING.MPL`
+
+## utfcpp
+
+Copyright (C) 2006 Nemanja Trifunovic.
+
+utfcpp is distributed under the Boost Software License 1.0. It is vendored as
+part of TagLib at `third_party/taglib/3rdparty/utfcpp` to provide UTF-8
+conversion for TagLib.
+
+- Source: https://github.com/nemtrif/utfcpp
+- License: `third_party/taglib/3rdparty/utfcpp/LICENSE`

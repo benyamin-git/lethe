@@ -3,6 +3,7 @@ node_modules/
 .gradle/
 local.properties
 **/build/
+**/.cxx/
 .kotlin/
 server/target/
 .idea/
