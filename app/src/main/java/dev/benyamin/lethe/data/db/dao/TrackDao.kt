@@ -30,6 +30,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE blobHash = :hash LIMIT 1")
     suspend fun getAnyByBlobHash(hash: String): TrackEntity?
 
+    @Query("SELECT * FROM tracks WHERE id IN (:ids) AND deletedAt IS NULL")
+    suspend fun getByIds(ids: List<String>): List<TrackEntity>
+
     @Upsert
     suspend fun upsert(track: TrackEntity)
 

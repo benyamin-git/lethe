@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import dev.benyamin.lethe.data.db.entity.PlayerStateEntity
 import dev.benyamin.lethe.data.db.entity.QueueItemEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -21,6 +22,12 @@ interface QueueDao {
 
     @Upsert
     suspend fun upsertAll(items: List<QueueItemEntity>)
+
+    @Query("SELECT * FROM player_state WHERE id = 1")
+    suspend fun getPlayerState(): PlayerStateEntity?
+
+    @Upsert
+    suspend fun upsertPlayerState(state: PlayerStateEntity)
 
     @Query("DELETE FROM queue_items")
     suspend fun clear()

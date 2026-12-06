@@ -280,6 +280,9 @@ private class FakeTrackDao : TrackDao {
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
         tracks.values.firstOrNull { it.blobHash == hash }
 
+    override suspend fun getByIds(ids: List<String>): List<TrackEntity> =
+        ids.mapNotNull { tracks[it] }
+
     override suspend fun upsert(track: TrackEntity) {
         tracks[track.id] = track
     }

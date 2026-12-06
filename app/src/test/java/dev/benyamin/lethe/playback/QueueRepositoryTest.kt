@@ -1,0 +1,204 @@
+package dev.benyamin.lethe.playback
+
+import dev.benyamin.lethe.data.db.dao.QueueDao
+import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.db.entity.PlayerStateEntity
+import dev.benyamin.lethe.data.db.entity.QueueItemEntity
+import dev.benyamin.lethe.data.db.entity.TrackEntity
+import dev.benyamin.lethe.util.Clock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class QueueRepositoryTest {
+
+    private lateinit var queueDao: FakeQueueDao
+    private lateinit var trackDao: FakeTrackDao
+    private lateinit var queueRepository: QueueRepository
+    private lateinit var playerStateRepository: PlayerStateRepository
+
+    private val clock = Clock { 42L }
+
+    @Before
+    fun setUp() {
+        queueDao = FakeQueueDao()
+        trackDao = FakeTrackDao()
+        queueRepository = QueueRepository(queueDao, trackDao, clock)
+        playerStateRepository = PlayerStateRepository(queueDao, clock)
+
+        listOf("a", "b", "c").forEach { id -> trackDao.tracks[id] = trackEntity(id) }
+    }
+
+    @Test
+    fun replaceStoresQueueInRequestedOrder() = runBlocking {
+        val entries = queueRepository.replace(listOf("b", "a", "c"))
+
+        assertEquals(listOf("b", "a", "c"), entries.map { it.track.id })
+        assertEquals(listOf(0, 1, 2), entries.map { it.item.originalPosition })
+        assertEquals(listOf(0, 1, 2), entries.map { it.item.shufflePosition })
+        assertTrue(entries.all { it.item.addedAt == 42L })
+        assertEquals(listOf("b", "a", "c"), queueDao.getItems().map { it.trackId })
+    }
+
+    @Test
+    fun replaceClearsThePreviousQueue() = runBlocking {
+        queueRepository.replace(listOf("a", "b"))
+        val entries = queueRepository.replace(listOf("c"))
+
+        assertEquals(1, entries.size)
+        assertEquals("c", entries.single().track.id)
+        assertEquals(1, queueDao.getItems().size)
+    }
+
+    @Test
+    fun entriesKeepQueueOrderAndSkipMissingTracks() = runBlocking {
+        queueRepository.replace(listOf("a", "b", "c"))
+        trackDao.tracks.remove("b")
+
+        val entries = queueRepository.entries()
+
+        assertEquals(listOf("a", "c"), entries.map { it.track.id })
+        assertEquals(
+            listOf("a", "b", "c"),
+            queueDao.getItems().map { it.trackId },
+        )
+    }
+
+    @Test
+    fun playerStateRoundTrips() = runBlocking {
+        playerStateRepository.save(
+            currentItemId = "b",
+            positionMs = 12_345L,
+            shuffle = true,
+            repeat = RepeatMode.One,
+        )
+
+        val restored = playerStateRepository.restore()
+
+        assertNotNull(restored)
+        assertEquals("b", restored?.currentItemId)
+        assertEquals(12_345L, restored?.positionMs)
+        assertTrue(restored?.shuffle == true)
+        assertEquals(RepeatMode.One, restored?.repeat)
+        assertEquals(42L, queueDao.playerState?.updatedAt)
+    }
+
+    @Test
+    fun missingPlayerStateRestoresAsNull() = runBlocking {
+        assertNull(playerStateRepository.restore())
+    }
+
+    private fun trackEntity(id: String) = TrackEntity(
+        id = id,
+        title = "Title $id",
+        artist = "Artist",
+        album = "Album",
+        albumArtist = "Artist",
+        year = 2026,
+        trackNo = 1,
+        discNo = 1,
+        genre = null,
+        composer = null,
+        comment = null,
+        durationMs = 1_000L,
+        format = "mp3",
+        sampleRate = 44_100,
+        channels = 2,
+        bitRate = 320_000,
+        relativePath = "$id.mp3",
+        filePath = "/tmp/$id.mp3",
+        fileSize = 1L,
+        blobHash = id.padStart(64, '0'),
+        artworkHash = null,
+        importedAt = 1L,
+        addedAt = 1L,
+        updatedAt = 1L,
+        lastPlayedAt = null,
+        baseRevision = null,
+        dirty = true,
+        deletedAt = null,
+    )
+}
+
+private class FakeQueueDao : QueueDao {
+
+    private val items = linkedMapOf<String, QueueItemEntity>()
+    var playerState: PlayerStateEntity? = null
+
+    override fun observeItems(): Flow<List<QueueItemEntity>> =
+        flowOf(items.values.sortedBy { it.originalPosition })
+
+    override suspend fun getItems(): List<QueueItemEntity> =
+        items.values.sortedBy { it.originalPosition }
+
+    override suspend fun upsert(item: QueueItemEntity) {
+        items[item.id] = item
+    }
+
+    override suspend fun upsertAll(items: List<QueueItemEntity>) {
+        items.forEach { item -> this.items[item.id] = item }
+    }
+
+    override suspend fun getPlayerState(): PlayerStateEntity? = playerState
+
+    override suspend fun upsertPlayerState(state: PlayerStateEntity) {
+        playerState = state
+    }
+
+    override suspend fun clear() {
+        items.clear()
+    }
+
+    override suspend fun updatePosition(id: String, originalPosition: Int, shufflePosition: Int) {
+        items[id]?.let { item ->
+            items[id] = item.copy(
+                originalPosition = originalPosition,
+                shufflePosition = shufflePosition,
+            )
+        }
+    }
+}
+
+private class FakeTrackDao : TrackDao {
+
+    val tracks = linkedMapOf<String, TrackEntity>()
+
+    override fun observeById(id: String): Flow<TrackEntity?> = flowOf(tracks[id])
+
+    override suspend fun getById(id: String): TrackEntity? = tracks[id]
+
+    override fun observeDirty(): Flow<List<TrackEntity>> =
+        flowOf(tracks.values.filter { it.dirty })
+
+    override suspend fun getDirty(): List<TrackEntity> = tracks.values.filter { it.dirty }
+
+    override fun observeAll(): Flow<List<TrackEntity>> = flowOf(tracks.values.toList())
+
+    override fun observeCount(): Flow<Int> = flowOf(tracks.size)
+
+    override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
+        tracks.values.firstOrNull { it.blobHash == hash }
+
+    override suspend fun getByIds(ids: List<String>): List<TrackEntity> =
+        ids.mapNotNull { tracks[it] }
+
+    override suspend fun upsert(track: TrackEntity) {
+        tracks[track.id] = track
+    }
+
+    override suspend fun upsertAll(tracks: List<TrackEntity>) {
+        tracks.forEach { track -> this.tracks[track.id] = track }
+    }
+
+    override suspend fun markDeleted(id: String, deletedAt: Long) {
+        tracks[id]?.let { track ->
+            this.tracks[id] = track.copy(deletedAt = deletedAt, updatedAt = deletedAt, dirty = true)
+        }
+    }
+}

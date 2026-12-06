@@ -3,6 +3,7 @@ package dev.benyamin.lethe.data.library
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.InputStream
@@ -59,7 +60,7 @@ private class AndroidSafDocumentTree(
     }
 
     override fun open(entry: SafEntry): InputStream =
-        context.contentResolver.openInputStream(Uri.parse(entry.documentUri))
+        context.contentResolver.openInputStream(entry.documentUri.toUri())
             ?: error("Cannot read ${entry.displayName}")
 
     private fun collect(
