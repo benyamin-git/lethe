@@ -7,6 +7,7 @@ import dev.benyamin.lethe.data.library.LibraryRepository
 import dev.benyamin.lethe.data.tags.TagPatch
 import dev.benyamin.lethe.data.tags.TagRepository
 import dev.benyamin.lethe.ui.library.SelectionState
+import dev.benyamin.lethe.work.TagWriteScheduler
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +37,7 @@ data class BulkEditUiState(
 class BulkEditViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val libraryRepository: LibraryRepository,
+    private val tagWriteScheduler: TagWriteScheduler,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(BulkEditUiState())
@@ -119,6 +121,21 @@ class BulkEditViewModel @Inject constructor(
 
     fun cancelDelete() {
         mutableState.update { state -> state.copy(confirmingDelete = false, error = null) }
+    }
+
+    /** Queues a background rewrite for every selected file, then ends selection. */
+    fun writeTags() {
+        val current = mutableState.value
+        if (current.busy || current.selection.count == 0) {
+            return
+        }
+        current.selection.selectedIds.forEach(tagWriteScheduler::enqueue)
+        mutableState.value = current.copy(
+            selection = SelectionState(),
+            editing = false,
+            confirmingDelete = false,
+            error = null,
+        )
     }
 
     fun applyBulk(patch: TagPatch) {

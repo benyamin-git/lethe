@@ -131,6 +131,7 @@ fun FolderScreen(
             SelectionBar(
                 onEditTags = selectionActions.editTags,
                 onDelete = selectionActions.requestDelete,
+                onWriteTags = selectionActions.writeTags,
             )
         }
     }

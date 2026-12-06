@@ -146,6 +146,7 @@ fun ArtistScreen(
             SelectionBar(
                 onEditTags = selectionActions.editTags,
                 onDelete = selectionActions.requestDelete,
+                onWriteTags = selectionActions.writeTags,
             )
         }
     }

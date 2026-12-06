@@ -92,6 +92,7 @@ fun SelectionBar(
     onEditTags: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    onWriteTags: () -> Unit = {},
 ) {
     val colors = LocalLetheColors.current
 
@@ -116,6 +117,15 @@ fun SelectionBar(
                 modifier = Modifier
                     .weight(1f)
                     .testTag("selection-edit"),
+            )
+            SelectionAction(
+                iconRes = R.drawable.ic_tag,
+                label = stringResource(R.string.selection_write_tags),
+                tint = colors.primary,
+                onClick = onWriteTags,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("selection-write"),
             )
             SelectionAction(
                 iconRes = R.drawable.ic_delete,

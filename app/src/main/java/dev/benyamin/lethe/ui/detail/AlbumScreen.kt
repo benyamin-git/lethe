@@ -116,6 +116,7 @@ fun AlbumScreen(
             SelectionBar(
                 onEditTags = selectionActions.editTags,
                 onDelete = selectionActions.requestDelete,
+                onWriteTags = selectionActions.writeTags,
             )
         }
     }

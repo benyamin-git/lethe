@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.ui.tags
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -284,6 +286,27 @@ private fun BottomActions(
                         .testTag("tag-error"),
                 )
             }
+            OutlinedButton(
+                onClick = actions.writeToFile,
+                enabled = !state.saving,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .height(48.dp)
+                    .testTag("tag-write-file"),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, colors.outlineVariant),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = colors.surface2,
+                    contentColor = colors.primary,
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.tag_write_file),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -340,5 +363,6 @@ internal fun tagErrorMessage(error: TagEditorError): String = stringResource(
         TagEditorError.InvalidYear -> R.string.tag_error_year
         TagEditorError.InvalidNumber -> R.string.tag_error_number
         TagEditorError.SaveFailed -> R.string.tag_save_failed
+        TagEditorError.WriteFailed -> R.string.tag_write_failed
     },
 )

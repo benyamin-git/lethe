@@ -299,6 +299,7 @@ fun LetheNavHost(
                     onArtworkPicked = viewModel::onArtworkPicked,
                     onRemoveArtwork = viewModel::onRemoveArtwork,
                     save = viewModel::save,
+                    writeToFile = viewModel::writeToFile,
                 ),
                 onBack = { navController.popBackStack() },
             )

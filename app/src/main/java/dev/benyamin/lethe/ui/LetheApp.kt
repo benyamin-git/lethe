@@ -83,6 +83,7 @@ fun LetheRoot(
         selectAll = bulkEditViewModel::selectAllVisible,
         clear = bulkEditViewModel::clearSelection,
         editTags = bulkEditViewModel::openBulkEdit,
+        writeTags = bulkEditViewModel::writeTags,
         requestDelete = bulkEditViewModel::requestDelete,
     )
 

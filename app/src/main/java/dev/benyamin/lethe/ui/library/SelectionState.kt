@@ -15,5 +15,6 @@ data class SelectionActions(
     val selectAll: (List<String>) -> Unit = {},
     val clear: () -> Unit = {},
     val editTags: () -> Unit = {},
+    val writeTags: () -> Unit = {},
     val requestDelete: () -> Unit = {},
 )

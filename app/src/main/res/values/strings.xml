@@ -201,12 +201,15 @@
     <string name="tag_save">Save changes</string>
     <string name="tag_cancel">Cancel</string>
     <string name="tag_save_failed">Could not save tags. Try again.</string>
+    <string name="tag_write_file">Write tags to file</string>
+    <string name="tag_write_failed">Could not queue the tag write. Try again.</string>
     <string name="tag_missing">Track not found</string>
     <string name="tag_missing_body">It may have been removed from the library.</string>
     <string name="selection_count">%1$s selected</string>
     <string name="selection_select_all">Select all</string>
     <string name="selection_exit">Exit selection</string>
     <string name="selection_delete">Delete</string>
+    <string name="selection_write_tags">Write tags</string>
     <plurals name="delete_tracks_title">
         <item quantity="one">Delete %1$s track?</item>
         <item quantity="other">Delete %1$s tracks?</item>

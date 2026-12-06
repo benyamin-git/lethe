@@ -13,6 +13,7 @@ import dev.benyamin.lethe.data.tags.numberChange
 import dev.benyamin.lethe.data.tags.optionalTextChange
 import dev.benyamin.lethe.data.tags.requiredTextChange
 import dev.benyamin.lethe.data.tags.validateArtwork
+import dev.benyamin.lethe.work.TagWriteScheduler
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,7 @@ enum class TagEditorError {
     InvalidYear,
     InvalidNumber,
     SaveFailed,
+    WriteFailed,
 }
 
 data class TagEditorUiState(
@@ -56,12 +58,14 @@ data class TagEditorActions(
     val onArtworkPicked: (ByteArray?) -> Unit,
     val onRemoveArtwork: () -> Unit,
     val save: () -> Unit,
+    val writeToFile: () -> Unit = {},
 )
 
 @HiltViewModel
 class TagEditorViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val tagRepository: TagRepository,
+    private val tagWriteScheduler: TagWriteScheduler,
 ) : ViewModel() {
 
     private val trackId: String = checkNotNull(savedStateHandle.get<String>("trackId"))
@@ -147,35 +151,13 @@ class TagEditorViewModel @Inject constructor(
         if (current.saving || !current.dirty) {
             return
         }
-        val year = parseYear(current.year)
-        if (year.isFailure) {
-            mutableState.update { state -> state.copy(error = TagEditorError.InvalidYear) }
-            return
+        val patch = when (val build = buildPatch(current, track)) {
+            is PatchBuild.Invalid -> {
+                mutableState.update { state -> state.copy(error = build.error) }
+                return
+            }
+            is PatchBuild.Ready -> build.patch
         }
-        val trackNo = parsePositive(current.trackNo)
-        val discNo = parsePositive(current.discNo)
-        if (trackNo.isFailure || discNo.isFailure) {
-            mutableState.update { state -> state.copy(error = TagEditorError.InvalidNumber) }
-            return
-        }
-
-        val patch = TagPatch(
-            title = requiredTextChange(current.title, track.title),
-            artist = requiredTextChange(current.artist, track.artist),
-            album = requiredTextChange(current.album, track.album),
-            albumArtist = requiredTextChange(current.albumArtist, track.albumArtist),
-            year = numberChange(year.getOrNull(), track.year),
-            trackNo = numberChange(trackNo.getOrNull(), track.trackNo),
-            discNo = numberChange(discNo.getOrNull(), track.discNo),
-            genre = optionalTextChange(current.genre, track.genre),
-            composer = optionalTextChange(current.composer, track.composer),
-            comment = optionalTextChange(current.comment, track.comment),
-            artwork = when {
-                current.pendingArtwork != null -> FieldChange.Set(current.pendingArtwork)
-                current.artworkRemoved -> FieldChange.Clear
-                else -> FieldChange.Unchanged
-            },
-        )
 
         mutableState.update { state -> state.copy(saving = true, error = null) }
         viewModelScope.launch {
@@ -184,25 +166,7 @@ class TagEditorViewModel @Inject constructor(
                 result.fold(
                     onSuccess = { updated ->
                         original = updated
-                        state.copy(
-                            track = updated,
-                            title = updated.title,
-                            artist = updated.artist,
-                            album = updated.album,
-                            albumArtist = updated.albumArtist,
-                            year = updated.year?.toString().orEmpty(),
-                            trackNo = updated.trackNo?.toString().orEmpty(),
-                            discNo = updated.discNo?.toString().orEmpty(),
-                            genre = updated.genre.orEmpty(),
-                            composer = updated.composer.orEmpty(),
-                            comment = updated.comment.orEmpty(),
-                            artworkHash = updated.artworkHash,
-                            artworkRemoved = false,
-                            pendingArtwork = null,
-                            saving = false,
-                            saved = true,
-                            dirty = false,
-                        )
+                        state.savedAs(updated)
                     },
                     onFailure = {
                         state.copy(saving = false, error = TagEditorError.SaveFailed)
@@ -210,6 +174,105 @@ class TagEditorViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * Saves pending edits, then queues one file rewrite. The track ID survives
+     * the rewrite; the worker replaces the canonical blob hash in the background.
+     */
+    fun writeToFile() {
+        val current = mutableState.value
+        val track = current.track ?: return
+        if (current.saving) {
+            return
+        }
+        val patch = when (val build = buildPatch(current, track)) {
+            is PatchBuild.Invalid -> {
+                mutableState.update { state -> state.copy(error = build.error) }
+                return
+            }
+            is PatchBuild.Ready -> build.patch
+        }
+
+        mutableState.update { state -> state.copy(saving = true, error = null) }
+        viewModelScope.launch {
+            val result = if (current.dirty) {
+                runCatching { tagRepository.applyPatch(track.id, patch) }
+            } else {
+                Result.success(track)
+            }
+            mutableState.update { state ->
+                result.fold(
+                    onSuccess = { updated ->
+                        if (!tagWriteScheduler.enqueue(track.id)) {
+                            state.copy(saving = false, error = TagEditorError.WriteFailed)
+                        } else {
+                            original = updated
+                            state.savedAs(updated)
+                        }
+                    },
+                    onFailure = {
+                        state.copy(saving = false, error = TagEditorError.SaveFailed)
+                    },
+                )
+            }
+        }
+    }
+
+    private fun TagEditorUiState.savedAs(updated: Track): TagEditorUiState = copy(
+        track = updated,
+        title = updated.title,
+        artist = updated.artist,
+        album = updated.album,
+        albumArtist = updated.albumArtist,
+        year = updated.year?.toString().orEmpty(),
+        trackNo = updated.trackNo?.toString().orEmpty(),
+        discNo = updated.discNo?.toString().orEmpty(),
+        genre = updated.genre.orEmpty(),
+        composer = updated.composer.orEmpty(),
+        comment = updated.comment.orEmpty(),
+        artworkHash = updated.artworkHash,
+        artworkRemoved = false,
+        pendingArtwork = null,
+        saving = false,
+        saved = true,
+        dirty = false,
+    )
+
+    private fun buildPatch(state: TagEditorUiState, track: Track): PatchBuild {
+        val year = parseYear(state.year)
+        if (year.isFailure) {
+            return PatchBuild.Invalid(TagEditorError.InvalidYear)
+        }
+        val trackNo = parsePositive(state.trackNo)
+        val discNo = parsePositive(state.discNo)
+        if (trackNo.isFailure || discNo.isFailure) {
+            return PatchBuild.Invalid(TagEditorError.InvalidNumber)
+        }
+        return PatchBuild.Ready(
+            TagPatch(
+                title = requiredTextChange(state.title, track.title),
+                artist = requiredTextChange(state.artist, track.artist),
+                album = requiredTextChange(state.album, track.album),
+                albumArtist = requiredTextChange(state.albumArtist, track.albumArtist),
+                year = numberChange(year.getOrNull(), track.year),
+                trackNo = numberChange(trackNo.getOrNull(), track.trackNo),
+                discNo = numberChange(discNo.getOrNull(), track.discNo),
+                genre = optionalTextChange(state.genre, track.genre),
+                composer = optionalTextChange(state.composer, track.composer),
+                comment = optionalTextChange(state.comment, track.comment),
+                artwork = when {
+                    state.pendingArtwork != null -> FieldChange.Set(state.pendingArtwork)
+                    state.artworkRemoved -> FieldChange.Clear
+                    else -> FieldChange.Unchanged
+                },
+            ),
+        )
+    }
+
+    private sealed interface PatchBuild {
+        data class Ready(val patch: TagPatch) : PatchBuild
+        data class Invalid(val error: TagEditorError) : PatchBuild
     }
 
     private fun TagEditorUiState.refreshDirty(): TagEditorUiState {

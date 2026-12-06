@@ -6,6 +6,8 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.benyamin.lethe.data.tags.TagFileWriter
+import dev.benyamin.lethe.data.tags.TagLibFileWriter
 import dev.benyamin.lethe.data.tags.TagLibTagReader
 import dev.benyamin.lethe.data.tags.TagReader
 import java.io.File
@@ -47,4 +49,8 @@ abstract class LibraryModule {
     @Binds
     @Singleton
     abstract fun bindTagReader(tagReader: TagLibTagReader): TagReader
+
+    @Binds
+    @Singleton
+    abstract fun bindTagFileWriter(writer: TagLibFileWriter): TagFileWriter
 }
