@@ -56,7 +56,8 @@ class FakeTrackDao(
     override fun observeCount(): Flow<Int> = flowOf(0)
     override fun observeLibrarySize(): Flow<Long> = flowOf(0L)
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? = null
-    override suspend fun getByIds(ids: List<String>): List<TrackEntity> = emptyList()
+    override suspend fun getByIds(ids: List<String>): List<TrackEntity> =
+        ids.mapNotNull { id -> storedById[id] }
     override suspend fun upsert(track: TrackEntity) {
         storedById[track.id] = track
         lastUpserted = track
@@ -109,6 +110,14 @@ class FakeTrackDao(
     }
 
     override suspend fun getRelativePaths(): List<String> = relativePaths
+
+    override suspend fun deletePlaylistItems(ids: List<String>) = Unit
+    override suspend fun deleteQueueItems(ids: List<String>) = Unit
+    override suspend fun deleteExclusions(ids: List<String>) = Unit
+    override suspend fun clearDeletedPlayerItem(ids: List<String>) = Unit
+    override suspend fun deleteRows(ids: List<String>) {
+        ids.forEach { id -> storedById.remove(id) }
+    }
 }
 
 class FakePlaylistDao(

@@ -28,7 +28,7 @@ class LibraryRepositoryTest {
                 trackRecord(trackEntity(id = "excluded"), excluded = true),
             ),
         )
-        val repository = LibraryRepository(dao, FakePlaylistDao(), FakeFolderDao())
+        val repository = testRepository(dao)
 
         val items = repository.songs(
             sort = SongSort.Album,
@@ -56,7 +56,7 @@ class LibraryRepositoryTest {
     @Test
     fun emptyFiltersArePassedAsNull() = runBlocking {
         val dao = FakeTrackDao()
-        val repository = LibraryRepository(dao, FakePlaylistDao(), FakeFolderDao())
+        val repository = testRepository(dao)
 
         repository.songs(SongSort.Title, SongFilter()).asSnapshot()
 
@@ -73,7 +73,7 @@ class LibraryRepositoryTest {
                 trackRecord(trackEntity(id = "new"), missing = true),
             ),
         )
-        val repository = LibraryRepository(dao, FakePlaylistDao(), FakeFolderDao())
+        val repository = testRepository(dao)
 
         val recent = repository.recentlyAdded(6).first()
 
@@ -127,7 +127,7 @@ class LibraryRepositoryTest {
                 ),
             ),
         )
-        val repository = LibraryRepository(trackDao, playlistDao, folderDao)
+        val repository = testRepository(trackDao, playlistDao, folderDao)
 
         assertEquals(
             listOf("Artist|Album"),
@@ -169,7 +169,7 @@ class LibraryRepositoryTest {
                 FolderEntity("Root/Nested", "Root", "Nested", "Nested", 1),
             ),
         )
-        val repository = LibraryRepository(dao, FakePlaylistDao(), folderDao)
+        val repository = testRepository(dao, folderDao = folderDao)
 
         val album = repository.albumTracks("Artist|Album").first()
         assertEquals(listOf("album"), album.map { it.id })
@@ -194,4 +194,23 @@ class LibraryRepositoryTest {
         assertEquals(listOf("Nested"), repository.subfolders("Root").first().map { it.displayName })
         assertEquals(listOf("Root"), repository.folders().first().map { it.displayName })
     }
+
+    private fun testRepository(
+        trackDao: FakeTrackDao,
+        playlistDao: FakePlaylistDao = FakePlaylistDao(),
+        folderDao: FakeFolderDao = FakeFolderDao(),
+    ) = LibraryRepository(
+        trackDao = trackDao,
+        playlistDao = playlistDao,
+        folderDao = folderDao,
+        storage = RepositoryTestStorage(),
+        folderIndexer = FolderIndexer(trackDao, folderDao),
+    )
+}
+
+private class RepositoryTestStorage : LibraryStorage {
+    override val musicDir: java.io.File = java.io.File("/tmp/lethe-test-music")
+    override val artworkDir: java.io.File = java.io.File("/tmp/lethe-test-artwork")
+    override fun fileFor(relativePath: String): java.io.File = java.io.File(musicDir, relativePath)
+    override fun artworkFile(hash: String): java.io.File = java.io.File(artworkDir, hash)
 }

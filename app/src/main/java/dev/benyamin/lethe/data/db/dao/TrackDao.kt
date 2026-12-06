@@ -4,6 +4,7 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Embedded
 import androidx.room3.Query
+import androidx.room3.Transaction
 import androidx.room3.Upsert
 import androidx.paging.PagingSource
 import dev.benyamin.lethe.data.db.entity.TrackEntity
@@ -229,4 +230,36 @@ interface TrackDao {
         """,
     )
     fun observeGenreSummaries(): Flow<List<GenreSummaryRow>>
+
+    /**
+     * Removes tracks locally, together with every row that only exists to point
+     * at them. Sync tombstones arrive with Task 6.6; this is the device-only
+     * delete used before the conflict inbox exists.
+     */
+    @Transaction
+    suspend fun deleteTracks(ids: List<String>) {
+        deletePlaylistItems(ids)
+        deleteQueueItems(ids)
+        deleteExclusions(ids)
+        clearDeletedPlayerItem(ids)
+        deleteRows(ids)
+    }
+
+    @Query("DELETE FROM playlist_items WHERE trackId IN (:ids)")
+    suspend fun deletePlaylistItems(ids: List<String>)
+
+    @Query("DELETE FROM queue_items WHERE trackId IN (:ids)")
+    suspend fun deleteQueueItems(ids: List<String>)
+
+    @Query("DELETE FROM exclusions WHERE trackId IN (:ids)")
+    suspend fun deleteExclusions(ids: List<String>)
+
+    @Query(
+        "UPDATE player_state SET currentItemId = NULL, positionMs = 0 " +
+            "WHERE currentItemId IN (:ids)",
+    )
+    suspend fun clearDeletedPlayerItem(ids: List<String>)
+
+    @Query("DELETE FROM tracks WHERE id IN (:ids)")
+    suspend fun deleteRows(ids: List<String>)
 }

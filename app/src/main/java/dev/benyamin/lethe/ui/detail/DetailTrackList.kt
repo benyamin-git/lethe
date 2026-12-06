@@ -10,20 +10,35 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.SongRow
+import dev.benyamin.lethe.ui.library.SelectionActions
+import dev.benyamin.lethe.ui.library.SelectionState
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 /**
- * Song rows for a detail list. The whole visible list becomes the queue, starting
- * at the tapped row.
+ * Song rows for a detail list. Normally the whole visible list becomes the
+ * queue, starting at the tapped row; while selecting, taps toggle the row.
  */
 internal fun LazyListScope.detailTrackItems(
     tracks: List<Track>,
     onPlaySong: (ids: List<String>, startIndex: Int) -> Unit,
+    selection: SelectionState,
+    selectionActions: SelectionActions,
 ) {
     val ids = tracks.map { track -> track.id }
     itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
         val colors = LocalLetheColors.current
-        SongRow(track = track, onClick = { onPlaySong(ids, index) })
+        SongRow(
+            track = track,
+            selected = if (selection.active) track.id in selection.selectedIds else null,
+            onClick = {
+                if (selection.active) {
+                    selectionActions.toggle(track.id)
+                } else {
+                    onPlaySong(ids, index)
+                }
+            },
+            onLongClick = { selectionActions.enterSelection(track.id) },
+        )
         if (index < tracks.lastIndex) {
             HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
         }

@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.data.tags
 
 import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.toTrack
@@ -28,31 +29,64 @@ class TagRepository @Inject constructor(
         val entity = trackDao.getById(trackId)
             ?: throw IllegalArgumentException("Track $trackId not found")
 
-        val artworkHash = when (val change = patch.artwork) {
-            FieldChange.Unchanged -> entity.artworkHash
-            FieldChange.Clear -> null
-            is FieldChange.Set -> change.value?.let { bytes -> storeArtwork(bytes) }
-        }
-
-        val updated = entity.copy(
-            title = patch.title.resolveRequiredText(entity.title),
-            artist = patch.artist.resolveRequiredText(entity.artist),
-            album = patch.album.resolveRequiredText(entity.album),
-            albumArtist = patch.albumArtist.resolveRequiredText(entity.albumArtist),
-            year = patch.year.resolveNullableNumber(entity.year),
-            trackNo = patch.trackNo.resolveNullableNumber(entity.trackNo),
-            discNo = patch.discNo.resolveNullableNumber(entity.discNo),
-            genre = patch.genre.resolveNullableText(entity.genre),
-            composer = patch.composer.resolveNullableText(entity.composer),
-            comment = patch.comment.resolveNullableText(entity.comment),
-            artworkHash = artworkHash,
+        val updated = entity.withPatch(
+            patch = patch,
+            artworkHash = resolveArtwork(patch, entity.artworkHash),
             updatedAt = clock.now(),
-            dirty = true,
         )
 
         trackDao.upsert(updated)
         updated.toTrack()
     }
+
+    /** Applies the same sparse patch to every selected track; missing rows are ignored. */
+    suspend fun applyBulk(trackIds: Collection<String>, patch: TagPatch): Int =
+        withContext(Dispatchers.IO) {
+            if (trackIds.isEmpty()) {
+                return@withContext 0
+            }
+            val entities = trackDao.getByIds(trackIds.toList())
+            if (entities.isEmpty()) {
+                return@withContext 0
+            }
+            val updatedAt = clock.now()
+            val updated = entities.map { entity ->
+                entity.withPatch(
+                    patch = patch,
+                    artworkHash = resolveArtwork(patch, entity.artworkHash),
+                    updatedAt = updatedAt,
+                )
+            }
+            trackDao.upsertAll(updated)
+            updated.size
+        }
+
+    private fun resolveArtwork(patch: TagPatch, current: String?): String? =
+        when (val change = patch.artwork) {
+            FieldChange.Unchanged -> current
+            FieldChange.Clear -> null
+            is FieldChange.Set -> change.value?.let { bytes -> storeArtwork(bytes) }
+        }
+
+    private fun TrackEntity.withPatch(
+        patch: TagPatch,
+        artworkHash: String?,
+        updatedAt: Long,
+    ): TrackEntity = copy(
+        title = patch.title.resolveRequiredText(title),
+        artist = patch.artist.resolveRequiredText(artist),
+        album = patch.album.resolveRequiredText(album),
+        albumArtist = patch.albumArtist.resolveRequiredText(albumArtist),
+        year = patch.year.resolveNullableNumber(year),
+        trackNo = patch.trackNo.resolveNullableNumber(trackNo),
+        discNo = patch.discNo.resolveNullableNumber(discNo),
+        genre = patch.genre.resolveNullableText(genre),
+        composer = patch.composer.resolveNullableText(composer),
+        comment = patch.comment.resolveNullableText(comment),
+        artworkHash = artworkHash,
+        updatedAt = updatedAt,
+        dirty = true,
+    )
 
     private fun storeArtwork(bytes: ByteArray): String {
         validateArtwork(bytes).getOrThrow()

@@ -203,4 +203,34 @@
     <string name="tag_save_failed">Could not save tags. Try again.</string>
     <string name="tag_missing">Track not found</string>
     <string name="tag_missing_body">It may have been removed from the library.</string>
+    <string name="selection_count">%1$s selected</string>
+    <string name="selection_select_all">Select all</string>
+    <string name="selection_exit">Exit selection</string>
+    <string name="selection_delete">Delete</string>
+    <plurals name="delete_tracks_title">
+        <item quantity="one">Delete %1$s track?</item>
+        <item quantity="other">Delete %1$s tracks?</item>
+    </plurals>
+    <string name="delete_tracks_body">This removes the tracks and their downloaded files from this device.</string>
+    <string name="delete_failed">Could not delete these tracks. Try again.</string>
+    <plurals name="bulk_edit_title">
+        <item quantity="one">Edit %1$s track</item>
+        <item quantity="other">Edit %1$s tracks</item>
+    </plurals>
+    <string name="bulk_hint">Only fields you switch on will change. The rest stay untouched.</string>
+    <string name="bulk_close">Close bulk editor</string>
+    <string name="bulk_change_field">Change %1$s</string>
+    <plurals name="bulk_track_count">
+        <item quantity="one">%1$s track</item>
+        <item quantity="other">%1$s tracks</item>
+    </plurals>
+    <plurals name="bulk_field_count">
+        <item quantity="one">%1$d field will change</item>
+        <item quantity="other">%1$d fields will change</item>
+    </plurals>
+    <plurals name="bulk_apply">
+        <item quantity="one">Apply to %1$s track</item>
+        <item quantity="other">Apply to %1$s tracks</item>
+    </plurals>
+    <string name="bulk_apply_failed">Could not update tags. Try again.</string>
 </resources>

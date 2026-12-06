@@ -21,6 +21,10 @@ import dev.benyamin.lethe.ui.components.FolderRow
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.PlayShuffleRow
 import dev.benyamin.lethe.ui.components.SectionHeader
+import dev.benyamin.lethe.ui.components.SelectionBar
+import dev.benyamin.lethe.ui.components.SelectionHeader
+import dev.benyamin.lethe.ui.library.SelectionActions
+import dev.benyamin.lethe.ui.library.SelectionState
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
@@ -30,6 +34,8 @@ fun FolderScreen(
     actions: DetailActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    selection: SelectionState = SelectionState(),
+    selectionActions: SelectionActions = SelectionActions(),
 ) {
     val colors = LocalLetheColors.current
 
@@ -39,24 +45,38 @@ fun FolderScreen(
             .background(colors.background)
             .testTag("folder-screen"),
     ) {
-        DetailHeader(
-            title = state.displayName,
-            subtitle = state.path,
-            meta = pluralStringResource(
-                R.plurals.library_song_count,
-                state.tracks.size,
-                formatCount(state.tracks.size),
-            ),
-            onBack = onBack,
-        )
-        if (state.tracks.isNotEmpty()) {
+        if (selection.active) {
+            SelectionHeader(
+                count = selection.count,
+                onClose = selectionActions.clear,
+                onSelectAll = {
+                    selectionActions.selectAll(state.tracks.map { track -> track.id })
+                },
+            )
+        } else {
+            DetailHeader(
+                title = state.displayName,
+                subtitle = state.path,
+                meta = pluralStringResource(
+                    R.plurals.library_song_count,
+                    state.tracks.size,
+                    formatCount(state.tracks.size),
+                ),
+                onBack = onBack,
+            )
+        }
+        if (!selection.active && state.tracks.isNotEmpty()) {
             PlayShuffleRow(onPlay = actions.play, onShuffle = actions.shuffle)
         }
         ListPanel(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = if (selection.active) 0.dp else 16.dp,
+                ),
         ) {
             LazyColumn(
                 modifier = Modifier
@@ -97,10 +117,21 @@ fun FolderScreen(
                                 modifier = Modifier.padding(horizontal = 8.dp),
                             )
                         }
-                        detailTrackItems(state.tracks, actions.playSong)
+                        detailTrackItems(
+                            tracks = state.tracks,
+                            onPlaySong = actions.playSong,
+                            selection = selection,
+                            selectionActions = selectionActions,
+                        )
                     }
                 }
             }
+        }
+        if (selection.active) {
+            SelectionBar(
+                onEditTags = selectionActions.editTags,
+                onDelete = selectionActions.requestDelete,
+            )
         }
     }
 }

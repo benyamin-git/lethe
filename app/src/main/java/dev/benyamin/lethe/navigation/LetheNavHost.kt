@@ -28,6 +28,8 @@ import dev.benyamin.lethe.ui.detail.GenreViewModel
 import dev.benyamin.lethe.ui.library.LibraryActions
 import dev.benyamin.lethe.ui.library.LibraryScreen
 import dev.benyamin.lethe.ui.library.LibraryViewModel
+import dev.benyamin.lethe.ui.library.SelectionActions
+import dev.benyamin.lethe.ui.library.SelectionState
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingScreen
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
@@ -52,6 +54,8 @@ import dev.benyamin.lethe.ui.tags.TagEditorViewModel
 fun LetheNavHost(
     navController: NavHostController,
     startDestination: String,
+    selection: SelectionState = SelectionState(),
+    selectionActions: SelectionActions = SelectionActions(),
 ) {
     NavHost(navController = navController, startDestination = startDestination) {
         composable(Destination.Library.route) {
@@ -96,6 +100,8 @@ fun LetheNavHost(
                     setSongSort = viewModel::setSongSort,
                     setSongFilter = viewModel::setSongFilter,
                 ),
+                selection = selection,
+                selectionActions = selectionActions,
             )
         }
         composable(ALBUM_ROUTE) {
@@ -110,6 +116,8 @@ fun LetheNavHost(
                     playSong = viewModel::playSong,
                 ),
                 onBack = { navController.popBackStack() },
+                selection = selection,
+                selectionActions = selectionActions,
             )
         }
         composable(ARTIST_ROUTE) {
@@ -129,6 +137,8 @@ fun LetheNavHost(
                     },
                 ),
                 onBack = { navController.popBackStack() },
+                selection = selection,
+                selectionActions = selectionActions,
             )
         }
         composable(GENRE_ROUTE) {
@@ -143,6 +153,8 @@ fun LetheNavHost(
                     playSong = viewModel::playSong,
                 ),
                 onBack = { navController.popBackStack() },
+                selection = selection,
+                selectionActions = selectionActions,
             )
         }
         composable(FOLDER_ROUTE) {
@@ -160,6 +172,8 @@ fun LetheNavHost(
                     },
                 ),
                 onBack = { navController.popBackStack() },
+                selection = selection,
+                selectionActions = selectionActions,
             )
         }
         composable(Destination.Search.route) {

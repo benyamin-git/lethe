@@ -28,11 +28,13 @@ import dev.benyamin.lethe.ui.theme.LocalLetheColors
 fun LetheScaffold(
     navController: NavHostController,
     miniPlayer: @Composable () -> Unit = {},
+    selectionActive: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = topLevelDestinations.any { it.route == currentRoute }
+    val showBottomBar = !selectionActive &&
+        topLevelDestinations.any { it.route == currentRoute }
     val colors = LocalLetheColors.current
 
     Scaffold(

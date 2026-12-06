@@ -25,6 +25,7 @@ import androidx.paging.PagingData
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.navigation.LibraryTab
+import dev.benyamin.lethe.ui.components.SelectionBar
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import kotlinx.coroutines.flow.Flow
 
@@ -34,6 +35,8 @@ fun LibraryScreen(
     songs: Flow<PagingData<Track>>,
     actions: LibraryActions,
     modifier: Modifier = Modifier,
+    selection: SelectionState = SelectionState(),
+    selectionActions: SelectionActions = SelectionActions(),
 ) {
     val colors = LocalLetheColors.current
 
@@ -43,39 +46,41 @@ fun LibraryScreen(
             .background(colors.background)
             .testTag("library-screen"),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .testTag("library-header"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
+        if (!selection.active) {
+            Row(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.primary),
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .testTag("library-header"),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "L",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.onPrimary,
+                    )
+                }
                 Text(
-                    text = "L",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.onPrimary,
+                    text = stringResource(R.string.library_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 10.dp),
                 )
+                OfflineChip()
             }
-            Text(
-                text = stringResource(R.string.library_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.onSurface,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp),
-            )
-            OfflineChip()
-        }
 
-        LibraryTabBar(selected = state.selectedTab, onSelect = actions.selectTab)
-        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+            LibraryTabBar(selected = state.selectedTab, onSelect = actions.selectTab)
+            HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+        }
 
         Box(modifier = Modifier.weight(1f)) {
             when (state.selectedTab) {
@@ -90,6 +95,8 @@ fun LibraryScreen(
                     filter = state.songFilter,
                     genres = state.genres,
                     actions = actions,
+                    selection = selection,
+                    selectionActions = selectionActions,
                 )
                 LibraryTab.Albums -> AlbumsTab(
                     albums = state.albums,
@@ -112,6 +119,13 @@ fun LibraryScreen(
                     onOpen = actions.openFolder,
                 )
             }
+        }
+
+        if (selection.active && state.selectedTab == LibraryTab.Songs) {
+            SelectionBar(
+                onEditTags = selectionActions.editTags,
+                onDelete = selectionActions.requestDelete,
+            )
         }
     }
 }

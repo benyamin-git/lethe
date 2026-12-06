@@ -9,14 +9,18 @@ import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 @Singleton
 class LibraryRepository @Inject constructor(
     private val trackDao: TrackDao,
     private val playlistDao: PlaylistDao,
     private val folderDao: FolderDao,
+    private val storage: LibraryStorage,
+    private val folderIndexer: FolderIndexer,
 ) {
 
     fun songs(sort: SongSort, filter: SongFilter): Flow<PagingData<Track>> = Pager(
@@ -74,6 +78,23 @@ class LibraryRepository @Inject constructor(
         .map { rows -> rows.map { it.toSummary() } }
 
     fun folders(): Flow<List<FolderSummary>> = rootFolders()
+
+    /**
+     * Device-only delete for Task 2.6: drops the rows and their mirrored files,
+     * then rebuilds the folder tree. Server tombstones replace this in Task 6.6.
+     */
+    suspend fun deleteTracks(ids: Collection<String>) = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) {
+            return@withContext
+        }
+        val tracks = trackDao.getByIds(ids.toList())
+        if (tracks.isEmpty()) {
+            return@withContext
+        }
+        trackDao.deleteTracks(tracks.map { track -> track.id })
+        tracks.forEach { track -> storage.fileFor(track.relativePath).delete() }
+        folderIndexer.rebuild()
+    }
 
     private companion object {
         const val PAGE_SIZE = 50

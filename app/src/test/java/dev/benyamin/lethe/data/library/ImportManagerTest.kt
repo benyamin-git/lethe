@@ -335,4 +335,12 @@ private class FakeTrackDao : TrackDao {
 
     override suspend fun getRelativePaths(): List<String> =
         tracks.values.map { it.relativePath }
+
+    override suspend fun deletePlaylistItems(ids: List<String>) = Unit
+    override suspend fun deleteQueueItems(ids: List<String>) = Unit
+    override suspend fun deleteExclusions(ids: List<String>) = Unit
+    override suspend fun clearDeletedPlayerItem(ids: List<String>) = Unit
+    override suspend fun deleteRows(ids: List<String>) {
+        ids.forEach { id -> tracks.remove(id) }
+    }
 }

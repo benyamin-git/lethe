@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,9 +17,13 @@ import androidx.compose.ui.Modifier
 import dev.benyamin.lethe.navigation.Destination
 import dev.benyamin.lethe.navigation.LetheNavHost
 import dev.benyamin.lethe.ui.components.MiniPlayer
+import dev.benyamin.lethe.ui.library.SelectionActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
 import dev.benyamin.lethe.ui.settings.SettingsViewModel
+import dev.benyamin.lethe.ui.tags.BulkEditSheet
+import dev.benyamin.lethe.ui.tags.BulkEditViewModel
+import dev.benyamin.lethe.ui.tags.DeleteTracksDialog
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.ThemeMode
@@ -70,10 +75,29 @@ fun LetheRoot(
     startDestination: String = Destination.Library.route,
 ) {
     val navController = rememberNavController()
+    val bulkEditViewModel: BulkEditViewModel = hiltViewModel()
+    val bulkState by bulkEditViewModel.state.collectAsStateWithLifecycle()
+    val selectionActions = SelectionActions(
+        enterSelection = bulkEditViewModel::enterSelection,
+        toggle = bulkEditViewModel::toggle,
+        selectAll = bulkEditViewModel::selectAllVisible,
+        clear = bulkEditViewModel::clearSelection,
+        editTags = bulkEditViewModel::openBulkEdit,
+        requestDelete = bulkEditViewModel::requestDelete,
+    )
+
+    BackHandler(
+        enabled = bulkState.selection.active &&
+            !bulkState.editing &&
+            !bulkState.confirmingDelete,
+    ) {
+        bulkEditViewModel.clearSelection()
+    }
 
     LetheTheme(mode = themeMode) {
         LetheScaffold(
             navController = navController,
+            selectionActive = bulkState.selection.active,
             miniPlayer = {
                 if (playbackState.track != null) {
                     MiniPlayer(
@@ -96,6 +120,27 @@ fun LetheRoot(
             LetheNavHost(
                 navController = navController,
                 startDestination = startDestination,
+                selection = bulkState.selection,
+                selectionActions = selectionActions,
+            )
+        }
+
+        if (bulkState.editing) {
+            BulkEditSheet(
+                trackCount = bulkState.selection.count,
+                busy = bulkState.busy,
+                error = bulkState.error,
+                onApply = bulkEditViewModel::applyBulk,
+                onDismiss = bulkEditViewModel::closeBulkEdit,
+            )
+        }
+        if (bulkState.confirmingDelete) {
+            DeleteTracksDialog(
+                trackCount = bulkState.selection.count,
+                busy = bulkState.busy,
+                error = bulkState.error,
+                onConfirm = bulkEditViewModel::confirmDelete,
+                onDismiss = bulkEditViewModel::cancelDelete,
             )
         }
     }

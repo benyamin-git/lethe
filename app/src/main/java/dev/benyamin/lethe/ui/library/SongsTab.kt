@@ -57,6 +57,7 @@ import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
+import dev.benyamin.lethe.ui.components.SelectionHeader
 import dev.benyamin.lethe.ui.components.SongRow
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
@@ -72,6 +73,8 @@ fun SongsTab(
     genres: List<GenreSummary>,
     actions: LibraryActions,
     modifier: Modifier = Modifier,
+    selection: SelectionState = SelectionState(),
+    selectionActions: SelectionActions = SelectionActions(),
 ) {
     val colors = LocalLetheColors.current
     val items = songs.collectAsLazyPagingItems()
@@ -79,6 +82,17 @@ fun SongsTab(
     var showFilters by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
+        if (selection.active) {
+            SelectionHeader(
+                count = selection.count,
+                onClose = selectionActions.clear,
+                onSelectAll = {
+                    selectionActions.selectAll(
+                        items.itemSnapshotList.items.map { track -> track.id },
+                    )
+                },
+            )
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -165,7 +179,11 @@ fun SongsTab(
             ListPanel(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = if (selection.active) 0.dp else 16.dp,
+                    ),
             ) {
                 LazyColumn(
                     modifier = Modifier
@@ -180,10 +198,20 @@ fun SongsTab(
                         val track = items[index] ?: return@items
                         SongRow(
                             track = track,
-                            onClick = {
-                                val visible = items.itemSnapshotList.items.map { it.id }
-                                actions.playSong(visible, index)
+                            selected = if (selection.active) {
+                                track.id in selection.selectedIds
+                            } else {
+                                null
                             },
+                            onClick = {
+                                if (selection.active) {
+                                    selectionActions.toggle(track.id)
+                                } else {
+                                    val visible = items.itemSnapshotList.items.map { it.id }
+                                    actions.playSong(visible, index)
+                                }
+                            },
+                            onLongClick = { selectionActions.enterSelection(track.id) },
                         )
                         if (index < items.itemCount - 1) {
                             HorizontalDivider(
