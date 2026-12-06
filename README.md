@@ -1,0 +1,82 @@
+# Lethe
+
+**Lethe** (*LEE-thee*) is a personal, offline-first music player for Android. Your
+music lives on your device, plays without a network, and the optional sync server
+is yours to host.
+
+There is no account, no telemetry and no cloud you do not control.
+
+## Features
+
+- Offline playback of MP3, FLAC, M4A, OGG/Opus and WAV from an app-managed library
+- Library views for songs, albums, artists, genres, folders, playlists and search
+- Single-track and bulk metadata editing, plus an explicit "write tags to file"
+- Full-screen reorderable queue with in-order and shuffle modes
+- Listening analytics owned by you, with a five-page Year in Review
+- Optional self-hosted sync: metadata, playlists, stats and full audio files
+- Light, Dark and OLED themes with the Quiet Current design language
+
+## Screenshots
+
+| Home | Now Playing | Stats | Year in Review |
+| --- | --- | --- | --- |
+| ![Home](docs/mockups/shots/01-home-dark.png) | ![Now Playing](docs/mockups/shots/04-now-playing-dark.png) | ![Stats](docs/mockups/shots/08-stats-dark.png) | ![Year in Review](docs/mockups/shots/09-year-review-dark.png) |
+
+All ten states in Light, Dark and OLED are under
+[`docs/mockups/shots/`](docs/mockups/shots/). The approved UI decisions are in
+[`docs/mockups/decisions.md`](docs/mockups/decisions.md).
+
+## Install
+
+Download the latest signed universal APK from
+[GitHub Releases](https://github.com/benyamin-git/lethe/releases) and open it on
+your device. Android 10 (API 29) or newer is required.
+
+The app is distributed as an APK; it is not on Google Play or F-Droid.
+
+## Server quick start
+
+The sync server is optional. It runs as a Docker image and stores data in a
+single volume.
+
+```sh
+docker run -d --name lethe-server \
+  -p 7412:8080 \
+  -v lethe-data:/data \
+  ghcr.io/benyamin-git/lethe-server:latest
+```
+
+Then create a device token from inside the container and enter the server URL
+and token in the app's sync settings:
+
+```sh
+docker exec lethe-server lethe-server token create --name "my phone"
+```
+
+Configuration, backups and upgrades are documented in
+[`docs/server.md`](docs/server.md).
+
+## Development
+
+Requirements: JDK 21, Android SDK with API 37.2, NDK 28.2, Rust 1.98 and Docker.
+
+```sh
+./gradlew :app:assembleDebug     # build the app
+./gradlew :app:testDebugUnitTest # unit tests
+./gradlew :app:lintDebug         # Android lint
+cargo test --manifest-path server/Cargo.toml
+```
+
+See [`AGENTS.md`](AGENTS.md) for the repository layout and conventions.
+
+## Your data
+
+The library, playlists, listening history and settings are stored on the device.
+The optional server keeps a copy so your devices can stay in sync. Nothing is
+sent anywhere unless you configure a server, and the app contains no analytics
+or crash-reporting SDK. App-data backup is a plain ZIP that you choose to export.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE). Third-party notices are added alongside the
+components they cover.
