@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Lethe" parent="Theme.SplashScreen">
+        <item name="android:windowSplashScreenBackground">@color/lethe_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_glyph</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.Lethe.Main</item>
+    </style>
+</resources>
