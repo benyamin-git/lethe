@@ -204,6 +204,20 @@ class PlaybackController @Inject constructor(
         }
     }
 
+    fun playQueueItem(itemId: String) {
+        scope.launch {
+            val entry = queueRepository.entries().firstOrNull { it.item.id == itemId }
+                ?: return@launch
+            val connected = controller ?: return@launch
+            val index = (0 until connected.mediaItemCount)
+                .firstOrNull { index -> connected.getMediaItemAt(index).mediaId == entry.track.id }
+                ?: return@launch
+            connected.seekToDefaultPosition(index)
+            connected.prepare()
+            connected.play()
+        }
+    }
+
     fun setShuffle(enabled: Boolean) {
         stateFlow.value = stateFlow.value.copy(shuffle = enabled)
         scope.launch {
@@ -282,7 +296,7 @@ class PlaybackController @Inject constructor(
 
         val saved = playerStateRepository.restore()
         val startIndex = saved?.currentItemId
-            ?.let { id -> entries.indexOfFirst { it.item.id == id } }
+            ?.let { id -> entries.indexOfFirst { it.track.id == id } }
             ?.takeIf { it >= 0 }
             ?: 0
 

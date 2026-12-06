@@ -7,6 +7,7 @@ import dev.benyamin.lethe.data.db.entity.QueueItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.util.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -68,6 +69,16 @@ class QueueRepositoryTest {
             listOf("a", "b", "c"),
             queueDao.getItems().map { it.trackId },
         )
+    }
+
+    @Test
+    fun observeEntriesEmitsQueueOrder() = runBlocking {
+        queueRepository.replace(listOf("c", "a"))
+
+        val entries = queueRepository.observeEntries().first()
+
+        assertEquals(listOf("c", "a"), entries.map { it.track.id })
+        assertEquals(listOf(0, 1), entries.map { it.item.originalPosition })
     }
 
     @Test

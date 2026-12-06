@@ -1,0 +1,245 @@
+package dev.benyamin.lethe.ui
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.benyamin.lethe.data.library.AudioFormat
+import dev.benyamin.lethe.data.library.Track
+import dev.benyamin.lethe.data.library.TrackAvailability
+import dev.benyamin.lethe.playback.RepeatMode
+import dev.benyamin.lethe.ui.components.MiniPlayer
+import dev.benyamin.lethe.ui.nowplaying.NowPlayingActions
+import dev.benyamin.lethe.ui.nowplaying.NowPlayingScreen
+import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
+import dev.benyamin.lethe.ui.queue.QueueActions
+import dev.benyamin.lethe.ui.queue.QueueItemUi
+import dev.benyamin.lethe.ui.queue.QueueScreen
+import dev.benyamin.lethe.ui.queue.QueueUiState
+import dev.benyamin.lethe.ui.theme.LetheTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class PlaybackUiTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun nowPlayingTogglesPlaybackAndPlaybackMode() {
+        var playPauseCalls = 0
+        var queueOpened = false
+        var shuffle = false
+        var repeat = RepeatMode.Off
+        val state = mutableStateOf(
+            NowPlayingUiState(
+                track = track(id = "t1", title = "Nightfall"),
+                isPlaying = true,
+                positionMs = 84_000L,
+                durationMs = 222_000L,
+            ),
+        )
+
+        compose.setContent {
+            LetheTheme {
+                NowPlayingScreen(
+                    state = state.value,
+                    actions = NowPlayingActions(
+                        playPause = { playPauseCalls++ },
+                        next = {},
+                        previous = {},
+                        seek = {},
+                        toggleShuffle = {
+                            shuffle = !shuffle
+                            state.value = state.value.copy(shuffle = shuffle)
+                        },
+                        cycleRepeat = {
+                            repeat = when (repeat) {
+                                RepeatMode.Off -> RepeatMode.All
+                                RepeatMode.All -> RepeatMode.One
+                                RepeatMode.One -> RepeatMode.Off
+                            }
+                            state.value = state.value.copy(repeat = repeat)
+                        },
+                        openQueue = { queueOpened = true },
+                    ),
+                    onClose = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("1:24").assertExists()
+        compose.onNodeWithText("3:42").assertExists()
+        compose.onNodeWithContentDescription("Pause").assertExists()
+
+        compose.onNodeWithTag("now-playing-play-pause").performScrollTo().performClick()
+        assertEquals(1, playPauseCalls)
+
+        compose.onNodeWithTag("now-playing-shuffle").performScrollTo().performClick()
+        assertTrue(shuffle)
+        compose.onNodeWithTag("now-playing-shuffle").assertIsSelected()
+        compose.onNodeWithTag("now-playing-in-order").assertIsNotSelected()
+
+        compose.onNodeWithTag("now-playing-repeat").performClick()
+        compose.onNodeWithText("Repeat all").assertExists()
+
+        compose.onNodeWithTag("now-playing-queue").performClick()
+        assertTrue(queueOpened)
+    }
+
+    @Test
+    fun miniPlayerShowsTrackAndForwardsActions() {
+        var opened = 0
+        var played = 0
+        var queueOpened = 0
+
+        compose.setContent {
+            LetheTheme {
+                MiniPlayer(
+                    state = NowPlayingUiState(
+                        track = track(id = "t1", title = "Nightfall"),
+                        isPlaying = true,
+                        positionMs = 60_000L,
+                        durationMs = 240_000L,
+                    ),
+                    onOpen = { opened++ },
+                    onPlayPause = { played++ },
+                    onOpenQueue = { queueOpened++ },
+                )
+            }
+        }
+
+        compose.onNodeWithTag("mini-player").assertExists()
+        compose.onNodeWithText("Nightfall").assertExists()
+
+        compose.onNodeWithTag("mini-player-open").performClick()
+        assertEquals(1, opened)
+
+        compose.onNodeWithTag("mini-player-play-pause").performClick()
+        assertEquals(1, played)
+
+        compose.onNodeWithTag("mini-player-queue").performClick()
+        assertEquals(1, queueOpened)
+    }
+
+    @Test
+    fun miniPlayerHidesWithoutATrack() {
+        compose.setContent {
+            LetheTheme {
+                MiniPlayer(
+                    state = NowPlayingUiState(),
+                    onOpen = {},
+                    onPlayPause = {},
+                    onOpenQueue = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag("mini-player").assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingAQueueItemMakesItCurrent() {
+        val first = track(id = "t1", title = "Nightfall")
+        val second = track(id = "t2", title = "Glass Harbor")
+        val state = mutableStateOf(
+            QueueUiState(
+                items = listOf(
+                    QueueItemUi(itemId = "q1", track = first, isCurrent = true),
+                    QueueItemUi(itemId = "q2", track = second, isCurrent = false),
+                ),
+                currentIndex = 0,
+                isPlaying = true,
+            ),
+        )
+        var selected: String? = null
+
+        compose.setContent {
+            LetheTheme {
+                QueueScreen(
+                    state = state.value,
+                    actions = QueueActions(
+                        select = { itemId ->
+                            selected = itemId
+                            state.value = state.value.copy(
+                                items = state.value.items.map { item ->
+                                    item.copy(isCurrent = item.itemId == itemId)
+                                },
+                                currentIndex = state.value.items.indexOfFirst {
+                                    it.itemId == itemId
+                                },
+                            )
+                        },
+                        close = {},
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("queue-item-q1").assertIsSelected()
+
+        compose.onNodeWithTag("queue-item-q2").performClick()
+        assertEquals("q2", selected)
+        compose.onNodeWithTag("queue-item-q2").assertIsSelected()
+        compose.onNodeWithTag("queue-item-q1").assertIsNotSelected()
+        compose.onNodeWithTag("queue-now-playing-title").assertTextEquals("Glass Harbor")
+    }
+
+    @Test
+    fun emptyQueueShowsTheEmptyState() {
+        compose.setContent {
+            LetheTheme {
+                QueueScreen(
+                    state = QueueUiState(),
+                    actions = QueueActions(select = {}, close = {}),
+                )
+            }
+        }
+
+        compose.onNodeWithText("The queue is empty").assertExists()
+    }
+
+    private fun track(
+        id: String,
+        title: String,
+        artist: String = "Aria Dial",
+        album: String = "Glass Harbor",
+        durationMs: Long = 222_000L,
+    ) = Track(
+        id = id,
+        title = title,
+        artist = artist,
+        album = album,
+        albumArtist = artist,
+        year = 2026,
+        trackNo = 1,
+        discNo = 1,
+        genre = "Dream Pop",
+        composer = null,
+        comment = null,
+        durationMs = durationMs,
+        format = AudioFormat.Flac,
+        sampleRate = 44_100,
+        channels = 2,
+        bitRate = 900_000,
+        relativePath = "$title.flac",
+        filePath = "/tmp/$title.flac",
+        fileSize = 1L,
+        blobHash = id.padStart(64, '0'),
+        artworkHash = null,
+        addedAt = 1L,
+        lastPlayedAt = null,
+        availability = TrackAvailability.Downloaded,
+    )
+}

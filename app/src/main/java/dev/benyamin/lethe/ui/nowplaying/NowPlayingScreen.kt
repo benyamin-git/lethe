@@ -1,0 +1,282 @@
+package dev.benyamin.lethe.ui.nowplaying
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.R
+import dev.benyamin.lethe.ui.components.Artwork
+import dev.benyamin.lethe.ui.components.PlaybackModeSelector
+import dev.benyamin.lethe.ui.components.SecondaryPlaybackActions
+import dev.benyamin.lethe.ui.components.TransportControls
+import dev.benyamin.lethe.ui.components.formatTime
+import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.LocalLetheSpacing
+import java.util.Locale
+
+@Composable
+fun NowPlayingScreen(
+    state: NowPlayingUiState,
+    actions: NowPlayingActions,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .testTag("now-playing-screen"),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.now_playing_label).uppercase(Locale.ROOT),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 4.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_down),
+                    contentDescription = stringResource(R.string.now_playing_close),
+                    tint = colors.onSurface,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+
+        val track = state.track
+        if (track == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.now_playing_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                )
+            }
+            return@Column
+        }
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                // Full-width art in portrait, but leave room for the controls in
+                // landscape and other short viewports.
+                val artworkSize = if (maxHeight > maxWidth) {
+                    maxWidth
+                } else {
+                    minOf(maxWidth, maxHeight * 0.5f)
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    Artwork(
+                        artworkHash = track.artworkHash,
+                        title = track.title,
+                        artist = track.artist,
+                        modifier = Modifier
+                            .size(artworkSize)
+                            .align(Alignment.CenterHorizontally),
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = track.title,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = colors.onSurface,
+                            maxLines = 2,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.now_playing_byline,
+                                track.artist,
+                                track.album,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                        )
+                    }
+
+                    SeekBar(
+                        positionMs = state.positionMs,
+                        durationMs = state.durationMs,
+                        enabled = true,
+                        onSeek = actions.seek,
+                    )
+
+                    PlaybackModeSelector(
+                        shuffle = state.shuffle,
+                        onToggleShuffle = actions.toggleShuffle,
+                    )
+
+                    TransportControls(
+                        isPlaying = state.isPlaying,
+                        onPlayPause = actions.playPause,
+                        onNext = actions.next,
+                        onPrevious = actions.previous,
+                    )
+                }
+            }
+
+            SecondaryPlaybackActions(
+                repeat = state.repeat,
+                onCycleRepeat = actions.cycleRepeat,
+                onOpenQueue = actions.openQueue,
+                modifier = Modifier.padding(
+                    start = LocalLetheSpacing.current.lg,
+                    end = LocalLetheSpacing.current.lg,
+                    bottom = LocalLetheSpacing.current.sm,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+fun SeekBar(
+    positionMs: Long,
+    durationMs: Long,
+    enabled: Boolean,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+    var dragging by remember { mutableStateOf(false) }
+    val range = durationMs.coerceAtLeast(1L).toFloat()
+    val sliderState = remember(range) {
+        SliderState(
+            value = positionMs.toFloat().coerceIn(0f, range),
+            steps = 0,
+            trackRange = 0f..range,
+        )
+    }
+
+    LaunchedEffect(positionMs, range) {
+        if (!dragging) {
+            sliderState.value = positionMs.toFloat().coerceIn(0f, range)
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Slider(
+            state = sliderState,
+            onValueChange = { dragging = true },
+            onValueChangeFinished = {
+                dragging = false
+                onSeek(sliderState.value.toLong())
+            },
+            enabled = enabled && durationMs > 0,
+            colors = SliderDefaults.colors(
+                thumbColor = colors.primary,
+                activeTrackColor = colors.primary,
+                inactiveTrackColor = colors.surface3,
+                disabledThumbColor = colors.textSecondary,
+                disabledActiveTrackColor = colors.textSecondary,
+                disabledInactiveTrackColor = colors.surface3,
+            ),
+            thumb = {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(if (enabled) colors.primary else colors.textSecondary)
+                        .border(2.dp, colors.background, CircleShape),
+                )
+            },
+            track = { trackState ->
+                val fraction = trackState.coercedValueAsFraction
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(colors.surface3),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .fillMaxHeight()
+                            .background(if (enabled) colors.primary else colors.textSecondary),
+                    )
+                }
+            },
+            modifier = Modifier.testTag("now-playing-seek"),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = formatTime(positionMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textSecondary,
+            )
+            Text(
+                text = formatTime(durationMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textSecondary,
+            )
+        }
+    }
+}

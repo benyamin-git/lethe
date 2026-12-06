@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import dev.benyamin.lethe.ui.theme.LocalLetheColors
 @Composable
 fun LetheScaffold(
     navController: NavHostController,
+    miniPlayer: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -36,13 +38,16 @@ fun LetheScaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
-                BottomNav(currentRoute = currentRoute) { destination ->
-                    navController.navigate(destination.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    miniPlayer()
+                    BottomNav(currentRoute = currentRoute) { destination ->
+                        navController.navigate(destination.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
                         }
-                        launchSingleTop = true
-                        restoreState = true
                     }
                 }
             }

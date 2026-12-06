@@ -9,6 +9,8 @@ import dev.benyamin.lethe.util.Clock
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 data class QueueEntry(
     val item: QueueItemEntity,
@@ -37,8 +39,12 @@ class QueueRepository @Inject constructor(
         return entries()
     }
 
-    suspend fun entries(): List<QueueEntry> {
-        val items = queueDao.getItems()
+    suspend fun entries(): List<QueueEntry> = resolveEntries(queueDao.getItems())
+
+    fun observeEntries(): Flow<List<QueueEntry>> =
+        queueDao.observeItems().map { items -> resolveEntries(items) }
+
+    private suspend fun resolveEntries(items: List<QueueItemEntity>): List<QueueEntry> {
         if (items.isEmpty()) {
             return emptyList()
         }

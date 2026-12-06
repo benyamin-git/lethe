@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.benyamin.lethe.ui.LetheApp
+import dev.benyamin.lethe.ui.LetheRoot
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,7 +26,7 @@ class NavigationTest {
 
     @Test
     fun bottomNavOpensEachTopLevelScreen() {
-        compose.setContent { LetheApp() }
+        compose.setContent { LetheRoot() }
 
         compose.onNodeWithTag("placeholder-title").assertTextEquals("Library")
 
@@ -51,7 +51,7 @@ class NavigationTest {
                     .requiredWidth(1000.dp)
                     .requiredHeight(800.dp),
             ) {
-                LetheApp()
+                LetheRoot()
             }
         }
 

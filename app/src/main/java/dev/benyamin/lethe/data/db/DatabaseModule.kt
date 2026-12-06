@@ -3,6 +3,17 @@ package dev.benyamin.lethe.data.db
 import android.content.Context
 import androidx.room3.Room
 import dagger.Module
+import dev.benyamin.lethe.data.db.dao.BlobTrashDao
+import dev.benyamin.lethe.data.db.dao.BlobTransferDao
+import dev.benyamin.lethe.data.db.dao.ConflictDao
+import dev.benyamin.lethe.data.db.dao.DeviceDao
+import dev.benyamin.lethe.data.db.dao.ExclusionDao
+import dev.benyamin.lethe.data.db.dao.FolderDao
+import dev.benyamin.lethe.data.db.dao.PlayEventDao
+import dev.benyamin.lethe.data.db.dao.PlaylistDao
+import dev.benyamin.lethe.data.db.dao.QueueDao
+import dev.benyamin.lethe.data.db.dao.SyncStateDao
+import dev.benyamin.lethe.data.db.dao.TrackDao
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -22,6 +33,39 @@ object DatabaseModule {
         LetheDatabase::class.java,
         DATABASE_NAME,
     ).build()
+
+    @Provides
+    fun provideTrackDao(database: LetheDatabase): TrackDao = database.trackDao()
+
+    @Provides
+    fun providePlaylistDao(database: LetheDatabase): PlaylistDao = database.playlistDao()
+
+    @Provides
+    fun providePlayEventDao(database: LetheDatabase): PlayEventDao = database.playEventDao()
+
+    @Provides
+    fun provideDeviceDao(database: LetheDatabase): DeviceDao = database.deviceDao()
+
+    @Provides
+    fun provideConflictDao(database: LetheDatabase): ConflictDao = database.conflictDao()
+
+    @Provides
+    fun provideExclusionDao(database: LetheDatabase): ExclusionDao = database.exclusionDao()
+
+    @Provides
+    fun provideFolderDao(database: LetheDatabase): FolderDao = database.folderDao()
+
+    @Provides
+    fun provideQueueDao(database: LetheDatabase): QueueDao = database.queueDao()
+
+    @Provides
+    fun provideSyncStateDao(database: LetheDatabase): SyncStateDao = database.syncStateDao()
+
+    @Provides
+    fun provideBlobTransferDao(database: LetheDatabase): BlobTransferDao = database.blobTransferDao()
+
+    @Provides
+    fun provideBlobTrashDao(database: LetheDatabase): BlobTrashDao = database.blobTrashDao()
 
     private const val DATABASE_NAME = "lethe.db"
 }

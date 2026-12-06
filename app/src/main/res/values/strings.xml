@@ -4,4 +4,33 @@
     <string name="nav_search">Search</string>
     <string name="nav_stats">Stats</string>
     <string name="nav_settings">Settings</string>
+
+    <string name="now_playing_label">Now playing</string>
+    <string name="now_playing_close">Close now playing</string>
+    <string name="now_playing_empty">Nothing is playing</string>
+    <string name="now_playing_byline">%1$s · %2$s</string>
+    <string name="now_playing_play">Play</string>
+    <string name="now_playing_pause">Pause</string>
+    <string name="now_playing_previous">Previous</string>
+    <string name="now_playing_next">Next</string>
+    <string name="now_playing_playback_mode">Playback mode</string>
+    <string name="now_playing_in_order">In order</string>
+    <string name="now_playing_shuffle">Shuffle</string>
+    <string name="now_playing_repeat">Repeat</string>
+    <string name="now_playing_repeat_all">Repeat all</string>
+    <string name="now_playing_repeat_one">Repeat one</string>
+    <string name="now_playing_queue">Queue</string>
+    <string name="now_playing_tags">Tags</string>
+    <string name="now_playing_share">Share</string>
+
+    <string name="queue_title">Queue</string>
+    <string name="queue_back">Back</string>
+    <string name="queue_now_playing">Now playing</string>
+    <string name="queue_playing">Playing</string>
+    <string name="queue_paused">Paused</string>
+    <string name="queue_next_up">Next up</string>
+    <string name="queue_empty">The queue is empty</string>
+
+    <string name="mini_player_open">Open now playing</string>
+    <string name="mini_player_queue">Open queue</string>
 </resources>
