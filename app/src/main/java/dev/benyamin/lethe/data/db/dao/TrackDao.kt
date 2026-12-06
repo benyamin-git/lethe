@@ -27,6 +27,9 @@ interface TrackDao {
     @Query("SELECT COUNT(*) FROM tracks WHERE deletedAt IS NULL")
     fun observeCount(): Flow<Int>
 
+    @Query("SELECT COALESCE(SUM(fileSize), 0) FROM tracks WHERE deletedAt IS NULL")
+    fun observeLibrarySize(): Flow<Long>
+
     @Query("SELECT * FROM tracks WHERE blobHash = :hash LIMIT 1")
     suspend fun getAnyByBlobHash(hash: String): TrackEntity?
 

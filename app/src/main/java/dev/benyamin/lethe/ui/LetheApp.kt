@@ -1,36 +1,77 @@
 package dev.benyamin.lethe.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.Modifier
 import dev.benyamin.lethe.navigation.Destination
 import dev.benyamin.lethe.navigation.LetheNavHost
 import dev.benyamin.lethe.ui.components.MiniPlayer
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
+import dev.benyamin.lethe.ui.settings.SettingsViewModel
 import dev.benyamin.lethe.ui.theme.LetheTheme
+import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.ThemeMode
 
 @Composable
 fun LetheApp() {
     val playbackViewModel: NowPlayingViewModel = hiltViewModel()
+    val settingsViewModel: SettingsViewModel = hiltViewModel()
     val playbackState by playbackViewModel.state.collectAsStateWithLifecycle()
+    val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
+    val onboardingCompleted by settingsViewModel.onboardingCompleted.collectAsStateWithLifecycle()
 
-    LetheRoot(
-        playbackState = playbackState,
-        onPlayPause = playbackViewModel::togglePlayPause,
-    )
+    var startDestination by rememberSaveable { mutableStateOf<String?>(null) }
+    val completed = onboardingCompleted
+    LaunchedEffect(completed) {
+        if (startDestination == null && completed != null) {
+            startDestination = if (completed) {
+                Destination.Library.route
+            } else {
+                Destination.Onboarding.route
+            }
+        }
+    }
+
+    val start = startDestination
+    if (start == null) {
+        LetheTheme(mode = settingsState.theme) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(LocalLetheColors.current.background),
+            )
+        }
+    } else {
+        LetheRoot(
+            playbackState = playbackState,
+            onPlayPause = playbackViewModel::togglePlayPause,
+            themeMode = settingsState.theme,
+            startDestination = start,
+        )
+    }
 }
 
 @Composable
 fun LetheRoot(
     playbackState: NowPlayingUiState = NowPlayingUiState(),
     onPlayPause: () -> Unit = {},
+    themeMode: ThemeMode = ThemeMode.System,
+    startDestination: String = Destination.Library.route,
 ) {
     val navController = rememberNavController()
 
-    LetheTheme {
+    LetheTheme(mode = themeMode) {
         LetheScaffold(
             navController = navController,
             miniPlayer = {
@@ -54,7 +95,7 @@ fun LetheRoot(
         ) {
             LetheNavHost(
                 navController = navController,
-                startDestination = Destination.Library.route,
+                startDestination = startDestination,
             )
         }
     }

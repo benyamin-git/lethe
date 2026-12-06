@@ -13,9 +13,15 @@ import dev.benyamin.lethe.ui.components.PlaceholderScreen
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingScreen
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
+import dev.benyamin.lethe.ui.onboarding.OnboardingActions
+import dev.benyamin.lethe.ui.onboarding.OnboardingScreen
+import dev.benyamin.lethe.ui.onboarding.OnboardingViewModel
 import dev.benyamin.lethe.ui.queue.QueueActions
 import dev.benyamin.lethe.ui.queue.QueueScreen
 import dev.benyamin.lethe.ui.queue.QueueViewModel
+import dev.benyamin.lethe.ui.settings.SettingsActions
+import dev.benyamin.lethe.ui.settings.SettingsScreen
+import dev.benyamin.lethe.ui.settings.SettingsViewModel
 
 @Composable
 fun LetheNavHost(
@@ -33,7 +39,42 @@ fun LetheNavHost(
             PlaceholderScreen(stringResource(R.string.nav_stats))
         }
         composable(Destination.Settings.route) {
-            PlaceholderScreen(stringResource(R.string.nav_settings))
+            val viewModel: SettingsViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val exportedLogs by viewModel.exportedLogs.collectAsStateWithLifecycle()
+
+            SettingsScreen(
+                state = state,
+                actions = SettingsActions(
+                    setTheme = viewModel::setTheme,
+                    setPauseOnHeadphoneDisconnect = viewModel::setPauseOnHeadphoneDisconnect,
+                    setKeepScreenOnInNowPlaying = viewModel::setKeepScreenOnInNowPlaying,
+                    exportDebugLogs = viewModel::exportDebugLogs,
+                ),
+                exportedLogs = exportedLogs,
+                onLogsShareHandled = viewModel::onLogsShareHandled,
+            )
+        }
+        composable(Destination.Onboarding.route) {
+            val viewModel: OnboardingViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            OnboardingScreen(
+                state = state,
+                actions = OnboardingActions(
+                    next = viewModel::next,
+                    back = viewModel::back,
+                    skip = viewModel::skip,
+                    importFolder = viewModel::importFolder,
+                    finish = viewModel::finish,
+                ),
+                onFinished = {
+                    navController.navigate(Destination.Library.route) {
+                        popUpTo(Destination.Onboarding.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
         }
         composable(Destination.NowPlaying.route) {
             val viewModel: NowPlayingViewModel = hiltViewModel()

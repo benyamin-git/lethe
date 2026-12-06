@@ -7,8 +7,14 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 
 enum class ThemeMode { System, Light, Dark, Oled }
 
@@ -33,6 +39,19 @@ fun LetheTheme(
         ThemeMode.System -> lightColors
     }
 
+    val view = LocalView.current
+    val useDarkIcons = resolved == ThemeMode.Light
+    DisposableEffect(view, useDarkIcons) {
+        val window = view.context.findActivity()?.window
+        if (window != null) {
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = useDarkIcons
+                isAppearanceLightNavigationBars = useDarkIcons
+            }
+        }
+        onDispose {}
+    }
+
     CompositionLocalProvider(
         LocalLetheColors provides colors,
         LocalLetheTypography provides LetheTypography,
@@ -47,8 +66,7 @@ fun LetheTheme(
     }
 }
 
-private fun LetheColors.toMaterialColorScheme(dark: Boolean): ColorScheme {
-    val base = if (dark) darkColorScheme() else lightColorScheme()
+private fun LetheColors.toMaterialColorScheme(dark: Boolean): ColorScheme {    val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = primary,
         onPrimary = onPrimary,
@@ -76,4 +94,10 @@ private fun LetheColors.toMaterialColorScheme(dark: Boolean): ColorScheme {
         onErrorContainer = loss,
         scrim = scrim,
     )
+}
+
+private fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

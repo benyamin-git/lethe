@@ -1,0 +1,130 @@
+package dev.benyamin.lethe.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.benyamin.lethe.ui.settings.SettingsActions
+import dev.benyamin.lethe.ui.settings.SettingsScreen
+import dev.benyamin.lethe.ui.settings.SettingsUiState
+import dev.benyamin.lethe.ui.theme.LetheTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SettingsUiTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun themeChoiceUpdatesSelectionAndShowsLibrarySize() {
+        var state by mutableStateOf(SettingsUiState(librarySize = 1_048_576L, version = "0.1.0"))
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = state,
+                    actions = actions(
+                        setTheme = { mode -> state = state.copy(theme = mode) },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-theme-system").assertIsSelected()
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-theme-dark"))
+        compose.onNodeWithTag("settings-theme-dark").performClick()
+
+        compose.onNodeWithTag("settings-theme-dark").assertIsSelected()
+        compose.onNodeWithTag("settings-theme-system").assertIsNotSelected()
+        compose.onNodeWithText("1.0 MB").assertExists()
+    }
+
+    @Test
+    fun playbackSwitchesForwardNewValues() {
+        var state by mutableStateOf(SettingsUiState())
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = state,
+                    actions = actions(
+                        setPause = { enabled ->
+                            state = state.copy(
+                                playback = state.playback.copy(
+                                    pauseOnHeadphoneDisconnect = enabled,
+                                ),
+                            )
+                        },
+                        setKeepScreenOn = { enabled ->
+                            state = state.copy(
+                                playback = state.playback.copy(
+                                    keepScreenOnInNowPlaying = enabled,
+                                ),
+                            )
+                        },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-pause-headphones").assertIsOn()
+        compose.onNodeWithTag("settings-pause-headphones").performClick()
+        compose.onNodeWithTag("settings-pause-headphones").assertIsOff()
+
+        compose.onNodeWithTag("settings-keep-screen-on").assertIsOff()
+        compose.onNodeWithTag("settings-keep-screen-on").performClick()
+        compose.onNodeWithTag("settings-keep-screen-on").assertIsOn()
+    }
+
+    @Test
+    fun exportingDebugLogsRequiresConfirmation() {
+        var exports = 0
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = SettingsUiState(),
+                    actions = actions(exportDebugLogs = { exports++ }),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-export-logs"))
+        compose.onNodeWithTag("settings-export-logs").performClick()
+
+        compose.onNodeWithText("Export debug logs?").assertExists()
+        assertEquals(0, exports)
+
+        compose.onNodeWithTag("settings-export-confirm").performClick()
+
+        assertEquals(1, exports)
+    }
+
+    private fun actions(
+        setTheme: (dev.benyamin.lethe.ui.theme.ThemeMode) -> Unit = {},
+        setPause: (Boolean) -> Unit = {},
+        setKeepScreenOn: (Boolean) -> Unit = {},
+        exportDebugLogs: () -> Unit = {},
+    ) = SettingsActions(
+        setTheme = setTheme,
+        setPauseOnHeadphoneDisconnect = setPause,
+        setKeepScreenOnInNowPlaying = setKeepScreenOn,
+        exportDebugLogs = exportDebugLogs,
+    )
+}

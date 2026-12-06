@@ -1,0 +1,78 @@
+package dev.benyamin.lethe.data.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import dev.benyamin.lethe.ui.theme.ThemeMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SettingsRepositoryTest {
+
+    @Test
+    fun defaultsAreSystemThemeIncompleteOnboardingAndPauseOnDisconnect() = runBlocking {
+        val repository = SettingsRepository(FakeDataStore())
+
+        assertEquals(ThemeMode.System, repository.theme.first())
+        assertFalse(repository.onboardingCompleted.first())
+        assertEquals(
+            PlaybackSettings(
+                pauseOnHeadphoneDisconnect = true,
+                keepScreenOnInNowPlaying = false,
+            ),
+            repository.playback.first(),
+        )
+    }
+
+    @Test
+    fun themePersistsAcrossRepositoryInstances() = runBlocking {
+        val store = FakeDataStore()
+
+        SettingsRepository(store).setTheme(ThemeMode.Oled)
+
+        assertEquals(ThemeMode.Oled, SettingsRepository(store).theme.first())
+    }
+
+    @Test
+    fun playbackSwitchesPersistAcrossRepositoryInstances() = runBlocking {
+        val store = FakeDataStore()
+        val repository = SettingsRepository(store)
+
+        repository.setPauseOnHeadphoneDisconnect(false)
+        repository.setKeepScreenOnInNowPlaying(true)
+
+        val persisted = SettingsRepository(store).playback.first()
+        assertFalse(persisted.pauseOnHeadphoneDisconnect)
+        assertTrue(persisted.keepScreenOnInNowPlaying)
+    }
+
+    @Test
+    fun completingOnboardingPersists() = runBlocking {
+        val store = FakeDataStore()
+
+        SettingsRepository(store).completeOnboarding()
+
+        assertTrue(SettingsRepository(store).onboardingCompleted.first())
+    }
+
+    private class FakeDataStore : DataStore<Preferences> {
+
+        private val state = MutableStateFlow<Preferences>(emptyPreferences())
+
+        override val data: Flow<Preferences> = state
+
+        override suspend fun updateData(
+            transform: suspend (t: Preferences) -> Preferences,
+        ): Preferences {
+            val updated = transform(state.value)
+            state.value = updated
+            return updated
+        }
+    }
+}

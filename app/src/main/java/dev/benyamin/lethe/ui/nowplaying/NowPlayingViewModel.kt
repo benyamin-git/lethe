@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.benyamin.lethe.data.library.Track
+import dev.benyamin.lethe.data.settings.SettingsRepository
 import dev.benyamin.lethe.playback.PlaybackController
 import dev.benyamin.lethe.playback.QueueRepository
 import dev.benyamin.lethe.playback.RepeatMode
@@ -20,6 +21,7 @@ data class NowPlayingUiState(
     val durationMs: Long = 0L,
     val shuffle: Boolean = false,
     val repeat: RepeatMode = RepeatMode.Off,
+    val keepScreenOn: Boolean = false,
 )
 
 data class NowPlayingActions(
@@ -36,12 +38,14 @@ data class NowPlayingActions(
 class NowPlayingViewModel @Inject constructor(
     private val playbackController: PlaybackController,
     queueRepository: QueueRepository,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     val state: StateFlow<NowPlayingUiState> = combine(
         playbackController.state(),
         queueRepository.observeEntries(),
-    ) { playback, entries ->
+        settingsRepository.playback,
+    ) { playback, entries, settings ->
         val track = playback.currentTrackId
             ?.let { id -> entries.firstOrNull { entry -> entry.track.id == id } }
             ?.track
@@ -56,6 +60,7 @@ class NowPlayingViewModel @Inject constructor(
             },
             shuffle = playback.shuffle,
             repeat = playback.repeat,
+            keepScreenOn = settings.keepScreenOnInNowPlaying,
         )
     }.stateIn(
         scope = viewModelScope,

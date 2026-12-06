@@ -7,22 +7,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
 import dev.benyamin.lethe.ui.LetheRoot
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class NavigationTest {
 
-    @get:Rule
-    val compose = createComposeRule()
+    @get:Rule(order = 0)
+    val hiltRule = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val compose = createAndroidComposeRule<HiltTestActivity>()
+
+    @Before
+    fun setUp() {
+        hiltRule.inject()
+    }
 
     @Test
     fun bottomNavOpensEachTopLevelScreen() {
@@ -37,7 +49,7 @@ class NavigationTest {
         compose.onNodeWithTag("placeholder-title").assertTextEquals("Stats")
 
         compose.onNodeWithTag("nav-settings").performClick()
-        compose.onNodeWithTag("placeholder-title").assertTextEquals("Settings")
+        compose.onNodeWithTag("settings-screen").assertExists()
 
         compose.onNodeWithTag("nav-library").performClick()
         compose.onNodeWithTag("placeholder-title").assertTextEquals("Library")

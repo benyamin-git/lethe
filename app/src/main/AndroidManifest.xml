@@ -25,6 +25,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Local debug logs are shared only after an explicit export in Settings. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Media3 sessions are discoverable by system media controls and Bluetooth. -->
         <service
             android:name=".playback.PlaybackService"

@@ -277,6 +277,9 @@ private class FakeTrackDao : TrackDao {
 
     override fun observeCount(): Flow<Int> = flowOf(tracks.size)
 
+    override fun observeLibrarySize(): Flow<Long> =
+        flowOf(tracks.values.sumOf { it.fileSize })
+
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
         tracks.values.firstOrNull { it.blobHash == hash }
 

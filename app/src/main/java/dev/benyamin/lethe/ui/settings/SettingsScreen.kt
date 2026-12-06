@@ -1,0 +1,187 @@
+package dev.benyamin.lethe.ui.settings
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import dev.benyamin.lethe.R
+import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.ThemeMode
+import dev.benyamin.lethe.util.FileSize
+import java.io.File
+
+@Composable
+fun SettingsScreen(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    exportedLogs: File? = null,
+    onLogsShareHandled: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val colors = LocalLetheColors.current
+    var confirmLogExport by remember { mutableStateOf(false) }
+
+    LaunchedEffect(exportedLogs) {
+        if (exportedLogs != null) {
+            shareLogs(context, exportedLogs)
+            onLogsShareHandled()
+        }
+    }
+
+    if (confirmLogExport) {
+        AlertDialog(
+            onDismissRequest = { confirmLogExport = false },
+            title = { Text(stringResource(R.string.settings_export_logs_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_export_logs_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmLogExport = false
+                        actions.exportDebugLogs()
+                    },
+                    modifier = Modifier.testTag("settings-export-confirm"),
+                ) {
+                    Text(stringResource(R.string.settings_export_logs_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmLogExport = false },
+                    modifier = Modifier.testTag("settings-export-cancel"),
+                ) {
+                    Text(stringResource(R.string.settings_export_logs_cancel))
+                }
+            },
+        )
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("settings-screen"),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.nav_settings),
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.onSurface,
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
+            )
+        }
+
+        item {
+            SettingsSection(title = stringResource(R.string.settings_section_library)) {
+                SettingsRow(
+                    title = stringResource(R.string.settings_library_size),
+                    subtitle = stringResource(R.string.settings_library_size_note),
+                    showDivider = false,
+                    trailing = { SettingsValue(FileSize.format(state.librarySize)) },
+                )
+            }
+        }
+
+        item {
+            SettingsSection(title = stringResource(R.string.settings_section_playback)) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_pause_headphones),
+                    subtitle = stringResource(R.string.settings_pause_headphones_note),
+                    checked = state.playback.pauseOnHeadphoneDisconnect,
+                    onCheckedChange = actions.setPauseOnHeadphoneDisconnect,
+                    showDivider = false,
+                    modifier = Modifier.testTag("settings-pause-headphones"),
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_keep_screen_on),
+                    subtitle = stringResource(R.string.settings_keep_screen_on_note),
+                    checked = state.playback.keepScreenOnInNowPlaying,
+                    onCheckedChange = actions.setKeepScreenOnInNowPlaying,
+                    modifier = Modifier.testTag("settings-keep-screen-on"),
+                )
+            }
+        }
+
+        item {
+            SettingsSection(title = stringResource(R.string.settings_section_sync)) {
+                SettingsRow(
+                    title = stringResource(R.string.settings_sync_server),
+                    subtitle = stringResource(R.string.settings_sync_server_note),
+                    showDivider = false,
+                    trailing = { SettingsValue(stringResource(R.string.settings_sync_not_connected)) },
+                )
+            }
+        }
+
+        item {
+            SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
+                ThemeMode.entries.forEachIndexed { index, mode ->
+                    SettingsChoiceRow(
+                        title = stringResource(mode.labelRes()),
+                        selected = state.theme == mode,
+                        onClick = { actions.setTheme(mode) },
+                        showDivider = index > 0,
+                        modifier = Modifier.testTag("settings-theme-${mode.name.lowercase()}"),
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = stringResource(R.string.settings_section_data)) {
+                SettingsRow(
+                    title = stringResource(R.string.settings_export_logs),
+                    subtitle = stringResource(R.string.settings_export_logs_note),
+                    showDivider = false,
+                    modifier = Modifier.testTag("settings-export-logs"),
+                    interaction = Modifier.clickable(
+                        role = Role.Button,
+                        onClick = { confirmLogExport = true },
+                    ),
+                )
+                SettingsRow(
+                    title = stringResource(R.string.settings_version),
+                    trailing = { SettingsValue(state.version) },
+                )
+            }
+        }
+    }
+}
+
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.System -> R.string.settings_theme_system
+    ThemeMode.Light -> R.string.settings_theme_light
+    ThemeMode.Dark -> R.string.settings_theme_dark
+    ThemeMode.Oled -> R.string.settings_theme_oled
+}
+
+private fun shareLogs(context: Context, file: File) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(
+        Intent.createChooser(send, context.getString(R.string.settings_export_logs_share)),
+    )
+}

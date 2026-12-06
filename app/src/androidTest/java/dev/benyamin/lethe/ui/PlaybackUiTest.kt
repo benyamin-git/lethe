@@ -1,6 +1,9 @@
 package dev.benyamin.lethe.ui
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
@@ -10,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.platform.LocalView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.benyamin.lethe.data.library.AudioFormat
 import dev.benyamin.lethe.data.library.Track
@@ -25,6 +29,7 @@ import dev.benyamin.lethe.ui.queue.QueueScreen
 import dev.benyamin.lethe.ui.queue.QueueUiState
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -208,6 +213,42 @@ class PlaybackUiTest {
         }
 
         compose.onNodeWithText("The queue is empty").assertExists()
+    }
+
+    @Test
+    fun nowPlayingKeepsTheScreenOnOnlyWhenEnabled() {
+        var keepScreenOn by mutableStateOf(true)
+        var screenView: android.view.View? = null
+
+        compose.setContent {
+            LetheTheme {
+                val view = LocalView.current
+                SideEffect { screenView = view }
+                NowPlayingScreen(
+                    state = NowPlayingUiState(
+                        track = track(id = "t1", title = "Nightfall"),
+                        keepScreenOn = keepScreenOn,
+                    ),
+                    actions = NowPlayingActions(
+                        playPause = {},
+                        next = {},
+                        previous = {},
+                        seek = {},
+                        toggleShuffle = {},
+                        cycleRepeat = {},
+                        openQueue = {},
+                    ),
+                    onClose = {},
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        assertTrue(screenView!!.keepScreenOn)
+
+        keepScreenOn = false
+        compose.waitForIdle()
+        assertFalse(screenView!!.keepScreenOn)
     }
 
     private fun track(
