@@ -1,10 +1,20 @@
 package dev.benyamin.lethe.data.db.dao
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
+import androidx.room3.Embedded
 import androidx.room3.Query
 import androidx.room3.Upsert
+import androidx.paging.PagingSource
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import kotlinx.coroutines.flow.Flow
+
+/** A track row plus the device-local state that is derived from other tables. */
+data class TrackRecord(
+    @Embedded val track: TrackEntity,
+    @ColumnInfo(name = "isExcluded") val isExcluded: Boolean,
+    @ColumnInfo(name = "isMissing") val isMissing: Boolean,
+)
 
 @Dao
 interface TrackDao {
@@ -47,4 +57,87 @@ interface TrackDao {
             "WHERE id = :id",
     )
     suspend fun markDeleted(id: String, deletedAt: Long)
+
+    @Query(
+        """
+        SELECT t.*,
+            EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id) AS isExcluded,
+            (t.filePath = '') AS isMissing
+        FROM tracks t
+        WHERE t.deletedAt IS NULL
+            AND (:genre IS NULL OR t.genre = :genre)
+            AND (:format IS NULL OR t.format = :format)
+            AND (
+                :availability IS NULL
+                OR (:availability = 0
+                    AND t.filePath != ''
+                    AND NOT EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id))
+                OR (:availability = 1 AND t.filePath = '')
+                OR (:availability = 2
+                    AND EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id))
+            )
+        ORDER BY
+            CASE WHEN :sort = 0 THEN t.title END COLLATE NOCASE ASC,
+            CASE WHEN :sort = 1 THEN t.artist END COLLATE NOCASE ASC,
+            CASE WHEN :sort = 1 THEN t.album END COLLATE NOCASE ASC,
+            CASE WHEN :sort = 1 THEN t.discNo END ASC,
+            CASE WHEN :sort = 1 THEN t.trackNo END ASC,
+            CASE WHEN :sort = 2 THEN t.album END COLLATE NOCASE ASC,
+            CASE WHEN :sort = 2 THEN t.discNo END ASC,
+            CASE WHEN :sort = 2 THEN t.trackNo END ASC,
+            CASE WHEN :sort = 3 THEN t.addedAt END DESC,
+            CASE WHEN :sort = 4 THEN t.durationMs END DESC,
+            t.title COLLATE NOCASE ASC,
+            t.id ASC
+        """,
+    )
+    fun pagingSource(
+        sort: Int,
+        genre: String?,
+        format: String?,
+        availability: Int?,
+    ): PagingSource<Int, TrackRecord>
+
+    @Query(
+        """
+        SELECT COALESCE(NULLIF(albumArtist, ''), artist) || '|' || album AS `key`,
+            album AS title,
+            COALESCE(NULLIF(albumArtist, ''), artist) AS albumArtist,
+            MIN(year) AS year,
+            MAX(artworkHash) AS artworkHash,
+            COUNT(*) AS trackCount,
+            COALESCE(SUM(durationMs), 0) AS totalDurationMs
+        FROM tracks
+        WHERE deletedAt IS NULL
+        GROUP BY COALESCE(NULLIF(albumArtist, ''), artist), album
+        ORDER BY album COLLATE NOCASE, albumArtist COLLATE NOCASE
+        """,
+    )
+    fun observeAlbumSummaries(): Flow<List<AlbumSummaryRow>>
+
+    @Query(
+        """
+        SELECT artist AS name,
+            MAX(artworkHash) AS artworkHash,
+            COUNT(DISTINCT COALESCE(NULLIF(albumArtist, ''), artist) || '|' || album)
+                AS albumCount,
+            COUNT(*) AS trackCount
+        FROM tracks
+        WHERE deletedAt IS NULL
+        GROUP BY artist
+        ORDER BY artist COLLATE NOCASE
+        """,
+    )
+    fun observeArtistSummaries(): Flow<List<ArtistSummaryRow>>
+
+    @Query(
+        """
+        SELECT genre AS name, COUNT(*) AS trackCount
+        FROM tracks
+        WHERE deletedAt IS NULL AND genre IS NOT NULL AND TRIM(genre) != ''
+        GROUP BY genre
+        ORDER BY genre COLLATE NOCASE
+        """,
+    )
+    fun observeGenreSummaries(): Flow<List<GenreSummaryRow>>
 }

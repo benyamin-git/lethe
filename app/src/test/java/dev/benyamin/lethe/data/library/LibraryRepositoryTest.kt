@@ -1,0 +1,121 @@
+package dev.benyamin.lethe.data.library
+
+import androidx.paging.testing.asSnapshot
+import dev.benyamin.lethe.data.FakeFolderDao
+import dev.benyamin.lethe.data.FakePlaylistDao
+import dev.benyamin.lethe.data.FakeTrackDao
+import dev.benyamin.lethe.data.db.dao.AlbumSummaryRow
+import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
+import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
+import dev.benyamin.lethe.data.db.entity.FolderEntity
+import dev.benyamin.lethe.data.playlistSummaryRow
+import dev.benyamin.lethe.data.trackEntity
+import dev.benyamin.lethe.data.trackRecord
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class LibraryRepositoryTest {
+
+    @Test
+    fun pagedSongsPassSortAndFiltersAndMapAvailability() = runBlocking {
+        val dao = FakeTrackDao(
+            records = listOf(
+                trackRecord(trackEntity(id = "downloaded")),
+                trackRecord(trackEntity(id = "missing"), missing = true),
+                trackRecord(trackEntity(id = "excluded"), excluded = true),
+            ),
+        )
+        val repository = LibraryRepository(dao, FakePlaylistDao(), FakeFolderDao())
+
+        val items = repository.songs(
+            sort = SongSort.Album,
+            filter = SongFilter(
+                genre = "Rock",
+                format = AudioFormat.Flac,
+                availability = TrackAvailability.Excluded,
+            ),
+        ).asSnapshot()
+
+        assertEquals(
+            listOf(
+                TrackAvailability.Downloaded,
+                TrackAvailability.Missing,
+                TrackAvailability.Excluded,
+            ),
+            items.map { it.availability },
+        )
+        assertEquals(SongSort.Album.ordinal, dao.lastSort)
+        assertEquals("Rock", dao.lastGenre)
+        assertEquals("flac", dao.lastFormat)
+        assertEquals(TrackAvailability.Excluded.queryKey, dao.lastAvailability)
+    }
+
+    @Test
+    fun emptyFiltersArePassedAsNull() = runBlocking {
+        val dao = FakeTrackDao()
+        val repository = LibraryRepository(dao, FakePlaylistDao(), FakeFolderDao())
+
+        repository.songs(SongSort.Title, SongFilter()).asSnapshot()
+
+        assertEquals(SongSort.Title.ordinal, dao.lastSort)
+        assertNull(dao.lastGenre)
+        assertNull(dao.lastFormat)
+        assertNull(dao.lastAvailability)
+    }
+
+    @Test
+    fun summariesMapRowsAndCapPlaylistCovers() = runBlocking {
+        val trackDao = FakeTrackDao().apply {
+            albumSummaries = listOf(
+                AlbumSummaryRow(
+                    key = "Artist|Album",
+                    title = "Album",
+                    albumArtist = "Artist",
+                    year = 2026,
+                    artworkHash = "art",
+                    trackCount = 3,
+                    totalDurationMs = 540_000L,
+                ),
+            )
+            artistSummaries = listOf(
+                ArtistSummaryRow(
+                    name = "Artist",
+                    artworkHash = "art",
+                    albumCount = 1,
+                    trackCount = 3,
+                ),
+            )
+            genreSummaries = listOf(GenreSummaryRow(name = "Rock", trackCount = 3))
+        }
+        val playlistDao = FakePlaylistDao(
+            summaries = listOf(playlistSummaryRow()),
+        )
+        val folderDao = FakeFolderDao(
+            folders = listOf(
+                FolderEntity(
+                    path = "/music/Root",
+                    importRoot = "/music",
+                    relativePath = "Root",
+                    displayName = "Root",
+                    trackCount = 3,
+                ),
+            ),
+        )
+        val repository = LibraryRepository(trackDao, playlistDao, folderDao)
+
+        assertEquals(
+            listOf("Artist|Album"),
+            repository.albums().first().map { it.key },
+        )
+        assertEquals(listOf("Artist"), repository.artists().first().map { it.name })
+        assertEquals(listOf("Rock"), repository.genres().first().map { it.name })
+        val playlist = repository.playlists().first().single()
+        assertEquals("Mix", playlist.name)
+        assertEquals(5, playlist.trackCount)
+        assertEquals(listOf("a", "b", "c", "d"), playlist.coverHashes)
+        assertEquals(listOf("Root"), repository.folders().first().map { it.displayName })
+    }
+}

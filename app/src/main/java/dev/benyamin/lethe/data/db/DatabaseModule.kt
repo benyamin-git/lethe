@@ -14,6 +14,7 @@ import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.QueueDao
 import dev.benyamin.lethe.data.db.dao.SyncStateDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.db.dao.TrackFtsDao
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,10 +33,13 @@ object DatabaseModule {
         context,
         LetheDatabase::class.java,
         DATABASE_NAME,
-    ).build()
+    ).addMigrations(MIGRATION_1_2).build()
 
     @Provides
     fun provideTrackDao(database: LetheDatabase): TrackDao = database.trackDao()
+
+    @Provides
+    fun provideTrackFtsDao(database: LetheDatabase): TrackFtsDao = database.trackFtsDao()
 
     @Provides
     fun providePlaylistDao(database: LetheDatabase): PlaylistDao = database.playlistDao()

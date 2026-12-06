@@ -1,0 +1,167 @@
+package dev.benyamin.lethe.data
+
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import dev.benyamin.lethe.data.db.dao.AlbumSummaryRow
+import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
+import dev.benyamin.lethe.data.db.dao.FolderDao
+import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
+import dev.benyamin.lethe.data.db.dao.PlaylistDao
+import dev.benyamin.lethe.data.db.dao.PlaylistSummaryRow
+import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.db.dao.TrackFtsDao
+import dev.benyamin.lethe.data.db.dao.TrackRecord
+import dev.benyamin.lethe.data.db.entity.FolderEntity
+import dev.benyamin.lethe.data.db.entity.PlaylistEntity
+import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
+import dev.benyamin.lethe.data.db.entity.TrackEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
+class FakeTrackDao(
+    var records: List<TrackRecord> = emptyList(),
+) : TrackDao {
+    var lastSort: Int? = null
+    var lastGenre: String? = null
+    var lastFormat: String? = null
+    var lastAvailability: Int? = null
+    var albumSummaries: List<AlbumSummaryRow> = emptyList()
+    var artistSummaries: List<ArtistSummaryRow> = emptyList()
+    var genreSummaries: List<GenreSummaryRow> = emptyList()
+
+    override fun observeById(id: String): Flow<TrackEntity?> = flowOf(null)
+    override suspend fun getById(id: String): TrackEntity? = null
+    override fun observeDirty(): Flow<List<TrackEntity>> = flowOf(emptyList())
+    override suspend fun getDirty(): List<TrackEntity> = emptyList()
+    override fun observeAll(): Flow<List<TrackEntity>> = flowOf(emptyList())
+    override fun observeCount(): Flow<Int> = flowOf(0)
+    override fun observeLibrarySize(): Flow<Long> = flowOf(0L)
+    override suspend fun getAnyByBlobHash(hash: String): TrackEntity? = null
+    override suspend fun getByIds(ids: List<String>): List<TrackEntity> = emptyList()
+    override suspend fun upsert(track: TrackEntity) = Unit
+    override suspend fun upsertAll(tracks: List<TrackEntity>) = Unit
+    override suspend fun markDeleted(id: String, deletedAt: Long) = Unit
+
+    override fun pagingSource(
+        sort: Int,
+        genre: String?,
+        format: String?,
+        availability: Int?,
+    ): PagingSource<Int, TrackRecord> {
+        lastSort = sort
+        lastGenre = genre
+        lastFormat = format
+        lastAvailability = availability
+        return FakePagingSource(records)
+    }
+
+    override fun observeAlbumSummaries(): Flow<List<AlbumSummaryRow>> = flowOf(albumSummaries)
+    override fun observeArtistSummaries(): Flow<List<ArtistSummaryRow>> = flowOf(artistSummaries)
+    override fun observeGenreSummaries(): Flow<List<GenreSummaryRow>> = flowOf(genreSummaries)
+}
+
+class FakePlaylistDao(
+    var summaries: List<PlaylistSummaryRow> = emptyList(),
+    var searchResults: List<PlaylistSummaryRow> = emptyList(),
+) : PlaylistDao {
+    var lastPattern: String? = null
+    var lastLimit: Int? = null
+
+    override fun observeAll(): Flow<List<PlaylistEntity>> = flowOf(emptyList())
+    override fun observeById(id: String): Flow<PlaylistEntity?> = flowOf(null)
+    override suspend fun getById(id: String): PlaylistEntity? = null
+    override fun observeSummaries(): Flow<List<PlaylistSummaryRow>> = flowOf(summaries)
+    override suspend fun searchSummaries(pattern: String, limit: Int): List<PlaylistSummaryRow> {
+        lastPattern = pattern
+        lastLimit = limit
+        return searchResults
+    }
+
+    override fun observeDirty(): Flow<List<PlaylistEntity>> = flowOf(emptyList())
+    override suspend fun getDirty(): List<PlaylistEntity> = emptyList()
+    override fun observeItems(playlistId: String): Flow<List<PlaylistItemEntity>> =
+        flowOf(emptyList())
+
+    override suspend fun getItems(playlistId: String): List<PlaylistItemEntity> = emptyList()
+    override suspend fun upsert(playlist: PlaylistEntity) = Unit
+    override suspend fun upsertItems(items: List<PlaylistItemEntity>) = Unit
+    override suspend fun clearItems(playlistId: String) = Unit
+    override suspend fun markDeleted(id: String, deletedAt: Long) = Unit
+}
+
+class FakeFolderDao(
+    var folders: List<FolderEntity> = emptyList(),
+) : FolderDao {
+    override fun observeAll(): Flow<List<FolderEntity>> = flowOf(folders)
+    override suspend fun getAll(): List<FolderEntity> = folders
+    override suspend fun getByPath(path: String): FolderEntity? = null
+    override suspend fun upsert(folder: FolderEntity) = Unit
+    override suspend fun upsertAll(folders: List<FolderEntity>) = Unit
+    override suspend fun deleteAll() = Unit
+}
+
+class FakeTrackFtsDao(
+    var songs: List<TrackRecord> = emptyList(),
+    var albums: List<AlbumSummaryRow> = emptyList(),
+    var artists: List<ArtistSummaryRow> = emptyList(),
+    var genres: List<GenreSummaryRow> = emptyList(),
+) : TrackFtsDao {
+    var lastMatchQuery: String? = null
+    var lastStartsWith: String? = null
+    var lastContains: String? = null
+    var lastLimit: Int? = null
+    var lastAlbumMatch: String? = null
+    var lastArtistMatch: String? = null
+    var lastGenreMatch: String? = null
+
+    override suspend fun searchSongs(
+        matchQuery: String,
+        startsWith: String,
+        contains: String,
+        limit: Int,
+    ): List<TrackRecord> {
+        lastMatchQuery = matchQuery
+        lastStartsWith = startsWith
+        lastContains = contains
+        lastLimit = limit
+        return songs
+    }
+
+    override suspend fun searchAlbums(
+        matchQuery: String,
+        limit: Int,
+    ): List<AlbumSummaryRow> {
+        lastAlbumMatch = matchQuery
+        return albums
+    }
+
+    override suspend fun searchArtists(
+        matchQuery: String,
+        limit: Int,
+    ): List<ArtistSummaryRow> {
+        lastArtistMatch = matchQuery
+        return artists
+    }
+
+    override suspend fun searchGenres(
+        matchQuery: String,
+        limit: Int,
+    ): List<GenreSummaryRow> {
+        lastGenreMatch = matchQuery
+        return genres
+    }
+}
+
+class FakePagingSource(
+    private val records: List<TrackRecord>,
+) : PagingSource<Int, TrackRecord>() {
+
+    override fun getRefreshKey(state: PagingState<Int, TrackRecord>): Int? = null
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, TrackRecord> =
+        LoadResult.Page(
+            data = records,
+            prevKey = null,
+            nextKey = null,
+        )
+}

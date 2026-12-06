@@ -7,6 +7,7 @@ import androidx.room3.PrimaryKey
 @Entity(
     tableName = "playlists",
     indices = [
+        Index(value = ["name"]),
         Index(value = ["dirty"]),
         Index(value = ["deletedAt"]),
     ],

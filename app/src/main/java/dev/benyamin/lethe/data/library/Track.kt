@@ -64,7 +64,13 @@ data class Track(
     val availability: TrackAvailability,
 )
 
-fun TrackEntity.toTrack(): Track = Track(
+fun TrackEntity.toTrack(
+    availability: TrackAvailability = if (filePath.isBlank()) {
+        TrackAvailability.Missing
+    } else {
+        TrackAvailability.Downloaded
+    },
+): Track = Track(
     id = id,
     title = title,
     artist = artist,
@@ -90,5 +96,5 @@ fun TrackEntity.toTrack(): Track = Track(
     artworkHash = artworkHash,
     addedAt = addedAt,
     lastPlayedAt = lastPlayedAt,
-    availability = TrackAvailability.Downloaded,
+    availability = availability,
 )

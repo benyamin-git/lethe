@@ -20,6 +20,39 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlists WHERE id = :id AND deletedAt IS NULL")
     suspend fun getById(id: String): PlaylistEntity?
 
+    @Query(
+        """
+        SELECT p.*,
+            COUNT(t.id) AS trackCount,
+            COALESCE(SUM(t.durationMs), 0) AS totalDurationMs,
+            GROUP_CONCAT(DISTINCT t.artworkHash) AS artworkHashes
+        FROM playlists p
+        LEFT JOIN playlist_items pi ON pi.playlistId = p.id
+        LEFT JOIN tracks t ON t.id = pi.trackId AND t.deletedAt IS NULL
+        WHERE p.deletedAt IS NULL
+        GROUP BY p.id
+        ORDER BY p.name COLLATE NOCASE
+        """,
+    )
+    fun observeSummaries(): Flow<List<PlaylistSummaryRow>>
+
+    @Query(
+        """
+        SELECT p.*,
+            COUNT(t.id) AS trackCount,
+            COALESCE(SUM(t.durationMs), 0) AS totalDurationMs,
+            GROUP_CONCAT(DISTINCT t.artworkHash) AS artworkHashes
+        FROM playlists p
+        LEFT JOIN playlist_items pi ON pi.playlistId = p.id
+        LEFT JOIN tracks t ON t.id = pi.trackId AND t.deletedAt IS NULL
+        WHERE p.deletedAt IS NULL AND p.name LIKE :pattern ESCAPE '\'
+        GROUP BY p.id
+        ORDER BY p.name COLLATE NOCASE
+        LIMIT :limit
+        """,
+    )
+    suspend fun searchSummaries(pattern: String, limit: Int): List<PlaylistSummaryRow>
+
     @Query("SELECT * FROM playlists WHERE dirty = 1")
     fun observeDirty(): Flow<List<PlaylistEntity>>
 

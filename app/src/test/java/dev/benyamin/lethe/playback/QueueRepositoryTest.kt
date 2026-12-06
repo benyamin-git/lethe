@@ -1,7 +1,12 @@
 package dev.benyamin.lethe.playback
 
+import androidx.paging.PagingSource
+import dev.benyamin.lethe.data.db.dao.AlbumSummaryRow
+import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
+import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
 import dev.benyamin.lethe.data.db.dao.QueueDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.db.dao.TrackRecord
 import dev.benyamin.lethe.data.db.entity.PlayerStateEntity
 import dev.benyamin.lethe.data.db.entity.QueueItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
@@ -215,4 +220,17 @@ private class FakeTrackDao : TrackDao {
             this.tracks[id] = track.copy(deletedAt = deletedAt, updatedAt = deletedAt, dirty = true)
         }
     }
+
+    override fun pagingSource(
+        sort: Int,
+        genre: String?,
+        format: String?,
+        availability: Int?,
+    ): PagingSource<Int, TrackRecord> = error("Not used")
+
+    override fun observeAlbumSummaries(): Flow<List<AlbumSummaryRow>> = flowOf(emptyList())
+
+    override fun observeArtistSummaries(): Flow<List<ArtistSummaryRow>> = flowOf(emptyList())
+
+    override fun observeGenreSummaries(): Flow<List<GenreSummaryRow>> = flowOf(emptyList())
 }

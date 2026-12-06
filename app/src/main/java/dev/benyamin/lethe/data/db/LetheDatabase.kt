@@ -3,6 +3,8 @@ package dev.benyamin.lethe.data.db
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.ColumnTypeConverters
+import androidx.room3.DaoReturnTypeConverters
+import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 import dev.benyamin.lethe.data.db.dao.BlobTrashDao
 import dev.benyamin.lethe.data.db.dao.BlobTransferDao
 import dev.benyamin.lethe.data.db.dao.ConflictDao
@@ -14,6 +16,7 @@ import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.QueueDao
 import dev.benyamin.lethe.data.db.dao.SyncStateDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.db.dao.TrackFtsDao
 import dev.benyamin.lethe.data.db.entity.BlobTrashEntity
 import dev.benyamin.lethe.data.db.entity.BlobTransferEntity
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
@@ -27,6 +30,7 @@ import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.db.entity.QueueItemEntity
 import dev.benyamin.lethe.data.db.entity.SyncStateEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
+import dev.benyamin.lethe.data.db.entity.TrackFtsEntity
 
 @Database(
     entities = [
@@ -43,14 +47,18 @@ import dev.benyamin.lethe.data.db.entity.TrackEntity
         SyncStateEntity::class,
         BlobTransferEntity::class,
         BlobTrashEntity::class,
+        TrackFtsEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @ColumnTypeConverters(Converters::class)
+@DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
 abstract class LetheDatabase : RoomDatabase() {
 
     abstract fun trackDao(): TrackDao
+
+    abstract fun trackFtsDao(): TrackFtsDao
 
     abstract fun playlistDao(): PlaylistDao
 
