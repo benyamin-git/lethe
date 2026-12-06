@@ -35,6 +35,10 @@ import dev.benyamin.lethe.ui.onboarding.OnboardingViewModel
 import dev.benyamin.lethe.ui.queue.QueueActions
 import dev.benyamin.lethe.ui.queue.QueueScreen
 import dev.benyamin.lethe.ui.queue.QueueViewModel
+import dev.benyamin.lethe.ui.search.SearchActions
+import dev.benyamin.lethe.ui.search.SearchScreen
+import dev.benyamin.lethe.ui.search.SearchTarget
+import dev.benyamin.lethe.ui.search.SearchViewModel
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
 import dev.benyamin.lethe.ui.settings.SettingsViewModel
@@ -154,7 +158,39 @@ fun LetheNavHost(
             )
         }
         composable(Destination.Search.route) {
-            PlaceholderScreen(stringResource(R.string.nav_search))
+            val viewModel: SearchViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            SearchScreen(
+                state = state,
+                actions = SearchActions(
+                    onQueryChanged = viewModel::onQueryChanged,
+                    onSearchSubmitted = viewModel::onSearchSubmitted,
+                    clearRecent = viewModel::clearRecent,
+                    openResult = { target ->
+                        when (target) {
+                            is SearchTarget.Song -> viewModel.playSong(target.index)
+                            is SearchTarget.Album -> navController.navigate(
+                                Destination.Album(target.key).route,
+                            ) {
+                                launchSingleTop = true
+                            }
+                            is SearchTarget.Artist -> navController.navigate(
+                                Destination.Artist(target.name).route,
+                            ) {
+                                launchSingleTop = true
+                            }
+                            is SearchTarget.Genre -> navController.navigate(
+                                Destination.Genre(target.name).route,
+                            ) {
+                                launchSingleTop = true
+                            }
+                            // Playlist detail arrives with Task 3.2.
+                            is SearchTarget.Playlist -> Unit
+                        }
+                    },
+                ),
+            )
         }
         composable(Destination.Stats.route) {
             PlaceholderScreen(stringResource(R.string.nav_stats))

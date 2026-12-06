@@ -41,7 +41,7 @@ class NavigationTest {
         compose.onNodeWithTag("library-screen").assertExists()
 
         compose.onNodeWithTag("nav-search").performClick()
-        compose.onNodeWithTag("placeholder-title").assertTextEquals("Search")
+        compose.onNodeWithTag("search-screen").assertExists()
 
         compose.onNodeWithTag("nav-stats").performClick()
         compose.onNodeWithTag("placeholder-title").assertTextEquals("Stats")

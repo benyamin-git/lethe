@@ -164,4 +164,13 @@
     <string name="detail_genre">Genre</string>
     <string name="detail_empty">Nothing here yet</string>
     <string name="detail_empty_body">Songs added to this collection will appear here.</string>
+    <string name="search_title">Search</string>
+    <string name="search_placeholder">Songs, albums, artists, genres…</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_clear_recent">Clear</string>
+    <string name="search_empty_recent">Search your library</string>
+    <string name="search_empty_recent_body">Find songs, albums, artists, genres and playlists.</string>
+    <string name="search_no_results">No results</string>
+    <string name="search_no_results_body">Try a different word or spelling.</string>
 </resources>

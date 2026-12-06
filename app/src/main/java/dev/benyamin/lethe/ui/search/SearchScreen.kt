@@ -1,0 +1,223 @@
+package dev.benyamin.lethe.ui.search
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.R
+import dev.benyamin.lethe.ui.components.EmptyState
+import dev.benyamin.lethe.ui.components.ListPanel
+import dev.benyamin.lethe.ui.components.SectionHeader
+import dev.benyamin.lethe.ui.theme.LocalLetheColors
+
+@Composable
+fun SearchScreen(
+    state: SearchUiState,
+    actions: SearchActions,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .testTag("search-screen"),
+    ) {
+        Text(
+            text = stringResource(R.string.search_title),
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.onSurface,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        )
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = actions.onQueryChanged,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .testTag("search-field"),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.search_placeholder),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_nav_search),
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+            trailingIcon = if (state.query.isNotEmpty()) {
+                {
+                    IconButton(
+                        onClick = {
+                            actions.onQueryChanged("")
+                            keyboard?.hide()
+                        },
+                        modifier = Modifier.testTag("search-clear"),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.search_clear),
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = {
+                    actions.onSearchSubmitted(state.query)
+                    keyboard?.hide()
+                },
+            ),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = colors.surface2,
+                unfocusedContainerColor = colors.surface2,
+                focusedBorderColor = colors.primary,
+                unfocusedBorderColor = colors.outlineVariant,
+                cursorColor = colors.primary,
+                focusedTextColor = colors.onSurface,
+                unfocusedTextColor = colors.onSurface,
+            ),
+        )
+        if (state.loading) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .testTag("search-loading"),
+                color = colors.primary,
+                trackColor = colors.surface2,
+            )
+        }
+
+        Box(modifier = Modifier.weight(1f)) {
+            when {
+                state.query.isBlank() -> RecentSearches(
+                    recent = state.recent,
+                    actions = actions,
+                )
+                state.results.isEmpty && !state.loading -> EmptyState(
+                    title = stringResource(R.string.search_no_results),
+                    body = stringResource(R.string.search_no_results_body),
+                    modifier = Modifier.padding(top = 24.dp),
+                )
+                !state.results.isEmpty -> SearchResultGroups(
+                    results = state.results,
+                    onOpen = actions.openResult,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentSearches(
+    recent: List<String>,
+    actions: SearchActions,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+    ) {
+        SectionHeader(
+            title = stringResource(R.string.search_recent),
+            actionLabel = if (recent.isNotEmpty()) {
+                stringResource(R.string.search_clear_recent)
+            } else {
+                null
+            },
+            actionTag = "search-clear-recent",
+            onAction = actions.clearRecent,
+        )
+
+        if (recent.isEmpty()) {
+            EmptyState(
+                title = stringResource(R.string.search_empty_recent),
+                body = stringResource(R.string.search_empty_recent_body),
+                modifier = Modifier.padding(top = 24.dp),
+            )
+            return@Column
+        }
+
+        ListPanel(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+        ) {
+            Column {
+                recent.forEachIndexed { index, query ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable { actions.onSearchSubmitted(query) }
+                            .testTag("recent-search-$query")
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_nav_search),
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = query,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 10.dp),
+                        )
+                    }
+                    if (index < recent.lastIndex) {
+                        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+                    }
+                }
+            }
+        }
+    }
+}
