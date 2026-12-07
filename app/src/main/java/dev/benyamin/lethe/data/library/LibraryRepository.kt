@@ -27,6 +27,7 @@ class LibraryRepository @Inject constructor(
         PagingConfig(
             pageSize = PAGE_SIZE,
             initialLoadSize = PAGE_SIZE * 2,
+            prefetchDistance = PREFETCH_DISTANCE,
             enablePlaceholders = false,
         ),
     ) {
@@ -98,5 +99,6 @@ class LibraryRepository @Inject constructor(
 
     private companion object {
         const val PAGE_SIZE = 50
+        const val PREFETCH_DISTANCE = 20
     }
 }

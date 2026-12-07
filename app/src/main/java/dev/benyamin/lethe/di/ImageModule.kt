@@ -3,6 +3,7 @@ package dev.benyamin.lethe.di
 import android.content.Context
 import coil3.ImageLoader
 import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
 import coil3.request.crossfade
 import dagger.Module
 import dagger.Provides
@@ -28,7 +29,12 @@ object ImageModule {
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("artwork-cache").toOkioPath())
-                    .maxSizeBytes(64L * 1024 * 1024)
+                    .maxSizeBytes(256L * 1024 * 1024)
+                    .build()
+            }
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(context, 0.25)
                     .build()
             }
             .crossfade(true)
