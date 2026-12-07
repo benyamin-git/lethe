@@ -4,14 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.benyamin.lethe.data.library.LibraryRepository
+import dev.benyamin.lethe.data.library.PlaylistSummary
+import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.tags.TagPatch
 import dev.benyamin.lethe.data.tags.TagRepository
 import dev.benyamin.lethe.ui.library.SelectionState
 import dev.benyamin.lethe.work.TagWriteScheduler
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -24,8 +28,19 @@ data class BulkEditUiState(
     val selection: SelectionState = SelectionState(),
     val editing: Boolean = false,
     val confirmingDelete: Boolean = false,
+    val playlistPicker: Boolean = false,
+    val creatingPlaylist: Boolean = false,
+    val duplicatePrompt: DuplicatePrompt? = null,
+    val playlistError: Boolean = false,
     val busy: Boolean = false,
     val error: BulkEditError? = null,
+)
+
+/** A pending "add anyway?" confirmation for tracks already in a playlist. */
+data class DuplicatePrompt(
+    val playlistId: String,
+    val trackIds: List<String>,
+    val duplicateCount: Int,
 )
 
 /**
@@ -37,11 +52,19 @@ data class BulkEditUiState(
 class BulkEditViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val libraryRepository: LibraryRepository,
+    private val playlistRepository: PlaylistRepository,
     private val tagWriteScheduler: TagWriteScheduler,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(BulkEditUiState())
     val state: StateFlow<BulkEditUiState> = mutableState.asStateFlow()
+
+    val playlists: StateFlow<List<PlaylistSummary>> = playlistRepository.observeAll()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
 
     fun enterSelection(trackId: String) {
         mutableState.update { state ->
@@ -90,8 +113,151 @@ class BulkEditViewModel @Inject constructor(
                 selection = SelectionState(),
                 editing = false,
                 confirmingDelete = false,
+                playlistPicker = false,
+                creatingPlaylist = false,
+                duplicatePrompt = null,
+                playlistError = false,
                 error = null,
             )
+        }
+    }
+
+    fun openPlaylistPicker() {
+        mutableState.update { state ->
+            if (state.selection.count == 0) {
+                state
+            } else {
+                state.copy(
+                    playlistPicker = true,
+                    creatingPlaylist = false,
+                    duplicatePrompt = null,
+                    playlistError = false,
+                    editing = false,
+                    confirmingDelete = false,
+                )
+            }
+        }
+    }
+
+    fun closePlaylistPicker() {
+        mutableState.update { state ->
+            state.copy(playlistPicker = false, playlistError = false)
+        }
+    }
+
+    fun startCreatingPlaylist() {
+        mutableState.update { state ->
+            state.copy(playlistPicker = false, creatingPlaylist = true, playlistError = false)
+        }
+    }
+
+    fun cancelCreatingPlaylist() {
+        mutableState.update { state -> state.copy(creatingPlaylist = false, playlistError = false) }
+    }
+
+    /** Adds the current selection to an existing playlist, warning on duplicates. */
+    fun addSelectionToPlaylist(playlistId: String) {
+        val current = mutableState.value
+        if (current.busy || current.selection.count == 0) {
+            return
+        }
+        val trackIds = current.selection.selectedIds.toList()
+        mutableState.update { state -> state.copy(busy = true, playlistError = false) }
+        viewModelScope.launch {
+            val result = runCatching { playlistRepository.addTracks(playlistId, trackIds) }
+            mutableState.update { state ->
+                val addResult = result.getOrNull()
+                when {
+                    addResult == null -> state.copy(busy = false, playlistError = true)
+                    addResult.added == 0 && addResult.duplicates.isEmpty() -> state.copy(
+                        busy = false,
+                        playlistError = true,
+                    )
+                    addResult.duplicates.isEmpty() -> state.copy(
+                        selection = SelectionState(),
+                        playlistPicker = false,
+                        busy = false,
+                        playlistError = false,
+                    )
+                    else -> state.copy(
+                        playlistPicker = false,
+                        duplicatePrompt = DuplicatePrompt(
+                            playlistId = playlistId,
+                            trackIds = trackIds,
+                            duplicateCount = addResult.duplicates.size,
+                        ),
+                        busy = false,
+                    )
+                }
+            }
+        }
+    }
+
+    /** Confirms the warning and inserts a second copy of the duplicate tracks. */
+    fun confirmDuplicates() {
+        val current = mutableState.value
+        val prompt = current.duplicatePrompt ?: return
+        if (current.busy) {
+            return
+        }
+        mutableState.update { state -> state.copy(busy = true) }
+        viewModelScope.launch {
+            val result = runCatching {
+                playlistRepository.addTracks(
+                    playlistId = prompt.playlistId,
+                    trackIds = prompt.trackIds,
+                    allowDuplicates = true,
+                )
+            }
+            mutableState.update { state ->
+                if (result.isSuccess) {
+                    state.copy(
+                        selection = SelectionState(),
+                        duplicatePrompt = null,
+                        busy = false,
+                        playlistError = false,
+                    )
+                } else {
+                    state.copy(
+                        duplicatePrompt = null,
+                        playlistPicker = true,
+                        busy = false,
+                        playlistError = true,
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelDuplicates() {
+        mutableState.update { state -> state.copy(duplicatePrompt = null) }
+    }
+
+    /** Creates a playlist and adds the selection in its original order. */
+    fun createPlaylistFromSelection(name: String, description: String) {
+        val current = mutableState.value
+        if (current.busy || current.selection.count == 0) {
+            return
+        }
+        val trackIds = current.selection.selectedIds.toList()
+        mutableState.update { state -> state.copy(busy = true, playlistError = false) }
+        viewModelScope.launch {
+            val result = runCatching {
+                val id = playlistRepository.create(name, description)
+                playlistRepository.addTracks(id, trackIds)
+            }
+            mutableState.update { state ->
+                if (result.isSuccess) {
+                    state.copy(
+                        selection = SelectionState(),
+                        creatingPlaylist = false,
+                        busy = false,
+                        playlistError = false,
+                    )
+                } else {
+                    state.copy(busy = false, playlistError = true)
+                }
+            }
         }
     }
 

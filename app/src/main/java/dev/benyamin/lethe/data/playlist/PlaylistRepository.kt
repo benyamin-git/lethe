@@ -3,6 +3,7 @@ package dev.benyamin.lethe.data.playlist
 import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
+import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.library.PlaylistSummary
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.toSummary
@@ -100,6 +101,122 @@ class PlaylistRepository @Inject constructor(
         playlistDao.getById(id) ?: return
         playlistDao.markDeleted(id, clock.now())
     }
+
+    /**
+     * Appends [trackIds] in selection order.
+     *
+     * Without [allowDuplicates], a request containing a track that is already
+     * in the playlist inserts nothing and reports those track IDs so the UI can
+     * warn before the user commits to a second copy.
+     */
+    suspend fun addTracks(
+        playlistId: String,
+        trackIds: List<String>,
+        allowDuplicates: Boolean = false,
+    ): AddResult {
+        val playlist = playlistDao.getById(playlistId) ?: return AddResult(0, emptyList())
+        val requested = trackIds.distinct()
+        if (requested.isEmpty()) {
+            return AddResult(0, emptyList())
+        }
+
+        val existing = playlistDao.getItems(playlistId)
+        val existingIds = existing.map { item -> item.trackId }.toSet()
+        val duplicates = requested.filter { trackId -> trackId in existingIds }
+        if (duplicates.isNotEmpty() && !allowDuplicates) {
+            return AddResult(0, duplicates)
+        }
+
+        val now = clock.now()
+        var position = existing.maxOfOrNull { item -> item.position } ?: 0.0
+        val items = requested.map { trackId ->
+            position += POSITION_STEP
+            PlaylistItemEntity(
+                id = UUID.randomUUID().toString(),
+                playlistId = playlistId,
+                trackId = trackId,
+                position = position,
+                addedAt = now,
+            )
+        }
+        playlistDao.upsertItems(items)
+        touch(playlist, now)
+        return AddResult(items.size, duplicates)
+    }
+
+    suspend fun removeItem(playlistId: String, itemId: String) {
+        val playlist = playlistDao.getById(playlistId) ?: return
+        val items = playlistDao.getItems(playlistId)
+        if (items.none { item -> item.id == itemId }) {
+            return
+        }
+        playlistDao.deleteItem(itemId)
+        touch(playlist, clock.now())
+    }
+
+    /** Moves one item to an explicit fractional position. */
+    suspend fun reorder(playlistId: String, itemId: String, newPosition: Double) {
+        val playlist = playlistDao.getById(playlistId) ?: return
+        val item = playlistDao.getItems(playlistId)
+            .firstOrNull { candidate -> candidate.id == itemId }
+            ?: return
+        if (item.position == newPosition) {
+            return
+        }
+        playlistDao.updateItemPosition(itemId, newPosition)
+        touch(playlist, clock.now())
+    }
+
+    /**
+     * Moves the item at [fromIndex] so it ends up at [toIndex] in the visible
+     * order. The new position sits between its new neighbours; when that gap
+     * collapses the whole list is renumbered in steps of one.
+     */
+    suspend fun reorderToIndex(playlistId: String, fromIndex: Int, toIndex: Int) {
+        val playlist = playlistDao.getById(playlistId) ?: return
+        val items = playlistDao.getItems(playlistId)
+        if (fromIndex !in items.indices) {
+            return
+        }
+        val target = toIndex.coerceIn(0, items.lastIndex)
+        if (target == fromIndex) {
+            return
+        }
+
+        val moved = items[fromIndex]
+        val remaining = items.toMutableList().apply { removeAt(fromIndex) }
+        val insertAt = target.coerceIn(0, remaining.size)
+        val previous = remaining.getOrNull(insertAt - 1)
+        val next = remaining.getOrNull(insertAt)
+
+        var position = when {
+            previous == null && next == null -> POSITION_STEP
+            previous == null -> checkNotNull(next).position - POSITION_STEP
+            next == null -> previous.position + POSITION_STEP
+            else -> (previous.position + next.position) / 2.0
+        }
+
+        if (previous != null && next != null && next.position - previous.position < MIN_POSITION_GAP) {
+            val rebalanced = remaining.mapIndexed { index, item ->
+                item.copy(position = (index + 1) * POSITION_STEP)
+            }
+            playlistDao.upsertItems(rebalanced)
+            position = (rebalanced[insertAt - 1].position + rebalanced[insertAt].position) / 2.0
+        }
+
+        playlistDao.updateItemPosition(moved.id, position)
+        touch(playlist, clock.now())
+    }
+
+    private suspend fun touch(playlist: PlaylistEntity, now: Long) {
+        playlistDao.upsert(
+            playlist.copy(
+                updatedAt = now,
+                baseRevision = playlist.baseRevision ?: 0,
+                dirty = true,
+            ),
+        )
+    }
 }
 
 /** The first four distinct album covers, in playlist order. */
@@ -109,3 +226,5 @@ internal fun coverHashes(tracks: List<Track>): List<String> = tracks
     .take(MAX_COVERS)
 
 private const val MAX_COVERS = 4
+private const val POSITION_STEP = 1.0
+private const val MIN_POSITION_GAP = 1e-6

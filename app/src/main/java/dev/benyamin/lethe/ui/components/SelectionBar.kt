@@ -93,6 +93,7 @@ fun SelectionBar(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     onWriteTags: () -> Unit = {},
+    onAddToPlaylist: () -> Unit = {},
 ) {
     val colors = LocalLetheColors.current
 
@@ -126,6 +127,15 @@ fun SelectionBar(
                 modifier = Modifier
                     .weight(1f)
                     .testTag("selection-write"),
+            )
+            SelectionAction(
+                iconRes = R.drawable.ic_queue,
+                label = stringResource(R.string.selection_playlist),
+                tint = colors.primary,
+                onClick = onAddToPlaylist,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("selection-playlist"),
             )
             SelectionAction(
                 iconRes = R.drawable.ic_delete,

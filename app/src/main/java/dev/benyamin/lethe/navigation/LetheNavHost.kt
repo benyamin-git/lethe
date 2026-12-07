@@ -199,6 +199,8 @@ fun LetheNavHost(
                     playSong = viewModel::playSong,
                     rename = viewModel::rename,
                     delete = viewModel::delete,
+                    move = viewModel::move,
+                    remove = viewModel::remove,
                 ),
                 onBack = { navController.popBackStack() },
             )

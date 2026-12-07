@@ -20,6 +20,8 @@ data class PlaylistActions(
     val playSong: (ids: List<String>, startIndex: Int) -> Unit,
     val rename: (name: String, description: String) -> Unit,
     val delete: () -> Unit,
+    val move: (fromIndex: Int, toIndex: Int) -> Unit = { _, _ -> },
+    val remove: (itemId: String) -> Unit = {},
 )
 
 @HiltViewModel
@@ -59,6 +61,18 @@ class PlaylistViewModel @Inject constructor(
     fun delete() {
         viewModelScope.launch {
             playlistRepository.delete(id)
+        }
+    }
+
+    fun move(fromIndex: Int, toIndex: Int) {
+        viewModelScope.launch {
+            playlistRepository.reorderToIndex(id, fromIndex, toIndex)
+        }
+    }
+
+    fun remove(itemId: String) {
+        viewModelScope.launch {
+            playlistRepository.removeItem(id, itemId)
         }
     }
 

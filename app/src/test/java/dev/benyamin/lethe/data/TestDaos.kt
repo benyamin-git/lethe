@@ -177,6 +177,20 @@ class FakePlaylistDao(
         items[playlistId]?.clear()
     }
 
+    override suspend fun deleteItem(itemId: String) {
+        items.values.forEach { playlistItems ->
+            playlistItems.removeAll { item -> item.id == itemId }
+        }
+    }
+
+    override suspend fun updateItemPosition(itemId: String, position: Double) {
+        items.values.forEach { playlistItems ->
+            playlistItems.replaceAll { item ->
+                if (item.id == itemId) item.copy(position = position) else item
+            }
+        }
+    }
+
     override suspend fun markDeleted(id: String, deletedAt: Long) {
         val existing = playlists[id] ?: return
         playlists[id] = existing.copy(

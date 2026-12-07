@@ -132,6 +132,7 @@ fun FolderScreen(
                 onEditTags = selectionActions.editTags,
                 onDelete = selectionActions.requestDelete,
                 onWriteTags = selectionActions.writeTags,
+                onAddToPlaylist = selectionActions.addToPlaylist,
             )
         }
     }

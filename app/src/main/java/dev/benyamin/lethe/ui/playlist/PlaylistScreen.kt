@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,13 +25,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -49,6 +53,7 @@ import dev.benyamin.lethe.ui.components.formatTotalDuration
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun PlaylistScreen(
@@ -60,6 +65,10 @@ fun PlaylistScreen(
     val colors = LocalLetheColors.current
     var editing by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var reordering by rememberSaveable { mutableStateOf(false) }
+    var draggingItemId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val rowHeightPx = with(LocalDensity.current) { 64.dp.toPx() }
 
     Column(
         modifier = modifier
@@ -83,6 +92,11 @@ fun PlaylistScreen(
                 formatCount(detail.summary.trackCount),
             )
             var menuOpen by remember { mutableStateOf(false) }
+            LaunchedEffect(detail.items.isEmpty()) {
+                if (detail.items.isEmpty()) {
+                    reordering = false
+                }
+            }
 
             DetailHeader(
                 title = detail.summary.name,
@@ -94,7 +108,11 @@ fun PlaylistScreen(
                         .takeIf { duration -> duration > 0 }
                         ?.let { duration -> formatTotalDuration(duration) },
                 ),
-                footnote = updatedLabel(detail.summary.updatedAt),
+                footnote = if (reordering) {
+                    stringResource(R.string.playlist_reorder_hint)
+                } else {
+                    updatedLabel(detail.summary.updatedAt)
+                },
                 showArtwork = true,
                 artwork = {
                     PlaylistCover(
@@ -105,52 +123,81 @@ fun PlaylistScreen(
                     )
                 },
                 actions = {
-                    Box {
-                        IconButton(
-                            onClick = { menuOpen = true },
+                    if (reordering) {
+                        TextButton(
+                            onClick = {
+                                draggingItemId = null
+                                dragOffset = 0f
+                                reordering = false
+                            },
                             modifier = Modifier
-                                .size(48.dp)
-                                .testTag("playlist-more"),
+                                .heightIn(min = 48.dp)
+                                .testTag("playlist-reorder-done"),
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_more),
-                                contentDescription = stringResource(R.string.playlist_more),
-                                tint = colors.onSurface,
-                                modifier = Modifier.size(22.dp),
+                            Text(
+                                text = stringResource(R.string.playlist_reorder_done),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.primary,
                             )
                         }
-                        DropdownMenu(
-                            expanded = menuOpen,
-                            onDismissRequest = { menuOpen = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.playlist_rename)) },
-                                onClick = {
-                                    menuOpen = false
-                                    editing = true
-                                },
-                                modifier = Modifier.testTag("playlist-rename"),
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.playlist_delete),
-                                        color = colors.loss,
+                    } else {
+                        Box {
+                            IconButton(
+                                onClick = { menuOpen = true },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("playlist-more"),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_more),
+                                    contentDescription = stringResource(R.string.playlist_more),
+                                    tint = colors.onSurface,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = menuOpen,
+                                onDismissRequest = { menuOpen = false },
+                            ) {
+                                if (detail.items.size > 1) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.playlist_reorder)) },
+                                        onClick = {
+                                            menuOpen = false
+                                            reordering = true
+                                        },
+                                        modifier = Modifier.testTag("playlist-reorder"),
                                     )
-                                },
-                                onClick = {
-                                    menuOpen = false
-                                    confirmingDelete = true
-                                },
-                                modifier = Modifier.testTag("playlist-delete"),
-                            )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.playlist_rename)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        editing = true
+                                    },
+                                    modifier = Modifier.testTag("playlist-rename"),
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.playlist_delete),
+                                            color = colors.loss,
+                                        )
+                                    },
+                                    onClick = {
+                                        menuOpen = false
+                                        confirmingDelete = true
+                                    },
+                                    modifier = Modifier.testTag("playlist-delete"),
+                                )
+                            }
                         }
                     }
                 },
                 onBack = onBack,
             )
 
-            if (detail.items.isNotEmpty()) {
+            if (!reordering && detail.items.isNotEmpty()) {
                 PlayShuffleRow(onPlay = actions.play, onShuffle = actions.shuffle)
             }
 
@@ -182,10 +229,47 @@ fun PlaylistScreen(
                             detail.items,
                             key = { _, item -> item.itemId },
                         ) { index, item ->
-                            SongRow(
-                                track = item.track,
-                                onClick = { actions.playSong(ids, index) },
-                            )
+                            if (reordering) {
+                                PlaylistTrackEditRow(
+                                    track = item.track,
+                                    dragging = draggingItemId == item.itemId,
+                                    onDragStart = {
+                                        draggingItemId = item.itemId
+                                        dragOffset = 0f
+                                    },
+                                    onDrag = { delta -> dragOffset += delta },
+                                    onDragEnd = {
+                                        val target = (
+                                            index + (dragOffset / rowHeightPx).roundToInt()
+                                            ).coerceIn(0, detail.items.lastIndex)
+                                        draggingItemId = null
+                                        dragOffset = 0f
+                                        if (target != index) {
+                                            actions.move(index, target)
+                                        }
+                                    },
+                                    onRemove = { actions.remove(item.itemId) },
+                                    onDragCancel = {
+                                        draggingItemId = null
+                                        dragOffset = 0f
+                                    },
+                                    onMoveUp = if (index > 0) {
+                                        { actions.move(index, index - 1) }
+                                    } else {
+                                        null
+                                    },
+                                    onMoveDown = if (index < detail.items.lastIndex) {
+                                        { actions.move(index, index + 1) }
+                                    } else {
+                                        null
+                                    },
+                                )
+                            } else {
+                                SongRow(
+                                    track = item.track,
+                                    onClick = { actions.playSong(ids, index) },
+                                )
+                            }
                             if (index < detail.items.lastIndex) {
                                 HorizontalDivider(
                                     color = colors.outlineSoft,

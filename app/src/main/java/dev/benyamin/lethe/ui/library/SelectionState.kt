@@ -16,5 +16,6 @@ data class SelectionActions(
     val clear: () -> Unit = {},
     val editTags: () -> Unit = {},
     val writeTags: () -> Unit = {},
+    val addToPlaylist: () -> Unit = {},
     val requestDelete: () -> Unit = {},
 )

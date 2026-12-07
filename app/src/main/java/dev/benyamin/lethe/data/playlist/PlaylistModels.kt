@@ -13,3 +13,14 @@ data class PlaylistItemUi(
     val track: Track,
     val position: Double,
 )
+
+/**
+ * Outcome of adding a selection to a playlist.
+ *
+ * When [duplicates] is non-empty and duplicates were not explicitly allowed,
+ * [added] is zero: the caller should warn and retry with `allowDuplicates`.
+ */
+data class AddResult(
+    val added: Int,
+    val duplicates: List<String>,
+)

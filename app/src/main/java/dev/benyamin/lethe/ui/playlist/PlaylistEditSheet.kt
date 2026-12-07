@@ -39,6 +39,7 @@ fun PlaylistEditSheet(
     initialDescription: String,
     onSave: (name: String, description: String) -> Unit,
     onDismiss: () -> Unit,
+    error: Boolean = false,
 ) {
     val colors = LocalLetheColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -86,6 +87,14 @@ fun PlaylistEditSheet(
                     .fillMaxWidth()
                     .testTag("playlist-description"),
             )
+            if (error) {
+                Text(
+                    text = stringResource(R.string.playlist_add_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.loss,
+                    modifier = Modifier.testTag("playlist-edit-error"),
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

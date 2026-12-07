@@ -207,6 +207,26 @@
     <string name="playlist_not_found">Playlist not found</string>
     <string name="playlist_empty_tracks">No songs in this playlist</string>
     <string name="playlist_empty_tracks_body">Add songs from your library.</string>
+    <string name="playlist_add_title">Add to playlist</string>
+    <string name="playlist_add_new">New playlist</string>
+    <string name="playlist_add_empty">No playlists yet</string>
+    <string name="playlist_add_empty_body">Create a playlist to collect these songs.</string>
+    <string name="playlist_add_failed">Couldn’t add songs. Try again.</string>
+    <string name="playlist_duplicate_title">Already in this playlist</string>
+    <plurals name="playlist_duplicate_body">
+        <item quantity="one">%1$s selected song is already in this playlist. Add it again?</item>
+        <item quantity="other">%1$s selected songs are already in this playlist. Add them again?</item>
+    </plurals>
+    <string name="playlist_duplicate_add">Add anyway</string>
+    <string name="playlist_duplicate_cancel">Cancel</string>
+    <string name="playlist_reorder">Edit playlist</string>
+    <string name="playlist_reorder_done">Done</string>
+    <string name="playlist_reorder_hint">Drag to reorder · autosaves</string>
+    <string name="playlist_drag_handle">Reorder %1$s</string>
+    <string name="playlist_remove">Remove %1$s from playlist</string>
+    <string name="playlist_move_up">Move up</string>
+    <string name="playlist_move_down">Move down</string>
+    <string name="selection_playlist">Playlist</string>
     <string name="detail_back">Back</string>
     <string name="detail_play">Play</string>
     <string name="detail_shuffle">Shuffle</string>

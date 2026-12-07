@@ -14,12 +14,17 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import dev.benyamin.lethe.R
 import dev.benyamin.lethe.navigation.Destination
 import dev.benyamin.lethe.navigation.LetheNavHost
+import dev.benyamin.lethe.ui.components.AddToPlaylistSheet
+import dev.benyamin.lethe.ui.components.DuplicateTracksDialog
 import dev.benyamin.lethe.ui.components.MiniPlayer
 import dev.benyamin.lethe.ui.library.SelectionActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
+import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
 import dev.benyamin.lethe.ui.settings.SettingsViewModel
 import dev.benyamin.lethe.ui.tags.BulkEditSheet
 import dev.benyamin.lethe.ui.tags.BulkEditViewModel
@@ -77,6 +82,7 @@ fun LetheRoot(
     val navController = rememberNavController()
     val bulkEditViewModel: BulkEditViewModel = hiltViewModel()
     val bulkState by bulkEditViewModel.state.collectAsStateWithLifecycle()
+    val playlists by bulkEditViewModel.playlists.collectAsStateWithLifecycle()
     val selectionActions = SelectionActions(
         enterSelection = bulkEditViewModel::enterSelection,
         toggle = bulkEditViewModel::toggle,
@@ -84,6 +90,7 @@ fun LetheRoot(
         clear = bulkEditViewModel::clearSelection,
         editTags = bulkEditViewModel::openBulkEdit,
         writeTags = bulkEditViewModel::writeTags,
+        addToPlaylist = bulkEditViewModel::openPlaylistPicker,
         requestDelete = bulkEditViewModel::requestDelete,
     )
 
@@ -142,6 +149,34 @@ fun LetheRoot(
                 error = bulkState.error,
                 onConfirm = bulkEditViewModel::confirmDelete,
                 onDismiss = bulkEditViewModel::cancelDelete,
+            )
+        }
+
+        if (bulkState.playlistPicker) {
+            AddToPlaylistSheet(
+                playlists = playlists,
+                trackCount = bulkState.selection.count,
+                onChoose = bulkEditViewModel::addSelectionToPlaylist,
+                onNewPlaylist = bulkEditViewModel::startCreatingPlaylist,
+                onDismiss = bulkEditViewModel::closePlaylistPicker,
+                error = bulkState.playlistError,
+            )
+        }
+        if (bulkState.creatingPlaylist) {
+            PlaylistEditSheet(
+                title = stringResource(R.string.playlist_edit_new_title),
+                initialName = "",
+                initialDescription = "",
+                onSave = bulkEditViewModel::createPlaylistFromSelection,
+                onDismiss = bulkEditViewModel::cancelCreatingPlaylist,
+                error = bulkState.playlistError,
+            )
+        }
+        bulkState.duplicatePrompt?.let { prompt ->
+            DuplicateTracksDialog(
+                duplicateCount = prompt.duplicateCount,
+                onAddAnyway = bulkEditViewModel::confirmDuplicates,
+                onCancel = bulkEditViewModel::cancelDuplicates,
             )
         }
     }

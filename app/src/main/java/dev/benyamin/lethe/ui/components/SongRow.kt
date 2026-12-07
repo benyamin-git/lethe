@@ -38,6 +38,8 @@ fun SongRow(
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
     onLongClick: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalLetheColors.current
     val rowModifier = if (selected != null) {
@@ -62,6 +64,9 @@ fun SongRow(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leading != null) {
+            leading()
+        }
         if (selected != null) {
             SelectionCheckbox(
                 selected = selected,
@@ -102,6 +107,9 @@ fun SongRow(
             color = colors.textSecondary,
             modifier = Modifier.padding(start = 12.dp),
         )
+        if (trailing != null) {
+            trailing()
+        }
     }
 }
 

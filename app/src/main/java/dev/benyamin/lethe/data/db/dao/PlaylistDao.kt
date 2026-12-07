@@ -74,6 +74,12 @@ interface PlaylistDao {
     @Query("DELETE FROM playlist_items WHERE playlistId = :playlistId")
     suspend fun clearItems(playlistId: String)
 
+    @Query("DELETE FROM playlist_items WHERE id = :itemId")
+    suspend fun deleteItem(itemId: String)
+
+    @Query("UPDATE playlist_items SET position = :position WHERE id = :itemId")
+    suspend fun updateItemPosition(itemId: String, position: Double)
+
     @Transaction
     suspend fun replaceItems(playlistId: String, items: List<PlaylistItemEntity>) {
         clearItems(playlistId)
