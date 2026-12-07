@@ -192,7 +192,7 @@ async fn apply_track(db: &Db, trash_days: u64, mutation: &Mutation) -> Result<Ou
     match mutation.op {
         Op::Upsert => {
             let payload = parse_track_payload(mutation)?;
-            upsert_track(db, mutation, payload).await
+            upsert_track(db, trash_days, mutation, payload).await
         }
         Op::Delete => delete_track(db, trash_days, mutation).await,
         Op::Restore => restore_track(db, mutation).await,
@@ -202,6 +202,7 @@ async fn apply_track(db: &Db, trash_days: u64, mutation: &Mutation) -> Result<Ou
 
 async fn upsert_track(
     db: &Db,
+    trash_days: u64,
     mutation: &Mutation,
     payload: TrackPayload,
 ) -> Result<Outcome, ApplyError> {
@@ -277,10 +278,59 @@ async fn upsert_track(
             .execute(&mut *tx)
             .await?;
 
+            // A tag rewrite uploads new bytes and then updates the track. The
+            // previous blob is now history: move it to the trash window unless
+            // another live track still points at the same content.
+            if let Some(previous_hash) = state.blob_hash.as_deref()
+                && payload.blob_hash.as_deref() != Some(previous_hash)
+            {
+                trash_previous_blob(&mut tx, previous_hash, trash_days, &now).await?;
+            }
+
             tx.commit().await?;
             Ok(Outcome::Applied(revision))
         }
     }
+}
+
+/// Marks a blob that a track no longer references as trash. Shared content is
+/// left alone because one live reference keeps the blob usable.
+async fn trash_previous_blob(
+    tx: &mut Transaction<'_, Sqlite>,
+    hash: &str,
+    trash_days: u64,
+    now: &str,
+) -> Result<(), sqlx::Error> {
+    let live_references: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM tracks WHERE blob_hash = ? AND deleted_at IS NULL",
+    )
+    .bind(hash)
+    .fetch_one(&mut **tx)
+    .await?;
+    if live_references > 0 {
+        return Ok(());
+    }
+
+    let purge_after = rfc3339_after_days(trash_days);
+    sqlx::query(
+        "INSERT INTO blob_trash (hash, reason, deleted_at, purge_after) \
+         VALUES (?, 'tag_rewrite', ?, ?) \
+         ON CONFLICT(hash) DO UPDATE SET reason = excluded.reason, \
+         deleted_at = excluded.deleted_at, purge_after = excluded.purge_after",
+    )
+    .bind(hash)
+    .bind(now)
+    .bind(&purge_after)
+    .execute(&mut **tx)
+    .await?;
+
+    sqlx::query("UPDATE blobs SET deleted_at = ? WHERE hash = ?")
+        .bind(now)
+        .bind(hash)
+        .execute(&mut **tx)
+        .await?;
+
+    Ok(())
 }
 
 async fn delete_track(

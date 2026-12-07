@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.data.sync
 
+import dev.benyamin.lethe.data.db.dao.BlobTrashDao
 import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.dao.PlayEventDao
 import dev.benyamin.lethe.data.db.dao.PlaylistDao
@@ -62,6 +63,7 @@ class SyncEngine @Inject constructor(
     private val playlistDao: PlaylistDao,
     private val playEventDao: PlayEventDao,
     private val conflictDao: ConflictDao,
+    private val blobTrashDao: BlobTrashDao,
     private val syncState: SyncStateRepository,
     private val mutations: MutationBuilder,
     private val uploads: UploadQueue,
@@ -206,6 +208,9 @@ class SyncEngine @Inject constructor(
             }
         }
         syncState.setPushCompleted()
+        if (conflicts == 0 && pushError == null && drained.blocked.isEmpty()) {
+            clearAcknowledgedTrash()
+        }
         val uploadError = if (drained.blocked.isEmpty()) {
             null
         } else {
@@ -215,6 +220,20 @@ class SyncEngine @Inject constructor(
             SyncResult.Success(pulled, pushed)
         } else {
             SyncResult.Partial(conflicts, pushError ?: uploadError)
+        }
+    }
+
+    /**
+     * The server trashes a rewritten blob as part of accepting the track
+     * upsert, so once every dirty row has been accepted the local pending
+     * markers have served their purpose. A failed or conflicted push keeps
+     * them so the rewrite is retried with its trash bookkeeping intact.
+     */
+    private suspend fun clearAcknowledgedTrash() {
+        for (row in blobTrashDao.pending()) {
+            if (trackDao.countLiveByBlobHash(row.hash) == 0) {
+                blobTrashDao.delete(row.hash)
+            }
         }
     }
 

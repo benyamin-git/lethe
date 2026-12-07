@@ -305,6 +305,7 @@ class MetadataSyncTest {
             playlistDao = database.playlistDao(),
             playEventDao = database.playEventDao(),
             conflictDao = database.conflictDao(),
+            blobTrashDao = database.blobTrashDao(),
             syncState = SyncStateRepository(database.syncStateDao(), clock),
             mutations = mutations,
             uploads = uploads,

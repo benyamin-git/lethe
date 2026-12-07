@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.data.sync
 
+import dev.benyamin.lethe.data.FakeBlobTrashDao
 import dev.benyamin.lethe.data.FakeExclusionDao
 import dev.benyamin.lethe.data.FakePlayEventDao
 import dev.benyamin.lethe.data.FakePlaylistDao
@@ -66,6 +67,7 @@ class SyncEngineTest {
     private val playlists = FakePlaylistDao()
     private val events = FakePlayEventDao()
     private val conflicts = FakeConflictDao()
+    private val trash = FakeBlobTrashDao()
     private val stateDao = FakeSyncStateDao()
     private val state = SyncStateRepository(stateDao, clock)
     private val mutations = MutationBuilder(tracks, playlists, events, conflicts, exclusions, json)
@@ -79,6 +81,7 @@ class SyncEngineTest {
         playlistDao = playlists,
         playEventDao = events,
         conflictDao = conflicts,
+        blobTrashDao = trash,
         syncState = state,
         mutations = mutations,
         uploads = uploads,

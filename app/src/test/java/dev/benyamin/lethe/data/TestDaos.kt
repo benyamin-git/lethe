@@ -4,6 +4,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import dev.benyamin.lethe.data.db.dao.AlbumSummaryRow
 import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
+import dev.benyamin.lethe.data.db.dao.BlobTrashDao
 import dev.benyamin.lethe.data.db.dao.ExclusionDao
 import dev.benyamin.lethe.data.db.dao.FolderDao
 import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
@@ -13,6 +14,7 @@ import dev.benyamin.lethe.data.db.dao.PlaylistSummaryRow
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.dao.TrackFtsDao
 import dev.benyamin.lethe.data.db.dao.TrackRecord
+import dev.benyamin.lethe.data.db.entity.BlobTrashEntity
 import dev.benyamin.lethe.data.db.entity.ExclusionEntity
 import dev.benyamin.lethe.data.db.entity.FolderEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
@@ -462,5 +464,28 @@ class FakeExclusionDao(
 
     override suspend fun deleteAll() {
         state.value = emptyList()
+    }
+}
+
+class FakeBlobTrashDao : BlobTrashDao {
+    val rows = linkedMapOf<String, BlobTrashEntity>()
+
+    override suspend fun pending(): List<BlobTrashEntity> =
+        rows.values.filter { row -> !row.published }
+
+    override suspend fun insert(trash: BlobTrashEntity) {
+        rows[trash.hash] = trash
+    }
+
+    override suspend fun insertAll(trash: List<BlobTrashEntity>) {
+        trash.forEach { row -> rows[row.hash] = row }
+    }
+
+    override suspend fun markPublished(hash: String) {
+        rows[hash]?.let { row -> rows[hash] = row.copy(published = true) }
+    }
+
+    override suspend fun delete(hash: String) {
+        rows.remove(hash)
     }
 }
