@@ -207,6 +207,71 @@ internal object StatsSql {
         return streak
     }
 
+    fun longestStreakDays(year: Int, events: List<PlayEventEntity>): Int {
+        val days = events.asSequence()
+            .filterNot { event -> event.skipped }
+            .map { event -> eventLocalDate(event) }
+            .filter { date -> date.year == year }
+            .distinct()
+            .sorted()
+            .toList()
+        var longest = 0
+        var run = 0
+        var previous: LocalDate? = null
+        for (day in days) {
+            val last = previous
+            run = if (last != null && last.plusDays(1) == day) run + 1 else 1
+            if (run > longest) {
+                longest = run
+            }
+            previous = day
+        }
+        return longest
+    }
+
+    fun topTrackId(
+        range: StatsRange,
+        events: List<PlayEventEntity>,
+        tracks: Map<String, TrackEntity>,
+    ): String? = ranked(
+        groups(range, events, tracks) { event, _ -> event.trackId },
+    ).firstOrNull()?.first
+
+    fun topAlbumKey(
+        range: StatsRange,
+        events: List<PlayEventEntity>,
+        tracks: Map<String, TrackEntity>,
+    ): String? = ranked(
+        groups(range, events, tracks) { _, label ->
+            albumKey(label.albumArtist, label.artist, label.album)
+        },
+    ).firstOrNull()?.first
+
+    fun trackArtist(
+        trackId: String,
+        events: List<PlayEventEntity>,
+        tracks: Map<String, TrackEntity>,
+    ): String = tracks[trackId]?.artist
+        ?: events.firstOrNull { event -> event.trackId == trackId }?.artistSnapshot.orEmpty()
+
+    fun albumArtist(
+        key: String,
+        range: StatsRange,
+        events: List<PlayEventEntity>,
+        tracks: Map<String, TrackEntity>,
+    ): String {
+        for (event in eventsIn(range, events)) {
+            if (event.skipped) {
+                continue
+            }
+            val label = labelFor(event, tracks)
+            if (albumKey(label.albumArtist, label.artist, label.album) == key) {
+                return label.albumArtist
+            }
+        }
+        return ""
+    }
+
     fun availableYears(events: List<PlayEventEntity>, today: LocalDate): List<Int> {
         val years = events.filterNot { event -> event.skipped }
             .map { event -> eventLocalDate(event).year }

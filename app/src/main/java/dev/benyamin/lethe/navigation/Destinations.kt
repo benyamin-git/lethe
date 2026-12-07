@@ -107,6 +107,7 @@ const val FOLDER_ROUTE = "folder?path={path}"
 const val TAG_EDITOR_ROUTE = "tag-editor/{trackId}"
 const val PLAYLIST_ROUTE = "playlist/{id}"
 const val YEAR_REVIEW_ROUTE = "year-review/{year}"
+const val YEAR_REVIEW_YEAR_ARG = "year"
 
 val topLevelDestinations = listOf(
     Destination.Library,

@@ -4,13 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import dev.benyamin.lethe.R
+import androidx.navigation.navArgument
 import dev.benyamin.lethe.navigation.ALBUM_ROUTE
 import dev.benyamin.lethe.navigation.ARTIST_ROUTE
 import dev.benyamin.lethe.navigation.FOLDER_ROUTE
@@ -18,7 +18,7 @@ import dev.benyamin.lethe.navigation.GENRE_ROUTE
 import dev.benyamin.lethe.navigation.PLAYLIST_ROUTE
 import dev.benyamin.lethe.navigation.TAG_EDITOR_ROUTE
 import dev.benyamin.lethe.navigation.YEAR_REVIEW_ROUTE
-import dev.benyamin.lethe.ui.components.PlaceholderScreen
+import dev.benyamin.lethe.navigation.YEAR_REVIEW_YEAR_ARG
 import dev.benyamin.lethe.ui.detail.AlbumScreen
 import dev.benyamin.lethe.ui.detail.AlbumViewModel
 import dev.benyamin.lethe.ui.detail.ArtistScreen
@@ -45,6 +45,9 @@ import dev.benyamin.lethe.ui.playlist.PlaylistViewModel
 import dev.benyamin.lethe.ui.queue.QueueActions
 import dev.benyamin.lethe.ui.queue.QueueScreen
 import dev.benyamin.lethe.ui.queue.QueueViewModel
+import dev.benyamin.lethe.ui.recap.RecapActions
+import dev.benyamin.lethe.ui.recap.RecapViewModel
+import dev.benyamin.lethe.ui.recap.YearReviewScreen
 import dev.benyamin.lethe.ui.search.SearchActions
 import dev.benyamin.lethe.ui.search.SearchScreen
 import dev.benyamin.lethe.ui.search.SearchTarget
@@ -268,8 +271,26 @@ fun LetheNavHost(
                 ),
             )
         }
-        composable(YEAR_REVIEW_ROUTE) {
-            PlaceholderScreen(stringResource(R.string.stats_year_review))
+        composable(
+            route = YEAR_REVIEW_ROUTE,
+            arguments = listOf(
+                navArgument(YEAR_REVIEW_YEAR_ARG) { type = NavType.IntType },
+            ),
+        ) {
+            val viewModel: RecapViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val shareFile by viewModel.shareFile.collectAsStateWithLifecycle()
+
+            YearReviewScreen(
+                state = state,
+                shareFile = shareFile,
+                onShareHandled = viewModel::onShareHandled,
+                actions = RecapActions(
+                    close = { navController.popBackStack() },
+                    share = viewModel::share,
+                    playSong = viewModel::playSong,
+                ),
+            )
         }
         composable(Destination.Settings.route) {
             val viewModel: SettingsViewModel = hiltViewModel()

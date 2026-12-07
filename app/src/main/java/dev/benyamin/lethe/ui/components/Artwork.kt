@@ -3,6 +3,7 @@ package dev.benyamin.lethe.ui.components
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
@@ -17,6 +18,8 @@ fun Artwork(
     artist: String,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(12.dp),
+    tileColor: Color? = null,
+    borderColor: Color? = null,
 ) {
     ArtworkImage(
         artworkHash = artworkHash,
@@ -24,5 +27,7 @@ fun Artwork(
         artist = artist,
         modifier = modifier,
         shape = shape,
+        tileColor = tileColor,
+        borderColor = borderColor,
     )
 }

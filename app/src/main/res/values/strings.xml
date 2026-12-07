@@ -361,4 +361,23 @@
     <string name="stats_review_title">Your %1$d in review</string>
     <string name="stats_review_body">%1$s minutes, %2$s artists, and one song on repeat.</string>
     <string name="stats_open_recap">Open recap</string>
+
+    <string name="recap_close">Close recap</string>
+    <string name="recap_share">Share recap</string>
+    <string name="recap_share_chooser">Share recap</string>
+    <string name="recap_year_in_music">Your year in music</string>
+    <string name="recap_minutes_listened">minutes listened</string>
+    <string name="recap_top_artist">Top artist</string>
+    <string name="recap_top_song">Top song</string>
+    <string name="recap_top_album">Top album</string>
+    <string name="recap_longest_streak">Longest streak</string>
+    <string name="recap_artists">Artists</string>
+    <string name="recap_albums">Albums</string>
+    <string name="recap_prose">%1$s artists. %2$s albums. One year of listening, kept on your device.</string>
+    <string name="recap_kept_on_device">Kept on your device.</string>
+    <string name="recap_play">Play</string>
+    <string name="recap_play_song">Play %1$s</string>
+    <string name="recap_empty_year">No recap for %1$d</string>
+    <string name="recap_empty_body">Play a song past halfway in %1$d to unlock it.</string>
+    <string name="recap_page_of">Page %1$d of %2$d</string>
 </resources>
