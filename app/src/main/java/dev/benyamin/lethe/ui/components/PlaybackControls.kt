@@ -6,9 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.playback.RepeatMode
@@ -126,7 +125,7 @@ fun PlaybackModeSelector(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .clip(shape)
                 .border(1.dp, colors.outlineVariant, shape)
                 .background(colors.surface2)
@@ -168,10 +167,11 @@ private fun ModeOption(
 
     Row(
         modifier = modifier
-            .fillMaxHeight()
+            .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(4.dp))
             .background(if (selected) colors.primary else androidx.compose.ui.graphics.Color.Transparent)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -185,6 +185,8 @@ private fun ModeOption(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
             modifier = Modifier.padding(start = 6.dp),
         )
     }
@@ -261,7 +263,8 @@ private fun SecondaryAction(
             style = MaterialTheme.typography.labelMedium,
             color = colors.textSecondary,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

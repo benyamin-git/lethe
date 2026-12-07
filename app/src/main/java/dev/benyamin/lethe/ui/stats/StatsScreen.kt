@@ -33,6 +33,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.stats.TopAlbum
@@ -78,7 +80,9 @@ fun StatsScreen(
                 text = stringResource(R.string.stats_title),
                 style = MaterialTheme.typography.headlineMedium,
                 color = colors.onSurface,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
             )
             Box {
                 Row(

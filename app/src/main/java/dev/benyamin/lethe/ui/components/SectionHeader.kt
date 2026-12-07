@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
@@ -42,6 +44,7 @@ fun SectionHeader(
             text = title.uppercase(Locale.ROOT),
             style = MaterialTheme.typography.labelMedium,
             color = colors.textSecondary,
+            modifier = Modifier.semantics { heading() },
         )
         if (actionLabel != null && onAction != null) {
             Box(

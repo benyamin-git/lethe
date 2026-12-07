@@ -30,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -109,7 +111,7 @@ private fun EditorHeader(onBack: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .heightIn(min = 52.dp),
         contentAlignment = Alignment.Center,
     ) {
         IconButton(
@@ -131,6 +133,9 @@ private fun EditorHeader(onBack: () -> Unit) {
             style = MaterialTheme.typography.labelMedium,
             color = colors.textSecondary,
             textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(horizontal = 56.dp)
+                .semantics { heading() },
         )
         Text(
             text = pluralStringResource(R.plurals.tag_track_count, 1, 1),

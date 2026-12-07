@@ -2,6 +2,7 @@ package dev.benyamin.lethe.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
 import androidx.media3.session.SessionToken
 import androidx.room3.Room
@@ -48,6 +49,9 @@ class StateRestoreTest {
     @Before
     fun setUp() = runBlocking {
         hiltRule.inject()
+        // Start from a stopped service so an earlier test's queue cannot be
+        // mistaken for the restored state.
+        context.stopService(Intent(context, PlaybackService::class.java))
         database = Room.inMemoryDatabaseBuilder(context, LetheDatabase::class.java).build()
         queueDao = database.queueDao()
         trackDao = database.trackDao()
@@ -102,6 +106,7 @@ class StateRestoreTest {
     @After
     fun tearDown() {
         controllers.forEach { controller -> controller.release() }
+        context.stopService(Intent(context, PlaybackService::class.java))
         // The controller can still be writing player state during teardown;
         // keep the in-memory database open so that write cannot race a close.
     }

@@ -1,5 +1,11 @@
 package dev.benyamin.lethe.navigation
 
+import android.animation.ValueAnimator
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -97,7 +103,20 @@ fun LetheNavHost(
     onMergeTrack: (String) -> Unit = {},
     onDeleteTrack: (String) -> Unit = {},
 ) {
-    NavHost(navController = navController, startDestination = startDestination) {
+    // Compose animations already follow the system duration scale, but a zero
+    // scale should skip route transitions entirely rather than snap a fade.
+    val reduceMotion = !ValueAnimator.areAnimatorsEnabled()
+    val routeEnter = if (reduceMotion) EnterTransition.None else fadeIn(tween(180))
+    val routeExit = if (reduceMotion) ExitTransition.None else fadeOut(tween(140))
+
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        enterTransition = { routeEnter },
+        exitTransition = { routeExit },
+        popEnterTransition = { routeEnter },
+        popExitTransition = { routeExit },
+    ) {
         composable(Destination.Library.route) {
             val viewModel: LibraryViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()

@@ -25,6 +25,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import dev.benyamin.lethe.R
@@ -89,7 +91,9 @@ fun SettingsScreen(
                 text = stringResource(R.string.nav_settings),
                 style = MaterialTheme.typography.headlineMedium,
                 color = colors.onSurface,
-                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
+                modifier = Modifier
+                    .padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
+                    .semantics { heading() },
             )
         }
 

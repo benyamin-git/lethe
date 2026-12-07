@@ -50,6 +50,9 @@ class PlaybackServiceTest {
     @Before
     fun setUp() = runBlocking {
         hiltRule.inject()
+        // Other playback tests share this process; start from a stopped service
+        // so no stale queue or player state can satisfy an await.
+        context.stopService(Intent(context, PlaybackService::class.java))
         database = Room.inMemoryDatabaseBuilder(context, LetheDatabase::class.java).build()
 
         val audioFile = File(context.cacheDir, "playback-test.wav")
@@ -122,6 +125,7 @@ class PlaybackServiceTest {
         // test ends. Keep the in-memory database open so that write cannot race
         // with a close; each test builds its own instance.
         controller.release()
+        context.stopService(Intent(context, PlaybackService::class.java))
     }
 
     @Test

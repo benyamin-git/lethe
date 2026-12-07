@@ -75,7 +75,7 @@ fun StorageWarningBanner(
         IconButton(
             onClick = onDismiss,
             modifier = Modifier
-                .size(32.dp)
+                .size(48.dp)
                 .testTag("storage-warning-dismiss"),
         ) {
             Icon(

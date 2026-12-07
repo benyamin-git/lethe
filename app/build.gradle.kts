@@ -62,6 +62,12 @@ room3 {
 }
 
 dependencies {
+    constraints {
+        // Hilt pulls Fragment 1.5.1; the accessibility test artifact pulls a
+        // chain that needs 1.5.4. Keep one version across app and test.
+        implementation(libs.androidx.fragment)
+    }
+
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -105,6 +111,7 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.hilt.android.testing)
     androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.compose.ui.test.junit4.accessibility)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 }

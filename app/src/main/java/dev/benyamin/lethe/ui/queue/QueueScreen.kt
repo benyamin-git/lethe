@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,7 +86,7 @@ fun QueueScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -93,6 +94,9 @@ fun QueueScreen(
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.onSurface,
                 textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .padding(horizontal = 56.dp)
+                    .semantics { heading() },
             )
             IconButton(
                 onClick = actions.close,
@@ -467,7 +471,7 @@ private fun QueueRow(
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .testTag("queue-drag-${item.itemId}")
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -566,7 +570,7 @@ private fun QueueRow(
         IconButton(
             onClick = onRemove,
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .testTag("queue-remove-${item.itemId}"),
         ) {
             Icon(

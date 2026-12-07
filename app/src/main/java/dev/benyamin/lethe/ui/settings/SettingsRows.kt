@@ -2,6 +2,7 @@ package dev.benyamin.lethe.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,8 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
@@ -43,7 +47,9 @@ fun SettingsSection(
             text = title,
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary,
-            modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp),
+            modifier = Modifier
+                .padding(start = 4.dp, top = 20.dp, bottom = 8.dp)
+                .semantics { heading() },
         )
         Column(
             modifier = Modifier
@@ -67,21 +73,23 @@ fun SettingsRow(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = LocalLetheColors.current
+    // At large font scales a side-by-side value crowds the wrapping
+    // description, so stack the trailing content below it instead.
+    val stacked = LocalDensity.current.fontScale >= 1.5f
 
     Column(modifier = Modifier.fillMaxWidth()) {
         if (showDivider) {
             HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(modifier)
-                .then(interaction)
-                .defaultMinSize(minHeight = 56.dp)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        if (stacked) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(modifier)
+                    .then(interaction)
+                    .defaultMinSize(minHeight = 56.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
@@ -94,8 +102,41 @@ fun SettingsRow(
                         color = colors.textSecondary,
                     )
                 }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    trailing()
+                }
             }
-            trailing()
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(modifier)
+                    .then(interaction)
+                    .defaultMinSize(minHeight = 56.dp)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (enabled) colors.onSurface else colors.textSecondary,
+                    )
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                }
+                trailing()
+            }
         }
     }
 }
