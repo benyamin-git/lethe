@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
+import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 @Composable
@@ -42,6 +43,11 @@ fun SongRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalLetheColors.current
+    val statusLabel = when (track.availability) {
+        TrackAvailability.Downloaded -> null
+        TrackAvailability.Missing -> R.string.library_availability_missing
+        TrackAvailability.Excluded -> R.string.library_availability_excluded
+    }
     val rowModifier = if (selected != null) {
         modifier.toggleable(
             value = selected,
@@ -102,9 +108,15 @@ fun SongRow(
             )
         }
         Text(
-            text = formatTime(track.durationMs),
+            text = statusLabel
+                ?.let { label -> stringResource(label) }
+                ?: formatTime(track.durationMs),
             style = MaterialTheme.typography.labelMedium,
-            color = colors.textSecondary,
+            color = if (track.availability == TrackAvailability.Missing) {
+                colors.warning
+            } else {
+                colors.textSecondary
+            },
             modifier = Modifier.padding(start = 12.dp),
         )
         if (trailing != null) {

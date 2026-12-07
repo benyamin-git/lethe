@@ -11,6 +11,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -29,6 +30,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -62,6 +66,12 @@ enum class RepeatMode(val wireValue: String) {
     }
 }
 
+data class UnavailableTrack(
+    val trackId: String,
+    val title: String,
+    val artist: String,
+)
+
 data class PlayerUiState(
     val currentTrackId: String? = null,
     val title: String = "",
@@ -80,6 +90,7 @@ class PlaybackController @Inject constructor(
     private val trackDao: TrackDao,
     private val queueRepository: QueueRepository,
     private val playerStateRepository: PlayerStateRepository,
+    private val errorHandler: PlaybackErrorHandler,
     private val storage: LibraryStorage,
     private val clock: Clock,
     private val sessionToken: SessionToken,
@@ -87,7 +98,10 @@ class PlaybackController @Inject constructor(
 
     private val application: Application? = context.applicationContext as? Application
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val stateFlow = kotlinx.coroutines.flow.MutableStateFlow(PlayerUiState())
+    private val stateFlow = MutableStateFlow(PlayerUiState())
+    private val unavailableFlow = MutableStateFlow<UnavailableTrack?>(null)
+
+    val unavailable: StateFlow<UnavailableTrack?> = unavailableFlow.asStateFlow()
 
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -104,6 +118,10 @@ class PlaybackController @Inject constructor(
         override fun onEvents(player: Player, events: Player.Events) {
             updateState(player)
             persist(player, force = !player.isPlaying)
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            handlePlayerError()
         }
     }
 
@@ -139,10 +157,28 @@ class PlaybackController @Inject constructor(
                 }
             },
         )
+        scope.launch {
+            errorHandler.events.collect { event ->
+                when (event) {
+                    is PlaybackEvent.Unavailable -> {
+                        val track = trackDao.getById(event.trackId)?.toTrack()
+                        unavailableFlow.value = UnavailableTrack(
+                            trackId = event.trackId,
+                            title = track?.title.orEmpty(),
+                            artist = track?.artist.orEmpty(),
+                        )
+                    }
+                }
+            }
+        }
         connect()
     }
 
-    fun state(): kotlinx.coroutines.flow.StateFlow<PlayerUiState> = stateFlow
+    fun state(): StateFlow<PlayerUiState> = stateFlow
+
+    fun dismissUnavailable() {
+        unavailableFlow.value = null
+    }
 
     fun playTracks(
         trackIds: List<String>,
@@ -152,6 +188,7 @@ class PlaybackController @Inject constructor(
         if (trackIds.isEmpty()) {
             return
         }
+        unavailableFlow.value = null
 
         scope.launch {
             playRequestInFlight = true
@@ -321,6 +358,7 @@ class PlaybackController @Inject constructor(
 
     /** Stops playback and empties the queue, hiding the mini player. */
     fun clearQueue() {
+        unavailableFlow.value = null
         scope.launch {
             queueRepository.clear()
             val connected = controller
@@ -619,6 +657,36 @@ class PlaybackController @Inject constructor(
             suppressPersistence = false
         }
         updateState(connected)
+    }
+
+    private fun handlePlayerError() {
+        val connected = controller ?: return
+        val trackId = connected.currentMediaItem?.mediaId ?: return
+        val currentIndex = connected.currentMediaItemIndex
+        val itemCount = connected.mediaItemCount
+        val wasPlaying = connected.playWhenReady
+
+        scope.launch {
+            if (controller !== connected) {
+                return@launch
+            }
+            val failure = runCatching {
+                trackDao.getById(trackId)
+                    ?.toTrack()
+                    ?.let { track -> errorHandler.classifyFailure(track) }
+            }.getOrNull() ?: PlaybackFailure.Corrupt(trackId)
+            when (val recovery = errorHandler.handle(failure, currentIndex, itemCount)) {
+                is PlaybackRecovery.SkipTo -> {
+                    connected.seekToDefaultPosition(recovery.index)
+                    connected.prepare()
+                    if (wasPlaying) {
+                        connected.play()
+                    }
+                }
+                PlaybackRecovery.Stop -> connected.pause()
+            }
+            updateState(connected)
+        }
     }
 
     private fun requestNotificationPermissionIfNeeded() {

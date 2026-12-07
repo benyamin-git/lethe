@@ -159,6 +159,7 @@ class StateRestoreTest {
             trackDao = trackDao,
             queueRepository = queueRepository,
             playerStateRepository = PlayerStateRepository(queueDao, clock),
+            errorHandler = PlaybackErrorHandler(trackDao, clock),
             storage = storage,
             clock = clock,
             sessionToken = SessionToken(

@@ -3,16 +3,19 @@ package dev.benyamin.lethe.ui.nowplaying
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.benyamin.lethe.data.library.LibraryRepository
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.settings.SettingsRepository
 import dev.benyamin.lethe.playback.PlaybackController
 import dev.benyamin.lethe.playback.QueueRepository
 import dev.benyamin.lethe.playback.RepeatMode
+import dev.benyamin.lethe.playback.UnavailableTrack
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class NowPlayingUiState(
     val track: Track? = null,
@@ -40,7 +43,10 @@ class NowPlayingViewModel @Inject constructor(
     private val playbackController: PlaybackController,
     queueRepository: QueueRepository,
     settingsRepository: SettingsRepository,
+    private val libraryRepository: LibraryRepository,
 ) : ViewModel() {
+
+    val unavailable: StateFlow<UnavailableTrack?> = playbackController.unavailable
 
     val state: StateFlow<NowPlayingUiState> = combine(
         playbackController.state(),
@@ -91,5 +97,21 @@ class NowPlayingViewModel @Inject constructor(
 
     fun cycleRepeat() {
         playbackController.cycleRepeat()
+    }
+
+    fun dismissUnavailable() {
+        playbackController.dismissUnavailable()
+    }
+
+    fun removeUnavailableTrack() {
+        val trackId = unavailable.value?.trackId ?: return
+        viewModelScope.launch {
+            val result = runCatching {
+                libraryRepository.deleteTracks(listOf(trackId))
+            }
+            if (result.isSuccess) {
+                playbackController.dismissUnavailable()
+            }
+        }
     }
 }

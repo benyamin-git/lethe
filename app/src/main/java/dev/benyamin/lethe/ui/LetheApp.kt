@@ -18,9 +18,11 @@ import androidx.compose.ui.res.stringResource
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.navigation.Destination
 import dev.benyamin.lethe.navigation.LetheNavHost
+import dev.benyamin.lethe.playback.UnavailableTrack
 import dev.benyamin.lethe.ui.components.AddToPlaylistSheet
 import dev.benyamin.lethe.ui.components.DuplicateTracksDialog
 import dev.benyamin.lethe.ui.components.MiniPlayer
+import dev.benyamin.lethe.ui.components.UnavailableTrackSheet
 import dev.benyamin.lethe.ui.library.SelectionActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
@@ -38,6 +40,7 @@ fun LetheApp() {
     val playbackViewModel: NowPlayingViewModel = hiltViewModel()
     val settingsViewModel: SettingsViewModel = hiltViewModel()
     val playbackState by playbackViewModel.state.collectAsStateWithLifecycle()
+    val unavailableTrack by playbackViewModel.unavailable.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
     val onboardingCompleted by settingsViewModel.onboardingCompleted.collectAsStateWithLifecycle()
 
@@ -68,6 +71,9 @@ fun LetheApp() {
             onPlayPause = playbackViewModel::togglePlayPause,
             themeMode = settingsState.theme,
             startDestination = start,
+            unavailableTrack = unavailableTrack,
+            onRemoveUnavailable = playbackViewModel::removeUnavailableTrack,
+            onDismissUnavailable = playbackViewModel::dismissUnavailable,
         )
     }
 }
@@ -78,6 +84,11 @@ fun LetheRoot(
     onPlayPause: () -> Unit = {},
     themeMode: ThemeMode = ThemeMode.System,
     startDestination: String = Destination.Library.route,
+    unavailableTrack: UnavailableTrack? = null,
+    canDownloadUnavailable: Boolean = false,
+    onDownloadUnavailable: () -> Unit = {},
+    onRemoveUnavailable: () -> Unit = {},
+    onDismissUnavailable: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val bulkEditViewModel: BulkEditViewModel = hiltViewModel()
@@ -177,6 +188,15 @@ fun LetheRoot(
                 duplicateCount = prompt.duplicateCount,
                 onAddAnyway = bulkEditViewModel::confirmDuplicates,
                 onCancel = bulkEditViewModel::cancelDuplicates,
+            )
+        }
+        unavailableTrack?.let { track ->
+            UnavailableTrackSheet(
+                title = track.title,
+                canDownload = canDownloadUnavailable,
+                onDownload = onDownloadUnavailable,
+                onRemove = onRemoveUnavailable,
+                onDismiss = onDismissUnavailable,
             )
         }
     }

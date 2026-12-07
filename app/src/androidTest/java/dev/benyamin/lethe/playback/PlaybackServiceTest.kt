@@ -106,6 +106,7 @@ class PlaybackServiceTest {
                 queueDao = database.queueDao(),
                 clock = clock,
             ),
+            errorHandler = PlaybackErrorHandler(database.trackDao(), clock),
             storage = AndroidLibraryStorage(context),
             clock = clock,
             sessionToken = SessionToken(
