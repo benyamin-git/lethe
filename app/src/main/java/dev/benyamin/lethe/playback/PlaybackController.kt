@@ -37,6 +37,12 @@ enum class RepeatMode(val wireValue: String) {
     All("all"),
     One("one");
 
+    fun next(): RepeatMode = when (this) {
+        Off -> All
+        All -> One
+        One -> Off
+    }
+
     fun toMedia3(): Int = when (this) {
         Off -> Player.REPEAT_MODE_OFF
         All -> Player.REPEAT_MODE_ALL
@@ -87,6 +93,8 @@ class PlaybackController @Inject constructor(
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var tickerJob: Job? = null
     private var pendingPlay: PendingPlay? = null
+    private var restoreComplete = false
+    private var playRequestInFlight = false
     private var lastPersistedAt = 0L
     private var suppressPersistence = false
     private var permissionRequested = false
@@ -136,39 +144,59 @@ class PlaybackController @Inject constructor(
 
     fun state(): kotlinx.coroutines.flow.StateFlow<PlayerUiState> = stateFlow
 
-    fun playTracks(trackIds: List<String>, startIndex: Int) {
+    fun playTracks(
+        trackIds: List<String>,
+        startIndex: Int,
+        shuffle: Boolean = stateFlow.value.shuffle,
+    ) {
         if (trackIds.isEmpty()) {
             return
         }
 
         scope.launch {
-            val tracksById = trackDao.getByIds(trackIds.distinct()).associateBy { it.id }
-            val tracks = trackIds.mapNotNull { id -> tracksById[id]?.toTrack() }
-            if (tracks.isEmpty()) {
-                return@launch
+            playRequestInFlight = true
+            try {
+                val tracksById = trackDao.getByIds(trackIds.distinct()).associateBy { it.id }
+                val tracks = trackIds.mapNotNull { id -> tracksById[id]?.toTrack() }
+                if (tracks.isEmpty()) {
+                    return@launch
+                }
+
+                val originalEntries = queueRepository.replace(tracks.map { track -> track.id })
+                stateFlow.value = stateFlow.value.copy(shuffle = shuffle)
+                val entries = if (shuffle) queueRepository.shuffle() else originalEntries
+
+                val requestedStart = trackIds.getOrNull(startIndex) ?: trackIds.first()
+                val resolvedStart = tracks
+                    .indexOfFirst { track -> track.id == requestedStart }
+                    .takeIf { it >= 0 }
+                    ?: 0
+                val startItemId = originalEntries.getOrNull(resolvedStart)?.item?.id
+                val orderedStart = startItemId
+                    ?.let { id -> entries.indexOfFirst { entry -> entry.item.id == id } }
+                    ?.takeIf { it >= 0 }
+                    ?: 0
+                val mediaItems = entries.map { entry -> mediaItem(entry) }
+
+                val connected = controller
+                if (connected == null || !restoreComplete) {
+                    pendingPlay = PendingPlay(
+                        items = mediaItems,
+                        startIndex = orderedStart,
+                        shuffle = shuffle,
+                        repeat = stateFlow.value.repeat,
+                    )
+                    return@launch
+                }
+
+                connected.setMediaItems(mediaItems, orderedStart, 0L)
+                connected.repeatMode = stateFlow.value.repeat.toMedia3()
+                connected.prepare()
+                requestNotificationPermissionIfNeeded()
+                connected.play()
+            } finally {
+                playRequestInFlight = false
             }
-
-            val requestedStart = trackIds.getOrNull(startIndex) ?: trackIds.first()
-            val resolvedStart = tracks
-                .indexOfFirst { track -> track.id == requestedStart }
-                .takeIf { it >= 0 }
-                ?: 0
-
-            queueRepository.replace(tracks.map { track -> track.id })
-            val mediaItems = tracks.map { track ->
-                MediaItemMapper.toMediaItem(track, storage.artworkDir)
-            }
-
-            val connected = controller
-            if (connected == null) {
-                pendingPlay = PendingPlay(mediaItems, resolvedStart)
-                return@launch
-            }
-
-            connected.setMediaItems(mediaItems, resolvedStart, 0L)
-            connected.prepare()
-            requestNotificationPermissionIfNeeded()
-            connected.play()
         }
     }
 
@@ -206,7 +234,7 @@ class PlaybackController @Inject constructor(
 
     fun playQueueItem(itemId: String) {
         scope.launch {
-            val index = queueRepository.entries()
+            val index = activeEntries()
                 .indexOfFirst { entry -> entry.item.id == itemId }
             if (index < 0) {
                 return@launch
@@ -224,15 +252,39 @@ class PlaybackController @Inject constructor(
     /** Removes one entry from the queue and keeps the player in sync. */
     fun removeQueueItem(itemId: String) {
         scope.launch {
-            val index = queueRepository.entries()
-                .indexOfFirst { entry -> entry.item.id == itemId }
+            val entries = activeEntries()
+            val index = entries.indexOfFirst { entry -> entry.item.id == itemId }
             if (index < 0) {
                 return@launch
             }
 
+            val connected = controller
+            val snapshot = snapshot(connected)
+            val removedEntry = entries[index]
+            val removingCurrent = snapshot.queueItemId == itemId ||
+                snapshot.queueItemId == removedEntry.track.id
+
             queueRepository.removeItem(itemId)
-            val connected = controller ?: return@launch
-            if (index < connected.mediaItemCount) {
+            if (connected == null) {
+                return@launch
+            }
+
+            if (stateFlow.value.shuffle) {
+                val remaining = activeEntries()
+                val nextCurrentId = if (!removingCurrent) {
+                    snapshot.queueItemId
+                } else {
+                    remaining.getOrNull(index)?.item?.id
+                        ?: remaining.getOrNull(index - 1)?.item?.id
+                }
+                rebuild(
+                    connected = connected,
+                    entries = remaining,
+                    currentItemId = nextCurrentId,
+                    positionMs = if (removingCurrent) 0L else snapshot.positionMs,
+                    playing = snapshot.playing,
+                )
+            } else if (index < connected.mediaItemCount) {
                 connected.removeMediaItem(index)
                 updateState(connected)
             }
@@ -242,9 +294,22 @@ class PlaybackController @Inject constructor(
     /** Reorders the queue; the change applies to playback immediately. */
     fun moveQueueItem(fromIndex: Int, toIndex: Int) {
         scope.launch {
+            val connected = controller
+            val snapshot = snapshot(connected)
             queueRepository.moveItem(fromIndex, toIndex)
-            val connected = controller ?: return@launch
-            if (
+            if (connected == null) {
+                return@launch
+            }
+
+            if (stateFlow.value.shuffle) {
+                rebuild(
+                    connected = connected,
+                    entries = activeEntries(),
+                    currentItemId = snapshot.queueItemId,
+                    positionMs = snapshot.positionMs,
+                    playing = snapshot.playing,
+                )
+            } else if (
                 fromIndex in 0 until connected.mediaItemCount &&
                 toIndex in 0 until connected.mediaItemCount
             ) {
@@ -277,18 +342,43 @@ class PlaybackController @Inject constructor(
     }
 
     fun setShuffle(enabled: Boolean) {
+        if (stateFlow.value.shuffle == enabled) {
+            return
+        }
         stateFlow.value = stateFlow.value.copy(shuffle = enabled)
         scope.launch {
-            controller?.shuffleModeEnabled = enabled
+            val connected = controller
+            val snapshot = snapshot(connected)
+            val entries = if (enabled) {
+                queueRepository.shuffle()
+            } else {
+                queueRepository.restoreOriginalOrder()
+            }
+            if (connected == null) {
+                stateFlow.value.currentTrackId?.let { trackId ->
+                    playerStateRepository.save(
+                        currentItemId = trackId,
+                        positionMs = stateFlow.value.positionMs,
+                        shuffle = enabled,
+                        repeat = stateFlow.value.repeat,
+                    )
+                }
+                return@launch
+            }
+
+            rebuild(
+                connected = connected,
+                entries = entries,
+                currentItemId = snapshot.queueItemId,
+                positionMs = snapshot.positionMs,
+                playing = snapshot.playing,
+            )
+            persist(connected, force = true)
         }
     }
 
     fun cycleRepeat(): RepeatMode {
-        val next = when (stateFlow.value.repeat) {
-            RepeatMode.Off -> RepeatMode.All
-            RepeatMode.All -> RepeatMode.One
-            RepeatMode.One -> RepeatMode.Off
-        }
+        val next = stateFlow.value.repeat.next()
         stateFlow.value = stateFlow.value.copy(repeat = next)
         scope.launch {
             controller?.repeatMode = next.toMedia3()
@@ -336,40 +426,65 @@ class PlaybackController @Inject constructor(
         val pending = pendingPlay
         pendingPlay = null
         if (pending != null) {
-            connected.setMediaItems(pending.items, pending.startIndex, 0L)
-            connected.prepare()
-            requestNotificationPermissionIfNeeded()
-            connected.play()
-        } else {
+            playPending(connected, pending)
+        } else if (!playRequestInFlight) {
             restore(connected)
+            val raced = pendingPlay
+            pendingPlay = null
+            if (raced != null) {
+                playPending(connected, raced)
+            }
         }
+        restoreComplete = true
         updateState(connected)
     }
 
+    private fun playPending(connected: MediaController, pending: PendingPlay) {
+        stateFlow.value = stateFlow.value.copy(
+            shuffle = pending.shuffle,
+            repeat = pending.repeat,
+        )
+        connected.setMediaItems(pending.items, pending.startIndex, 0L)
+        connected.repeatMode = pending.repeat.toMedia3()
+        connected.prepare()
+        requestNotificationPermissionIfNeeded()
+        connected.play()
+    }
+
     private suspend fun restore(connected: MediaController) {
-        val entries = queueRepository.entries()
+        val saved = playerStateRepository.restore()
+        val entries = if (saved?.shuffle == true) {
+            queueRepository.playbackEntries()
+        } else {
+            queueRepository.entries()
+        }
         if (entries.isEmpty()) {
             return
         }
 
-        val saved = playerStateRepository.restore()
         val startIndex = saved?.currentItemId
-            ?.let { id -> entries.indexOfFirst { it.track.id == id } }
+            ?.let { id ->
+                entries.indexOfFirst { entry -> entry.item.id == id }
+                    .takeIf { it >= 0 }
+                    ?: entries.indexOfFirst { entry -> entry.track.id == id }
+            }
             ?.takeIf { it >= 0 }
             ?: 0
+        val shuffle = saved?.shuffle ?: false
+        val repeat = saved?.repeat ?: RepeatMode.Off
+        stateFlow.value = stateFlow.value.copy(shuffle = shuffle, repeat = repeat)
 
         suppressPersistence = true
         try {
             connected.setMediaItems(
-                entries.map { entry ->
-                    MediaItemMapper.toMediaItem(entry.track, storage.artworkDir)
-                },
+                entries.map { entry -> mediaItem(entry) },
                 startIndex,
                 saved?.positionMs ?: 0L,
             )
-            connected.repeatMode = (saved?.repeat ?: RepeatMode.Off).toMedia3()
-            connected.shuffleModeEnabled = saved?.shuffle ?: false
+            connected.repeatMode = repeat.toMedia3()
+            connected.shuffleModeEnabled = false
             connected.prepare()
+            connected.pause()
         } finally {
             suppressPersistence = false
         }
@@ -408,7 +523,7 @@ class PlaybackController @Inject constructor(
             isPlaying = player.isPlaying,
             positionMs = player.currentPosition.coerceAtLeast(0L),
             durationMs = duration,
-            shuffle = player.shuffleModeEnabled,
+            shuffle = stateFlow.value.shuffle,
             repeat = RepeatMode.fromMedia3(player.repeatMode),
         )
     }
@@ -424,13 +539,86 @@ class PlaybackController @Inject constructor(
         }
         lastPersistedAt = now
 
-        val itemId = player.currentMediaItem?.mediaId
+        val current = player.currentMediaItem
+        val itemId = current?.mediaMetadata?.extras
+            ?.getString(MediaItemMapper.EXTRA_QUEUE_ITEM_ID)
+            ?: current?.mediaId
         val positionMs = player.currentPosition.coerceAtLeast(0L)
-        val shuffle = player.shuffleModeEnabled
+        val shuffle = stateFlow.value.shuffle
         val repeat = RepeatMode.fromMedia3(player.repeatMode)
         scope.launch {
             playerStateRepository.save(itemId, positionMs, shuffle, repeat)
         }
+    }
+
+    private suspend fun activeEntries(): List<QueueEntry> =
+        if (stateFlow.value.shuffle) {
+            queueRepository.playbackEntries()
+        } else {
+            queueRepository.entries()
+        }
+
+    private fun mediaItem(entry: QueueEntry): MediaItem =
+        MediaItemMapper.toMediaItem(entry.track, storage.artworkDir, entry.item.id)
+
+    private fun snapshot(connected: MediaController?): PlaybackSnapshot {
+        val current = connected?.currentMediaItem
+        return PlaybackSnapshot(
+            queueItemId = current?.mediaMetadata?.extras
+                ?.getString(MediaItemMapper.EXTRA_QUEUE_ITEM_ID)
+                ?: current?.mediaId,
+            positionMs = connected?.currentPosition?.coerceAtLeast(0L) ?: 0L,
+            playing = connected?.isPlaying == true,
+        )
+    }
+
+    /**
+     * Rebuilds the player's media items from [entries], keeping the current
+     * queue item and playback position. Used whenever the physical order has
+     * to change, because MediaController cannot take a custom shuffle order.
+     */
+    private fun rebuild(
+        connected: MediaController,
+        entries: List<QueueEntry>,
+        currentItemId: String?,
+        positionMs: Long,
+        playing: Boolean,
+    ) {
+        if (entries.isEmpty()) {
+            connected.stop()
+            connected.clearMediaItems()
+            updateState(connected)
+            return
+        }
+
+        val startIndex = currentItemId
+            ?.let { id ->
+                entries.indexOfFirst { entry -> entry.item.id == id }
+                    .takeIf { it >= 0 }
+                    ?: entries.indexOfFirst { entry -> entry.track.id == id }
+            }
+            ?.takeIf { it >= 0 }
+            ?: 0
+
+        suppressPersistence = true
+        try {
+            connected.setMediaItems(
+                entries.map { entry -> mediaItem(entry) },
+                startIndex,
+                positionMs,
+            )
+            connected.repeatMode = stateFlow.value.repeat.toMedia3()
+            connected.shuffleModeEnabled = false
+            connected.prepare()
+            if (playing) {
+                connected.play()
+            } else {
+                connected.pause()
+            }
+        } finally {
+            suppressPersistence = false
+        }
+        updateState(connected)
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -458,6 +646,14 @@ class PlaybackController @Inject constructor(
     private data class PendingPlay(
         val items: List<MediaItem>,
         val startIndex: Int,
+        val shuffle: Boolean,
+        val repeat: RepeatMode,
+    )
+
+    private data class PlaybackSnapshot(
+        val queueItemId: String?,
+        val positionMs: Long,
+        val playing: Boolean,
     )
 
     private companion object {

@@ -189,7 +189,7 @@ class QueueRepositoryTest {
     )
 }
 
-private class FakeQueueDao : QueueDao {
+internal class FakeQueueDao : QueueDao {
 
     private val items = linkedMapOf<String, QueueItemEntity>()
     var playerState: PlayerStateEntity? = null
@@ -232,7 +232,7 @@ private class FakeQueueDao : QueueDao {
     }
 }
 
-private class FakeTrackDao : TrackDao {
+internal class FakeTrackDao : TrackDao {
 
     val tracks = linkedMapOf<String, TrackEntity>()
 

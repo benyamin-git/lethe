@@ -11,6 +11,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlin.random.Random
 
 data class QueueEntry(
     val item: QueueItemEntity,
@@ -69,6 +70,52 @@ class QueueRepository @Inject constructor(
     }
 
     suspend fun clear() = queueDao.clear()
+
+    /**
+     * Writes a fresh shuffled play order into [QueueItemEntity.shufflePosition]
+     * without touching the original order. With more than one entry the new
+     * order always differs from the current one, so pressing shuffle is
+     * visible even when the random source happens to repeat itself.
+     */
+    suspend fun shuffle(random: Random = Random.Default): List<QueueEntry> {
+        val items = queueDao.getItems()
+        if (items.size <= 1) {
+            return playbackEntries()
+        }
+
+        val order = items.indices.shuffled(random).toMutableList()
+        if (order == items.indices.toList()) {
+            val first = order[0]
+            order[0] = order[1]
+            order[1] = first
+        }
+
+        val positions = IntArray(items.size)
+        order.forEachIndexed { position, originalIndex ->
+            positions[originalIndex] = position
+        }
+        queueDao.upsertAll(
+            items.mapIndexed { index, item ->
+                item.copy(shufflePosition = positions[index])
+            },
+        )
+        return playbackEntries()
+    }
+
+    /** Copies the untouched original order back into the play order. */
+    suspend fun restoreOriginalOrder(): List<QueueEntry> {
+        val items = queueDao.getItems()
+        queueDao.upsertAll(
+            items.map { item ->
+                item.copy(shufflePosition = item.originalPosition)
+            },
+        )
+        return playbackEntries()
+    }
+
+    /** Entries in the order the player should play them. */
+    suspend fun playbackEntries(): List<QueueEntry> =
+        resolveEntries(queueDao.getItems().sortedBy { item -> item.shufflePosition })
 
     private suspend fun renumber() {
         val items = queueDao.getItems()

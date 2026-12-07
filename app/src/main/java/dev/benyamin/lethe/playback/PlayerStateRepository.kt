@@ -13,6 +13,11 @@ data class SavedPlayerState(
     val repeat: RepeatMode,
 )
 
+/**
+ * Persists the queue item the player was on, its position and both playback
+ * modes. [SavedPlayerState.currentItemId] is the queue item ID; older rows may
+ * still hold a track ID and the controller accepts that as a fallback.
+ */
 @Singleton
 class PlayerStateRepository @Inject constructor(
     private val queueDao: QueueDao,

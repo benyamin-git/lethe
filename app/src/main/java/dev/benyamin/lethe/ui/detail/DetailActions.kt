@@ -22,6 +22,5 @@ internal fun startDetailPlayback(
     if (ids.isEmpty()) {
         return
     }
-    controller.setShuffle(shuffle)
-    controller.playTracks(ids, 0)
+    controller.playTracks(ids, 0, shuffle)
 }
