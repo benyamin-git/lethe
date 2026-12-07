@@ -1,6 +1,8 @@
 package dev.benyamin.lethe.data.sync
 
 import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -20,6 +22,27 @@ interface SyncApi {
     suspend fun status(): ServerStatus
     suspend fun pull(cursor: Long, limit: Int): PullResponse
     suspend fun push(mutations: List<Mutation>): PushResponse
+}
+
+/**
+ * Creates a client bound to one explicit base URL, so a failover attempt never
+ * silently switches hosts halfway through a sync.
+ */
+fun interface SyncApiFactory {
+    fun create(baseUrl: String): SyncApi
+}
+
+@Singleton
+class HttpSyncApiFactory @Inject constructor(
+    private val client: OkHttpClient,
+    private val json: Json,
+) : SyncApiFactory {
+
+    override fun create(baseUrl: String): SyncApi = HttpSyncApi(
+        client = client,
+        json = json,
+        baseUrl = { baseUrl },
+    )
 }
 
 /**

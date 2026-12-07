@@ -1,0 +1,312 @@
+package dev.benyamin.lethe.data.sync
+
+import dev.benyamin.lethe.data.FakePlayEventDao
+import dev.benyamin.lethe.data.FakePlaylistDao
+import dev.benyamin.lethe.data.FakeTrackDao
+import dev.benyamin.lethe.data.trackEntity
+import dev.benyamin.lethe.data.db.entity.PlayEventEntity
+import dev.benyamin.lethe.data.db.entity.PlaylistEntity
+import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
+import dev.benyamin.lethe.util.Clock
+import java.util.UUID
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class SyncEngineTest {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+    }
+    private val clock = Clock { now }
+    private var now = 1_000L
+
+    private val dataStore = InMemoryPreferencesDataStore()
+    private val tokens = MemoryTokenStore("device-token")
+    private val configs = ServerConfigRepository(
+        dataStore = dataStore,
+        tokenStore = tokens,
+        client = OkHttpClient(),
+        json = json,
+    )
+    private val selector = ServerUrlSelector(configs, dataStore, clock)
+    private val tracks = FakeTrackDao()
+    private val playlists = FakePlaylistDao()
+    private val events = FakePlayEventDao()
+    private val conflicts = FakeConflictDao()
+    private val stateDao = FakeSyncStateDao()
+    private val state = SyncStateRepository(stateDao, clock)
+    private val mutations = MutationBuilder(tracks, playlists, events, conflicts, json)
+    private val factory = FakeSyncApiFactory()
+    private val engine = SyncEngine(
+        apiFactory = factory,
+        selector = selector,
+        configRepository = configs,
+        tokenStore = tokens,
+        trackDao = tracks,
+        playlistDao = playlists,
+        playEventDao = events,
+        conflictDao = conflicts,
+        syncState = state,
+        mutations = mutations,
+        json = json,
+        clock = clock,
+    )
+
+    private val firstUrl = "https://one.example"
+    private val secondUrl = "https://two.example"
+
+    @Before
+    fun setUp() = runBlocking {
+        configs.save(
+            ServerConfig(
+                id = "server-1",
+                name = "Home",
+                urls = listOf(firstUrl, secondUrl),
+                deviceName = "Pixel",
+            ),
+            "device-token",
+        )
+    }
+
+    @Test
+    fun pullAppliesChangesAndPushSendsDirtyRows() = runBlocking {
+        val localId = UUID.randomUUID().toString()
+        val remoteId = UUID.randomUUID().toString()
+        val playlistId = UUID.randomUUID().toString()
+        val localTrack = trackEntity(id = localId, title = "Local")
+            .copy(updatedAt = 100, baseRevision = 0)
+        tracks.storedById[localId] = localTrack
+        playlists.playlists[playlistId] = PlaylistEntity(
+            id = playlistId,
+            name = "Mix",
+            description = null,
+            createdAt = 100,
+            updatedAt = 100,
+            baseRevision = 0,
+            dirty = true,
+            deletedAt = null,
+        )
+        playlists.items[playlistId] = mutableListOf(
+            PlaylistItemEntity(
+                id = UUID.randomUUID().toString(),
+                playlistId = playlistId,
+                trackId = localId,
+                position = 1.0,
+                addedAt = 100,
+            ),
+        )
+        val event = PlayEventEntity(
+            id = UUID.randomUUID().toString(),
+            trackId = localId,
+            deviceId = UUID.randomUUID().toString(),
+            playedAtUtc = 200,
+            offsetMinutes = 0,
+            durationMs = 180_000,
+            listenedMs = 180_000,
+            completed = true,
+            skipped = false,
+            titleSnapshot = "Local",
+            artistSnapshot = "Artist",
+            albumSnapshot = "Album",
+            genreSnapshot = "Rock",
+            artworkHashSnapshot = null,
+            createdAt = 200,
+            synced = false,
+        )
+        events.events += event
+
+        val remotePayload = mutations.trackPayload(
+            trackEntity(id = remoteId, title = "Remote").copy(
+                blobHash = "b".repeat(64),
+                dirty = false,
+            ),
+        )
+        val api = FakeSyncApi(
+            pullHandler = { _, _ ->
+                PullResponse(
+                    changes = listOf(
+                        Change(
+                            entityType = EntityType.Track,
+                            entityId = remoteId,
+                            revision = 5,
+                            track = remotePayload,
+                        ),
+                    ),
+                    nextCursor = 5,
+                    hasMore = false,
+                )
+            },
+        )
+        api.pushHandler = { batch ->
+            PushResponse(
+                batch.mapIndexed { index, mutation ->
+                    MutationResult(
+                        mutationId = mutation.mutationId,
+                        status = MutationStatus.Applied,
+                        revision = 10L + index,
+                    )
+                },
+            )
+        }
+        factory.apiForUrl = { api }
+
+        val result = engine.sync()
+
+        assertEquals(SyncResult.Success(pulled = 1, pushed = 3), result)
+        val remote = tracks.storedById.getValue(remoteId)
+        assertEquals("Remote", remote.title)
+        assertEquals("", remote.filePath)
+        assertEquals(5L, remote.baseRevision)
+        assertFalse(remote.dirty)
+        assertEquals(5L, state.snapshot().cursor)
+        assertFalse(tracks.storedById.getValue(localId).dirty)
+        assertFalse(playlists.playlists.getValue(playlistId).dirty)
+        assertTrue(events.events.single().synced)
+        assertEquals(
+            listOf(EntityType.Track, EntityType.Playlist, EntityType.PlayEvent),
+            api.pushes.single().map { mutation -> mutation.entityType },
+        )
+    }
+
+    @Test
+    fun conflictIsStoredAndTheLocalRowStaysDirty() = runBlocking {
+        val localId = UUID.randomUUID().toString()
+        tracks.storedById[localId] = trackEntity(id = localId, title = "Local")
+            .copy(updatedAt = 100, baseRevision = 2)
+        val api = FakeSyncApi()
+        api.pushHandler = { batch ->
+            val server = mutations.trackPayload(
+                trackEntity(id = localId, title = "Server").copy(dirty = false),
+            )
+            PushResponse(
+                batch.map { mutation ->
+                    MutationResult(
+                        mutationId = mutation.mutationId,
+                        status = MutationStatus.Conflict,
+                        revision = 9,
+                        current = Change(
+                            entityType = EntityType.Track,
+                            entityId = localId,
+                            revision = 9,
+                            track = server,
+                        ),
+                    )
+                },
+            )
+        }
+        factory.apiForUrl = { api }
+
+        val result = engine.sync()
+
+        assertEquals(SyncResult.Partial(conflicts = 1, error = null), result)
+        val conflict = conflicts.rows.values.single()
+        assertEquals("track", conflict.entityType)
+        assertTrue(conflict.mineJson.contains("Local"))
+        assertTrue(conflict.serverJson.contains("Server"))
+        assertEquals(9L, conflict.serverRevision)
+        assertEquals(2L, conflict.baseRevision)
+        assertTrue(tracks.storedById.getValue(localId).dirty)
+        assertEquals(2L, tracks.storedById.getValue(localId).baseRevision)
+
+        val resultAgain = engine.sync()
+
+        assertEquals(SyncResult.Success(pulled = 0, pushed = 0), resultAgain)
+        assertEquals(1, api.pushes.size)
+    }
+
+    @Test
+    fun cursorAdvancesOnlyAfterASuccessfulPullPage() = runBlocking {
+        val remoteId = UUID.randomUUID().toString()
+        val payload = mutations.trackPayload(trackEntity(id = remoteId, title = "Remote"))
+        var page = 0
+        val api = FakeSyncApi()
+        api.pullHandler = { cursor, _ ->
+            page++
+            if (page == 1) {
+                PullResponse(
+                    changes = listOf(
+                        Change(EntityType.Track, remoteId, revision = 3, track = payload),
+                    ),
+                    nextCursor = 3,
+                    hasMore = true,
+                )
+            } else {
+                assertEquals(3L, cursor)
+                throw SyncException(SyncError.Network("connection lost"))
+            }
+        }
+        factory.apiForUrl = { api }
+
+        val result = engine.sync()
+
+        assertTrue(result is SyncResult.Failure)
+        assertEquals(3L, state.snapshot().cursor)
+        assertEquals(3L, tracks.storedById.getValue(remoteId).baseRevision)
+        assertFalse(tracks.storedById.getValue(remoteId).dirty)
+    }
+
+    @Test
+    fun tokenRevokedStopsAutomaticSyncUntilANewTokenIsSaved() = runBlocking {
+        val api = FakeSyncApi()
+        api.pullHandler = { _, _ -> throw SyncException(SyncError.TokenRevoked) }
+        factory.apiForUrl = { api }
+
+        val first = engine.sync()
+        assertEquals(SyncResult.Failure(SyncError.TokenRevoked), first)
+        assertTrue(configs.authRevoked.first())
+        assertEquals(1, factory.requestedUrls.size)
+
+        val second = engine.sync()
+        assertEquals(SyncResult.Failure(SyncError.TokenRevoked), second)
+        assertEquals(1, factory.requestedUrls.size)
+
+        configs.save(
+            ServerConfig("server-1", "Home", listOf(firstUrl), "Pixel"),
+            "new-token",
+        )
+        assertFalse(configs.authRevoked.first())
+
+        api.pullHandler = { cursor, _ -> PullResponse(emptyList(), cursor, false) }
+        val third = engine.sync()
+
+        assertEquals(SyncResult.Success(0, 0), third)
+        assertEquals(2, factory.requestedUrls.size)
+    }
+
+    @Test
+    fun failsOverToTheNextUrlAndSticksToIt() = runBlocking {
+        val failing = FakeSyncApi()
+        failing.pullHandler = { _, _ -> throw SyncException(SyncError.Network("unreachable")) }
+        val working = FakeSyncApi()
+        factory.apiForUrl = { url ->
+            if (url == firstUrl) failing else working
+        }
+
+        val first = engine.sync()
+
+        assertEquals(SyncResult.Success(0, 0), first)
+        assertEquals(listOf(firstUrl, secondUrl), factory.requestedUrls)
+        assertEquals(secondUrl, selector.lastWorking.first())
+
+        val second = engine.sync()
+
+        assertEquals(SyncResult.Success(0, 0), second)
+        assertEquals(listOf(firstUrl, secondUrl, secondUrl), factory.requestedUrls)
+
+        now += ServerUrlSelector.RETEST_INTERVAL_MS + 1
+        engine.sync()
+
+        assertEquals(
+            listOf(firstUrl, secondUrl, secondUrl, firstUrl, secondUrl),
+            factory.requestedUrls,
+        )
+    }
+}

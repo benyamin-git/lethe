@@ -27,6 +27,14 @@ enum class EntityType {
     PlayEvent,
 }
 
+/** The snake_case value used by the server's JSON and conflict rows. */
+val EntityType.wireName: String
+    get() = when (this) {
+        EntityType.Track -> "track"
+        EntityType.Playlist -> "playlist"
+        EntityType.PlayEvent -> "play_event"
+    }
+
 @Serializable
 enum class MutationOp {
     @SerialName("upsert")

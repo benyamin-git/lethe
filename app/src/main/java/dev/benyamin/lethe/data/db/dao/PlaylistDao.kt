@@ -20,6 +20,10 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlists WHERE id = :id AND deletedAt IS NULL")
     suspend fun getById(id: String): PlaylistEntity?
 
+    /** Includes tombstones, so a remote restore keeps the original timestamps. */
+    @Query("SELECT * FROM playlists WHERE id = :id")
+    suspend fun getAnyById(id: String): PlaylistEntity?
+
     @Query(
         """
         SELECT p.*,
@@ -58,6 +62,24 @@ interface PlaylistDao {
 
     @Query("SELECT * FROM playlists WHERE dirty = 1")
     suspend fun getDirty(): List<PlaylistEntity>
+
+    @Query(
+        "UPDATE playlists SET baseRevision = :revision, dirty = 0 " +
+            "WHERE id = :id AND updatedAt = :updatedAt",
+    )
+    suspend fun markSynced(id: String, revision: Long, updatedAt: Long)
+
+    @Query(
+        "UPDATE playlists SET deletedAt = :deletedAt, updatedAt = :deletedAt, " +
+            "baseRevision = :revision, dirty = 0 WHERE id = :id",
+    )
+    suspend fun applyRemoteDelete(id: String, deletedAt: Long, revision: Long)
+
+    @Transaction
+    suspend fun replaceWithItems(playlist: PlaylistEntity, items: List<PlaylistItemEntity>) {
+        upsert(playlist)
+        replaceItems(playlist.id, items)
+    }
 
     @Query("SELECT * FROM playlist_items WHERE playlistId = :playlistId ORDER BY position")
     fun observeItems(playlistId: String): Flow<List<PlaylistItemEntity>>

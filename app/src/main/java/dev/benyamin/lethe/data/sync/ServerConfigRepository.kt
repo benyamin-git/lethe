@@ -2,6 +2,7 @@ package dev.benyamin.lethe.data.sync
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.benyamin.lethe.data.settings.safeData
@@ -29,16 +30,34 @@ class ServerConfigRepository @Inject constructor(
         }
     }
 
+    /**
+     * Set after the server rejects the token. Automatic sync stays quiet until
+     * [save] stores a new token, so a revoked device does not hammer the auth
+     * limiter on every periodic run.
+     */
+    val authRevoked: Flow<Boolean> = dataStore.safeData().map { preferences ->
+        preferences[AUTH_REVOKED] ?: false
+    }
+
     suspend fun save(config: ServerConfig, token: String) {
         val normalized = config.copy(
             urls = config.urls.mapNotNull(::normalizeServerUrl).distinct(),
         )
         if (token.isNotBlank()) {
             tokenStore.put(token.trim())
+            dataStore.edit { preferences -> preferences[AUTH_REVOKED] = false }
         }
         dataStore.edit { preferences ->
             preferences[CONFIG] = json.encodeToString(normalized)
         }
+    }
+
+    suspend fun markAuthRevoked() {
+        dataStore.edit { preferences -> preferences[AUTH_REVOKED] = true }
+    }
+
+    suspend fun clearAuthRevoked() {
+        dataStore.edit { preferences -> preferences[AUTH_REVOKED] = false }
     }
 
     suspend fun test(url: String, token: String): TestResult {
@@ -56,6 +75,7 @@ class ServerConfigRepository @Inject constructor(
 
     private companion object {
         val CONFIG = stringPreferencesKey("server_config")
+        val AUTH_REVOKED = booleanPreferencesKey("auth_revoked")
     }
 }
 

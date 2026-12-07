@@ -26,11 +26,27 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id = :id AND deletedAt IS NULL")
     suspend fun getById(id: String): TrackEntity?
 
+    /** Includes tombstones, so a remote restore keeps the old file path. */
+    @Query("SELECT * FROM tracks WHERE id = :id")
+    suspend fun getAnyById(id: String): TrackEntity?
+
     @Query("SELECT * FROM tracks WHERE dirty = 1")
     fun observeDirty(): Flow<List<TrackEntity>>
 
     @Query("SELECT * FROM tracks WHERE dirty = 1")
     suspend fun getDirty(): List<TrackEntity>
+
+    @Query(
+        "UPDATE tracks SET baseRevision = :revision, dirty = 0 " +
+            "WHERE id = :id AND updatedAt = :updatedAt",
+    )
+    suspend fun markSynced(id: String, revision: Long, updatedAt: Long)
+
+    @Query(
+        "UPDATE tracks SET deletedAt = :deletedAt, updatedAt = :deletedAt, " +
+            "baseRevision = :revision, dirty = 0 WHERE id = :id",
+    )
+    suspend fun applyRemoteDelete(id: String, deletedAt: Long, revision: Long)
 
     @Query("SELECT * FROM tracks WHERE deletedAt IS NULL ORDER BY title COLLATE NOCASE")
     fun observeAll(): Flow<List<TrackEntity>>

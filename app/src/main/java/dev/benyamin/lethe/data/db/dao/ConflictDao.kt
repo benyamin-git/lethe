@@ -21,6 +21,16 @@ interface ConflictDao {
     @Upsert
     suspend fun insert(conflict: ConflictEntity)
 
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM conflicts " +
+            "WHERE entityType = :entityType AND entityId = :entityId " +
+            "AND serverRevision = :serverRevision)",
+    )
+    suspend fun exists(entityType: String, entityId: String, serverRevision: Long): Boolean
+
+    @Query("SELECT DISTINCT entityType || ':' || entityId FROM conflicts")
+    suspend fun conflictedKeys(): List<String>
+
     @Query("DELETE FROM conflicts WHERE id = :id")
     suspend fun delete(id: String)
 

@@ -9,6 +9,9 @@ private val LETHE_NAMESPACE: UUID =
 
 fun trackIdForSha256(hash: String): String = uuid5(LETHE_NAMESPACE, hash).toString()
 
+/** Stable UUID for names in the app's namespace, used for idempotency keys. */
+fun letheUuid5(name: String): String = uuid5(LETHE_NAMESPACE, name).toString()
+
 fun uuid5(namespace: UUID, name: String): UUID {
     val digest = MessageDigest.getInstance("SHA-1")
     digest.update(namespace.toBytes())

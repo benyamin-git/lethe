@@ -268,6 +268,24 @@ internal class FakeTrackDao : TrackDao {
         tracks.forEach { track -> this.tracks[track.id] = track }
     }
 
+    override suspend fun getAnyById(id: String): TrackEntity? = tracks[id]
+
+    override suspend fun markSynced(id: String, revision: Long, updatedAt: Long) {
+        val track = tracks[id] ?: return
+        if (track.updatedAt == updatedAt) tracks[id] = track.copy(baseRevision = revision, dirty = false)
+    }
+
+    override suspend fun applyRemoteDelete(id: String, deletedAt: Long, revision: Long) {
+        tracks[id]?.let { track ->
+            tracks[id] = track.copy(
+                deletedAt = deletedAt,
+                updatedAt = deletedAt,
+                baseRevision = revision,
+                dirty = false,
+            )
+        }
+    }
+
     override suspend fun markDeleted(id: String, deletedAt: Long) {
         tracks[id]?.let { track ->
             this.tracks[id] = track.copy(deletedAt = deletedAt, updatedAt = deletedAt, dirty = true)

@@ -48,8 +48,11 @@ class FakeTrackDao(
 
     override fun observeById(id: String): Flow<TrackEntity?> = flowOf(storedById[id])
     override suspend fun getById(id: String): TrackEntity? = storedById[id]
-    override fun observeDirty(): Flow<List<TrackEntity>> = flowOf(emptyList())
-    override suspend fun getDirty(): List<TrackEntity> = emptyList()
+    override suspend fun getAnyById(id: String): TrackEntity? = storedById[id]
+    override fun observeDirty(): Flow<List<TrackEntity>> =
+        flowOf(storedById.values.filter { track -> track.dirty })
+    override suspend fun getDirty(): List<TrackEntity> =
+        storedById.values.filter { track -> track.dirty }
     override fun observeAll(): Flow<List<TrackEntity>> = flowOf(storedById.values.toList())
     override fun observeRecentlyAdded(limit: Int): Flow<List<TrackRecord>> {
         lastRecentLimit = limit
@@ -69,6 +72,25 @@ class FakeTrackDao(
     override suspend fun upsertAll(tracks: List<TrackEntity>) {
         tracks.forEach { track -> storedById[track.id] = track }
     }
+
+    override suspend fun markSynced(id: String, revision: Long, updatedAt: Long) {
+        val track = storedById[id] ?: return
+        if (track.updatedAt == updatedAt) {
+            storedById[id] = track.copy(baseRevision = revision, dirty = false)
+        }
+    }
+
+    override suspend fun applyRemoteDelete(id: String, deletedAt: Long, revision: Long) {
+        storedById[id]?.let { track ->
+            storedById[id] = track.copy(
+                deletedAt = deletedAt,
+                updatedAt = deletedAt,
+                baseRevision = revision,
+                dirty = false,
+            )
+        }
+    }
+
     override suspend fun markDeleted(id: String, deletedAt: Long) = Unit
 
     override fun pagingSource(
@@ -142,6 +164,8 @@ class FakePlaylistDao(
     override suspend fun getById(id: String): PlaylistEntity? =
         playlists[id]?.takeIf { playlist -> playlist.deletedAt == null }
 
+    override suspend fun getAnyById(id: String): PlaylistEntity? = playlists[id]
+
     override fun observeSummaries(): Flow<List<PlaylistSummaryRow>> =
         flowOf(summaries.ifEmpty { derivedSummaries() })
 
@@ -199,6 +223,23 @@ class FakePlaylistDao(
             deletedAt = deletedAt,
             updatedAt = deletedAt,
             dirty = true,
+        )
+    }
+
+    override suspend fun markSynced(id: String, revision: Long, updatedAt: Long) {
+        val existing = playlists[id] ?: return
+        if (existing.updatedAt == updatedAt) {
+            playlists[id] = existing.copy(baseRevision = revision, dirty = false)
+        }
+    }
+
+    override suspend fun applyRemoteDelete(id: String, deletedAt: Long, revision: Long) {
+        val existing = playlists[id] ?: return
+        playlists[id] = existing.copy(
+            deletedAt = deletedAt,
+            updatedAt = deletedAt,
+            baseRevision = revision,
+            dirty = false,
         )
     }
 

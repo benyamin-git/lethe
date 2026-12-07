@@ -10,16 +10,18 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.benyamin.lethe.data.sync.AndroidConnectivitySyncObserver
 import dev.benyamin.lethe.data.sync.AuthInterceptor
-import dev.benyamin.lethe.data.sync.HttpSyncApi
+import dev.benyamin.lethe.data.sync.ConnectivitySyncObserver
+import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.KeystoreTokenStore
-import dev.benyamin.lethe.data.sync.ServerConfigRepository
-import dev.benyamin.lethe.data.sync.SyncApi
+import dev.benyamin.lethe.data.sync.SyncApiFactory
+import dev.benyamin.lethe.data.sync.SyncWorkEnqueuer
 import dev.benyamin.lethe.data.sync.TokenStore
+import dev.benyamin.lethe.data.sync.WorkManagerSyncEnqueuer
 import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 
@@ -62,15 +64,10 @@ object SyncModule {
 
     @Provides
     @Singleton
-    fun provideSyncApi(
+    fun provideSyncApiFactory(
         client: OkHttpClient,
         json: Json,
-        repository: ServerConfigRepository,
-    ): SyncApi = HttpSyncApi(
-        client = client,
-        json = json,
-        baseUrl = { repository.config.first()?.urls?.firstOrNull() },
-    )
+    ): SyncApiFactory = HttpSyncApiFactory(client, json)
 }
 
 @Module
@@ -80,4 +77,14 @@ abstract class SyncBindingModule {
     @Binds
     @Singleton
     abstract fun bindTokenStore(store: KeystoreTokenStore): TokenStore
+
+    @Binds
+    @Singleton
+    abstract fun bindSyncWorkEnqueuer(enqueuer: WorkManagerSyncEnqueuer): SyncWorkEnqueuer
+
+    @Binds
+    @Singleton
+    abstract fun bindConnectivityObserver(
+        observer: AndroidConnectivitySyncObserver,
+    ): ConnectivitySyncObserver
 }
