@@ -29,6 +29,7 @@ pub enum DbError {
     MissingSchemaVersion,
     InvalidSchemaVersion(String),
     InvalidUuid(String),
+    InvalidData(String),
     UnexpectedSchemaVersion { found: i64, expected: i64 },
 }
 
@@ -55,6 +56,9 @@ impl fmt::Display for DbError {
             }
             Self::InvalidUuid(value) => {
                 write!(formatter, "database contains an invalid UUID {value:?}")
+            }
+            Self::InvalidData(value) => {
+                write!(formatter, "database contains invalid data: {value}")
             }
             Self::UnexpectedSchemaVersion { found, expected } => write!(
                 formatter,

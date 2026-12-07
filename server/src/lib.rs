@@ -6,6 +6,7 @@ pub mod error;
 pub mod models;
 pub mod routes;
 pub mod state;
+pub mod sync;
 
 use axum::Router;
 use state::AppState;
