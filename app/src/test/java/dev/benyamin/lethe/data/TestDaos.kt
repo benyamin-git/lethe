@@ -350,6 +350,8 @@ class FakePlayEventDao : PlayEventDao {
     override fun observeUnsyncedCount(): Flow<Int> =
         flowOf(events.count { event -> !event.synced })
 
+    override fun observeCount(): Flow<Int> = flowOf(events.size)
+
     override suspend fun markSynced(ids: List<String>) {
         events.replaceAll { event ->
             if (event.id in ids) event.copy(synced = true) else event

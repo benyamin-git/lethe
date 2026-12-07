@@ -57,6 +57,8 @@ import dev.benyamin.lethe.ui.settings.LibraryDataViewModel
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
 import dev.benyamin.lethe.ui.settings.SettingsViewModel
+import dev.benyamin.lethe.ui.settings.StatsDataScreen
+import dev.benyamin.lethe.ui.settings.StatsDataViewModel
 import dev.benyamin.lethe.ui.stats.StatsActions
 import dev.benyamin.lethe.ui.stats.StatsScreen
 import dev.benyamin.lethe.ui.stats.StatsViewModel
@@ -310,6 +312,11 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    openStatsData = {
+                        navController.navigate(Destination.StatsData.route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
                 exportedLogs = exportedLogs,
                 onLogsShareHandled = viewModel::onLogsShareHandled,
@@ -320,6 +327,16 @@ fun LetheNavHost(
             val state by viewModel.state.collectAsStateWithLifecycle()
 
             LibraryDataScreen(
+                state = state,
+                onBack = { navController.popBackStack() },
+                onFolderPicked = viewModel::startExport,
+            )
+        }
+        composable(Destination.StatsData.route) {
+            val viewModel: StatsDataViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            StatsDataScreen(
                 state = state,
                 onBack = { navController.popBackStack() },
                 onFolderPicked = viewModel::startExport,

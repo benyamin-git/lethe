@@ -18,6 +18,9 @@ import dev.benyamin.lethe.data.library.RescanResult
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
 import dev.benyamin.lethe.ui.settings.SettingsUiState
+import dev.benyamin.lethe.ui.settings.StatsDataScreen
+import dev.benyamin.lethe.ui.settings.StatsDataUiState
+import dev.benyamin.lethe.ui.settings.StatsExportJobState
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -147,6 +150,50 @@ class SettingsUiTest {
     }
 
     @Test
+    fun statsDataRowOpensExportScreen() {
+        var opened = 0
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = SettingsUiState(),
+                    actions = actions(openStatsData = { opened++ }),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-stats-data"))
+        compose.onNodeWithTag("settings-stats-data").performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun statsDataScreenShowsBothExportFormats() {
+        compose.setContent {
+            LetheTheme {
+                StatsDataScreen(
+                    state = StatsDataUiState(
+                        eventCount = 4,
+                        json = StatsExportJobState(exported = 4, finished = true),
+                        csv = StatsExportJobState(),
+                    ),
+                    onBack = {},
+                    onFolderPicked = { _, _ -> },
+                )
+            }
+        }
+
+        compose.onNodeWithTag("stats-data-screen").assertExists()
+        compose.onNodeWithText("Raw events (JSON)").assertExists()
+        compose.onNodeWithText("Daily totals (CSV)").assertExists()
+        compose.onNodeWithText("Exported 4 events.").assertExists()
+        compose.onNodeWithTag("stats-export-json-choose").assertExists()
+        compose.onNodeWithTag("stats-export-csv-choose").assertExists()
+    }
+
+    @Test
     fun exportingDebugLogsRequiresConfirmation() {
         var exports = 0
 
@@ -178,6 +225,7 @@ class SettingsUiTest {
         exportDebugLogs: () -> Unit = {},
         rescanLibrary: () -> Unit = {},
         openLibraryData: () -> Unit = {},
+        openStatsData: () -> Unit = {},
     ) = SettingsActions(
         setTheme = setTheme,
         setPauseOnHeadphoneDisconnect = setPause,
@@ -185,5 +233,6 @@ class SettingsUiTest {
         exportDebugLogs = exportDebugLogs,
         rescanLibrary = rescanLibrary,
         openLibraryData = openLibraryData,
+        openStatsData = openStatsData,
     )
 }

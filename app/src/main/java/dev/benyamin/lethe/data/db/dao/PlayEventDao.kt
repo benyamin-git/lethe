@@ -29,6 +29,9 @@ interface PlayEventDao {
     @Query("SELECT COUNT(*) FROM play_events WHERE synced = 0")
     fun observeUnsyncedCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM play_events")
+    fun observeCount(): Flow<Int>
+
     @Query("UPDATE play_events SET synced = 1 WHERE id IN (:ids)")
     suspend fun markSynced(ids: List<String>)
 

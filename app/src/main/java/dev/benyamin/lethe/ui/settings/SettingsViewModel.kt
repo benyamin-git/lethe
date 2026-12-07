@@ -41,6 +41,7 @@ data class SettingsActions(
     val exportDebugLogs: () -> Unit,
     val rescanLibrary: () -> Unit,
     val openLibraryData: () -> Unit,
+    val openStatsData: () -> Unit,
 )
 
 @HiltViewModel

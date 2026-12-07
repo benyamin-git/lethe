@@ -178,9 +178,18 @@ fun SettingsScreen(
         item {
             SettingsSection(title = stringResource(R.string.settings_section_data)) {
                 SettingsRow(
+                    title = stringResource(R.string.settings_stats_data),
+                    subtitle = stringResource(R.string.settings_stats_data_note),
+                    showDivider = false,
+                    modifier = Modifier.testTag("settings-stats-data"),
+                    interaction = Modifier.clickable(
+                        role = Role.Button,
+                        onClick = actions.openStatsData,
+                    ),
+                )
+                SettingsRow(
                     title = stringResource(R.string.settings_export_logs),
                     subtitle = stringResource(R.string.settings_export_logs_note),
-                    showDivider = false,
                     modifier = Modifier.testTag("settings-export-logs"),
                     interaction = Modifier.clickable(
                         role = Role.Button,

@@ -88,6 +88,8 @@
     <string name="settings_rescan_result">Added %1$d · Updated %2$d · Missing %3$d</string>
     <string name="settings_export_library">Export library</string>
     <string name="settings_export_library_note">Copies every track with current tags to a folder</string>
+    <string name="settings_stats_data">Your stats data</string>
+    <string name="settings_stats_data_note">Export raw play events or daily totals</string>
     <string name="settings_section_playback">Playback</string>
     <string name="settings_pause_headphones">Pause when headphones disconnect</string>
     <string name="settings_pause_headphones_note">Stops playback when wired or Bluetooth headphones are unplugged</string>
@@ -131,6 +133,27 @@
         <item quantity="other">%1$d files could not be exported.</item>
     </plurals>
     <string name="library_data_failed">Export failed. Try again.</string>
+
+    <string name="stats_data_title">Your stats data</string>
+    <string name="stats_data_body">Exports the play history stored on this device. Nothing is uploaded; files are written to the folder you choose.</string>
+    <string name="stats_data_note">JSON keeps one record per play. CSV groups plays, listening time and unique tracks by local day.</string>
+    <string name="stats_data_json_title">Raw events (JSON)</string>
+    <string name="stats_data_json_note">Every play event with its track snapshot, device ID and timing.</string>
+    <string name="stats_data_csv_title">Daily totals (CSV)</string>
+    <string name="stats_data_csv_note">One row per local day: plays, listening seconds and unique artists, albums and tracks.</string>
+    <string name="stats_data_choose_folder">Choose folder</string>
+    <string name="stats_data_empty">Nothing to export yet. Play something first.</string>
+    <string name="stats_data_preparing">Preparing export…</string>
+    <string name="stats_data_exporting">Exporting %1$d…</string>
+    <string name="stats_data_failed">Export failed. Try again.</string>
+    <plurals name="stats_data_json_result">
+        <item quantity="one">Exported %1$d event.</item>
+        <item quantity="other">Exported %1$d events.</item>
+    </plurals>
+    <plurals name="stats_data_csv_result">
+        <item quantity="one">Exported %1$d day.</item>
+        <item quantity="other">Exported %1$d days.</item>
+    </plurals>
 
     <string name="library_title">Lethe</string>
     <string name="library_offline">Offline</string>
