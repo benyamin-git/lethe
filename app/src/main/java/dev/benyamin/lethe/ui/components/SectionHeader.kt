@@ -27,6 +27,7 @@ fun SectionHeader(
     actionLabel: String? = null,
     actionTag: String? = null,
     onAction: (() -> Unit)? = null,
+    trailing: String? = null,
 ) {
     val colors = LocalLetheColors.current
 
@@ -58,6 +59,12 @@ fun SectionHeader(
                     color = colors.primary,
                 )
             }
+        } else if (trailing != null) {
+            Text(
+                text = trailing,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+            )
         }
     }
 }

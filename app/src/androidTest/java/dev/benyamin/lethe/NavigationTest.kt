@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -44,7 +43,7 @@ class NavigationTest {
         compose.onNodeWithTag("search-screen").assertExists()
 
         compose.onNodeWithTag("nav-stats").performClick()
-        compose.onNodeWithTag("placeholder-title").assertTextEquals("Stats")
+        compose.onNodeWithTag("stats-screen").assertExists()
 
         compose.onNodeWithTag("nav-settings").performClick()
         compose.onNodeWithTag("settings-screen").assertExists()

@@ -18,6 +18,8 @@ import dev.benyamin.lethe.data.library.SongSort
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.settings.LibraryViewPreferences
+import dev.benyamin.lethe.data.stats.StatsRepository
+import dev.benyamin.lethe.data.stats.fallbackContinueAlbums
 import dev.benyamin.lethe.navigation.LibraryTab
 import dev.benyamin.lethe.playback.PlaybackController
 import java.time.LocalTime
@@ -33,6 +35,7 @@ import kotlinx.coroutines.launch
 data class WeekStats(
     val listeningMs: Long = 0L,
     val plays: Int = 0,
+    val artists: Int = 0,
 )
 
 data class HomeUiState(
@@ -77,6 +80,7 @@ class LibraryViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val preferences: LibraryViewPreferences,
     private val playbackController: PlaybackController,
+    private val statsRepository: StatsRepository,
     trackDao: TrackDao,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -96,11 +100,26 @@ class LibraryViewModel @Inject constructor(
         libraryRepository.genres(),
     ) { albums, artists, genres -> Summaries(albums, artists, genres) }
 
+    private val homeStats = combine(
+        statsRepository.recentlyPlayedAlbums(CONTINUE_LIMIT),
+        statsRepository.currentWeek(),
+    ) { continueAlbums, week ->
+        HomeStats(
+            continueAlbums = continueAlbums,
+            weekStats = WeekStats(
+                listeningMs = week.listeningMs,
+                plays = week.plays,
+                artists = week.artists,
+            ),
+        )
+    }
+
     private val collections = combine(
         libraryRepository.playlists(),
         libraryRepository.folders(),
         trackDao.observeCount(),
-    ) { playlists, folders, count -> Collections(playlists, folders, count) }
+        homeStats,
+    ) { playlists, folders, count, stats -> Collections(playlists, folders, count, stats) }
 
     private val recent = libraryRepository.recentlyAdded(RECENT_LIMIT)
 
@@ -117,7 +136,11 @@ class LibraryViewModel @Inject constructor(
             selectedTab = tab,
             home = HomeUiState(
                 greeting = greetingFor(LocalTime.now().hour),
+                continueAlbums = cols.stats.continueAlbums.ifEmpty {
+                    fallbackContinueAlbums(recentTracks, sums.albums, CONTINUE_LIMIT)
+                },
                 playlists = cols.playlists,
+                weekStats = cols.stats.weekStats,
                 recentlyAdded = recentTracks,
             ),
             songCount = cols.count,
@@ -167,10 +190,17 @@ class LibraryViewModel @Inject constructor(
         val playlists: List<PlaylistSummary>,
         val folders: List<FolderSummary>,
         val count: Int,
+        val stats: HomeStats,
+    )
+
+    private data class HomeStats(
+        val continueAlbums: List<AlbumSummary>,
+        val weekStats: WeekStats,
     )
 
     private companion object {
         const val RECENT_LIMIT = 6
+        const val CONTINUE_LIMIT = 6
         const val TAB_KEY = "library_tab"
     }
 }

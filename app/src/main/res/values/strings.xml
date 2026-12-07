@@ -157,7 +157,6 @@
     <string name="library_home_counts">%1$s · %2$s · offline</string>
     <string name="library_artist_meta">%1$s · %2$s</string>
     <string name="library_playlist_meta">%1$s · %2$s</string>
-    <string name="library_week_stats">%1$s listened · %2$s</string>
     <string name="library_sort_title">Title</string>
     <string name="library_sort_artist">Artist</string>
     <string name="library_sort_album">Album</string>
@@ -326,4 +325,40 @@
         <item quantity="other">Apply to %1$s tracks</item>
     </plurals>
     <string name="bulk_apply_failed">Could not update tags. Try again.</string>
+
+    <string name="stats_title">Stats</string>
+    <string name="stats_year_all">All time</string>
+    <string name="stats_change_year">Change year</string>
+    <string name="stats_listening_range">Listening time · %1$s</string>
+    <string name="stats_summary_meta">%1$s plays · %2$s artists · %3$s albums</string>
+    <string name="stats_listening">Listening</string>
+    <string name="stats_plays">Plays</string>
+    <string name="stats_artists">Artists</string>
+    <string name="stats_albums">Albums</string>
+    <string name="stats_streak">Streak</string>
+    <plurals name="stats_streak_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <string name="stats_comparison_up">+%1$d%%</string>
+    <string name="stats_comparison_down">-%1$d%%</string>
+    <string name="stats_comparison_flat">On track</string>
+    <string name="stats_comparison_none">Not enough data</string>
+    <string name="stats_top_artists">Top artists</string>
+    <string name="stats_top_albums">Top albums</string>
+    <string name="stats_top_tracks">Top tracks</string>
+    <string name="stats_top_genres">Top genres</string>
+    <string name="stats_see_all">See all</string>
+    <string name="stats_see_all_count">%1$s results</string>
+    <string name="stats_last_12_weeks">Last 12 weeks</string>
+    <string name="stats_less">Less</string>
+    <string name="stats_more">More</string>
+    <string name="stats_most_active">Most active: %1$s</string>
+    <string name="stats_empty_all_time">No stats yet</string>
+    <string name="stats_empty_year">No stats for %1$d</string>
+    <string name="stats_empty_body">Play a song past halfway and it will show up here.</string>
+    <string name="stats_year_review">Year in review</string>
+    <string name="stats_review_title">Your %1$d in review</string>
+    <string name="stats_review_body">%1$s minutes, %2$s artists, and one song on repeat.</string>
+    <string name="stats_open_recap">Open recap</string>
 </resources>

@@ -1,11 +1,14 @@
 package dev.benyamin.lethe.ui.library
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -172,21 +176,35 @@ fun HomeTab(
                     body = stringResource(R.string.library_empty_week_body),
                 )
             } else {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(
-                            R.string.library_week_stats,
-                            formatTotalDuration(home.weekStats.listeningMs),
-                            pluralStringResource(
-                                R.plurals.library_play_count,
-                                home.weekStats.plays,
-                                formatCount(home.weekStats.plays),
-                            ),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textBody,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                    )
+                ListPanel(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home-week-card"),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        WeekStatCell(
+                            label = stringResource(R.string.stats_listening),
+                            value = formatTotalDuration(home.weekStats.listeningMs),
+                            modifier = Modifier.weight(1f),
+                        )
+                        WeekDivider()
+                        WeekStatCell(
+                            label = stringResource(R.string.stats_plays),
+                            value = formatCount(home.weekStats.plays),
+                            modifier = Modifier.weight(1f),
+                        )
+                        WeekDivider()
+                        WeekStatCell(
+                            label = stringResource(R.string.stats_artists),
+                            value = formatCount(home.weekStats.artists),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -232,3 +250,40 @@ fun HomeTab(
 }
 
 private const val HOME_PLAYLISTS = 3
+
+@Composable
+private fun WeekStatCell(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+
+    Column(
+        modifier = modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun WeekDivider() {
+    val colors = LocalLetheColors.current
+
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(36.dp)
+            .background(colors.outlineSoft),
+    )
+}

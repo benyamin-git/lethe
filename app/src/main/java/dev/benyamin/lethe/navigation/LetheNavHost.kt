@@ -17,6 +17,7 @@ import dev.benyamin.lethe.navigation.FOLDER_ROUTE
 import dev.benyamin.lethe.navigation.GENRE_ROUTE
 import dev.benyamin.lethe.navigation.PLAYLIST_ROUTE
 import dev.benyamin.lethe.navigation.TAG_EDITOR_ROUTE
+import dev.benyamin.lethe.navigation.YEAR_REVIEW_ROUTE
 import dev.benyamin.lethe.ui.components.PlaceholderScreen
 import dev.benyamin.lethe.ui.detail.AlbumScreen
 import dev.benyamin.lethe.ui.detail.AlbumViewModel
@@ -53,6 +54,9 @@ import dev.benyamin.lethe.ui.settings.LibraryDataViewModel
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
 import dev.benyamin.lethe.ui.settings.SettingsViewModel
+import dev.benyamin.lethe.ui.stats.StatsActions
+import dev.benyamin.lethe.ui.stats.StatsScreen
+import dev.benyamin.lethe.ui.stats.StatsViewModel
 import dev.benyamin.lethe.ui.tags.TagEditorActions
 import dev.benyamin.lethe.ui.tags.TagEditorScreen
 import dev.benyamin.lethe.ui.tags.TagEditorViewModel
@@ -246,7 +250,26 @@ fun LetheNavHost(
             )
         }
         composable(Destination.Stats.route) {
-            PlaceholderScreen(stringResource(R.string.nav_stats))
+            val viewModel: StatsViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val years by viewModel.years.collectAsStateWithLifecycle()
+
+            StatsScreen(
+                state = state,
+                years = years,
+                actions = StatsActions(
+                    selectYear = viewModel::selectYear,
+                    selectAllTime = viewModel::selectAllTime,
+                    openRecap = { year ->
+                        navController.navigate(Destination.YearReview(year).route) {
+                            launchSingleTop = true
+                        }
+                    },
+                ),
+            )
+        }
+        composable(YEAR_REVIEW_ROUTE) {
+            PlaceholderScreen(stringResource(R.string.stats_year_review))
         }
         composable(Destination.Settings.route) {
             val viewModel: SettingsViewModel = hiltViewModel()
