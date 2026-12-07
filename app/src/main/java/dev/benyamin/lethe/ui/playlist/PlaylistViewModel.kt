@@ -22,6 +22,7 @@ data class PlaylistActions(
     val delete: () -> Unit,
     val move: (fromIndex: Int, toIndex: Int) -> Unit = { _, _ -> },
     val remove: (itemId: String) -> Unit = {},
+    val openMerge: (String) -> Unit = {},
 )
 
 @HiltViewModel

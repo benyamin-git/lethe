@@ -34,6 +34,7 @@ pub enum Op {
     Upsert,
     Delete,
     Restore,
+    Merge,
 }
 
 impl Op {
@@ -42,6 +43,7 @@ impl Op {
             Self::Upsert => "upsert",
             Self::Delete => "delete",
             Self::Restore => "restore",
+            Self::Merge => "merge",
         }
     }
 }
@@ -67,6 +69,15 @@ pub struct TrackPayload {
     pub file_size: i64,
     pub blob_hash: Option<String>,
     pub artwork_hash: Option<String>,
+}
+
+/// Resolved survivor fields plus the identity of the record being folded into
+/// it. The survivor's revision travels in `base_revision`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MergePayload {
+    pub loser_id: String,
+    pub loser_revision: i64,
+    pub track: TrackPayload,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

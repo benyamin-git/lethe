@@ -84,6 +84,7 @@ fun LetheNavHost(
     startDestination: String,
     selection: SelectionState = SelectionState(),
     selectionActions: SelectionActions = SelectionActions(),
+    onMergeTrack: (String) -> Unit = {},
 ) {
     NavHost(navController = navController, startDestination = startDestination) {
         composable(Destination.Library.route) {
@@ -137,6 +138,7 @@ fun LetheNavHost(
                     setSongSort = viewModel::setSongSort,
                     setSongFilter = viewModel::setSongFilter,
                     createPlaylist = viewModel::createPlaylist,
+                    openMerge = onMergeTrack,
                 ),
                 selection = selection,
                 selectionActions = selectionActions,
@@ -228,6 +230,7 @@ fun LetheNavHost(
                     delete = viewModel::delete,
                     move = viewModel::move,
                     remove = viewModel::remove,
+                    openMerge = onMergeTrack,
                 ),
                 onBack = { navController.popBackStack() },
             )

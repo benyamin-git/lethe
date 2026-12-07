@@ -257,6 +257,9 @@ internal class FakeTrackDao : TrackDao {
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
         tracks.values.firstOrNull { it.blobHash == hash }
 
+    override suspend fun countLiveByBlobHash(hash: String): Int =
+        tracks.values.count { track -> track.blobHash == hash && track.deletedAt == null }
+
     override suspend fun getPendingDownloads(): List<TrackEntity> =
         tracks.values.filter { track -> track.downloadHash != null && track.deletedAt == null }
 

@@ -75,6 +75,7 @@ data class LibraryActions(
     val setSongSort: (SongSort) -> Unit,
     val setSongFilter: (SongFilter) -> Unit,
     val createPlaylist: (name: String, description: String, onCreated: (String) -> Unit) -> Unit,
+    val openMerge: (String) -> Unit = {},
 )
 
 @HiltViewModel

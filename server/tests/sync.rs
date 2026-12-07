@@ -647,3 +647,219 @@ async fn oversized_push_body_is_rejected() {
     .await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 }
+
+#[tokio::test]
+async fn merge_folds_metadata_audio_history_and_playlists_into_the_survivor() {
+    let (state, _dir, token_a, _token_b, _device_b) = fixture().await;
+    let survivor_id = Uuid::new_v4();
+    let loser_id = Uuid::new_v4();
+    let playlist_id = Uuid::new_v4();
+    let survivor_item = Uuid::new_v4();
+    let loser_item = Uuid::new_v4();
+    let survivor_blob = "a".repeat(64);
+    let loser_blob = "b".repeat(64);
+
+    let mut survivor_payload = track_payload("Survivor");
+    survivor_payload["blob_hash"] = json!(survivor_blob);
+    survivor_payload["file_size"] = json!(1_000);
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-survivor",
+            "entity_type": "track",
+            "entity_id": survivor_id.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": survivor_payload,
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["revision"], 1);
+
+    let mut loser_payload = track_payload("Loser");
+    loser_payload["blob_hash"] = json!(loser_blob);
+    loser_payload["file_size"] = json!(2_000);
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-loser",
+            "entity_type": "track",
+            "entity_id": loser_id.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": loser_payload,
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["revision"], 2);
+
+    let body = push(
+        &state,
+        &token_a,
+        json!([playlist_mutation(
+            "create-playlist",
+            playlist_id,
+            None,
+            playlist_payload(
+                "Both",
+                &[
+                    (survivor_item, survivor_id, 0.0),
+                    (loser_item, loser_id, 1.0)
+                ],
+            ),
+        )]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["revision"], 3);
+
+    sqlx::query(
+        "INSERT INTO play_events (id, track_id, device_id, played_at, offset_minutes, \
+         duration_ms, listened_ms, completed, skipped, title_snapshot, artist_snapshot, \
+         album_snapshot, genre_snapshot, artwork_hash_snapshot, created_at, revision) \
+         VALUES (?, ?, ?, ?, 0, 1000, 1000, 1, 0, 'Loser', 'Artist', 'Album', NULL, NULL, ?, 0)",
+    )
+    .bind(Uuid::new_v4().to_string())
+    .bind(loser_id.to_string())
+    .bind(Uuid::new_v4().to_string())
+    .bind("2026-01-01T00:00:00Z")
+    .bind("2026-01-01T00:00:00Z")
+    .execute(state.db.pool())
+    .await
+    .expect("play event");
+
+    let mut resolved = track_payload("Loser");
+    resolved["blob_hash"] = json!(loser_blob);
+    resolved["file_size"] = json!(2_000);
+    let mutation_id = "merge-tracks";
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": mutation_id,
+            "entity_type": "track",
+            "entity_id": survivor_id.to_string(),
+            "op": "merge",
+            "base_revision": 1,
+            "payload": {
+                "loser_id": loser_id.to_string(),
+                "loser_revision": 2,
+                "track": resolved,
+            },
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["status"], "applied");
+    assert_eq!(result(&body, 0)["revision"], 4);
+
+    let title: String = sqlx::query_scalar("SELECT title FROM tracks WHERE id = ?")
+        .bind(survivor_id.to_string())
+        .fetch_one(state.db.pool())
+        .await
+        .expect("survivor");
+    assert_eq!(title, "Loser");
+    let blob: String = sqlx::query_scalar("SELECT blob_hash FROM tracks WHERE id = ?")
+        .bind(survivor_id.to_string())
+        .fetch_one(state.db.pool())
+        .await
+        .expect("blob");
+    assert_eq!(blob, loser_blob);
+    let loser_deleted: Option<String> =
+        sqlx::query_scalar("SELECT deleted_at FROM tracks WHERE id = ?")
+            .bind(loser_id.to_string())
+            .fetch_one(state.db.pool())
+            .await
+            .expect("loser");
+    assert!(loser_deleted.is_some());
+
+    let item_tracks: Vec<String> = sqlx::query_scalar(
+        "SELECT track_id FROM playlist_items WHERE playlist_id = ? ORDER BY position",
+    )
+    .bind(playlist_id.to_string())
+    .fetch_all(state.db.pool())
+    .await
+    .expect("items");
+    assert_eq!(
+        item_tracks,
+        vec![survivor_id.to_string(), survivor_id.to_string()]
+    );
+    let items: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM playlist_items")
+        .fetch_one(state.db.pool())
+        .await
+        .expect("item count");
+    assert_eq!(items, 2);
+
+    let event_track: String = sqlx::query_scalar("SELECT track_id FROM play_events LIMIT 1")
+        .fetch_one(state.db.pool())
+        .await
+        .expect("event");
+    assert_eq!(event_track, survivor_id.to_string());
+
+    let trashed: Vec<String> = sqlx::query_scalar("SELECT hash FROM blob_trash")
+        .fetch_all(state.db.pool())
+        .await
+        .expect("trash");
+    assert_eq!(trashed, vec![survivor_blob]);
+
+    let (status, page) = pull(&state, &token_a, 3, 500).await;
+    assert_eq!(status, StatusCode::OK);
+    let changes = page["changes"].as_array().expect("changes");
+    assert_eq!(changes.len(), 3);
+    assert_eq!(changes[0]["entity_type"], "track");
+    assert_eq!(changes[0]["entity_id"], survivor_id.to_string());
+    assert_eq!(changes[0]["revision"], 4);
+    assert_eq!(changes[0]["track"]["title"], "Loser");
+    assert_eq!(changes[1]["entity_type"], "track");
+    assert_eq!(changes[1]["entity_id"], loser_id.to_string());
+    assert_eq!(changes[1]["revision"], 5);
+    assert_eq!(changes[1]["deleted"], true);
+    assert_eq!(changes[2]["entity_type"], "playlist");
+    assert_eq!(changes[2]["revision"], 6);
+    assert_eq!(
+        changes[2]["playlist"]["items"][1]["track_id"],
+        survivor_id.to_string()
+    );
+
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": mutation_id,
+            "entity_type": "track",
+            "entity_id": survivor_id.to_string(),
+            "op": "merge",
+            "base_revision": 1,
+            "payload": {
+                "loser_id": loser_id.to_string(),
+                "loser_revision": 2,
+                "track": resolved,
+            },
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["status"], "applied");
+    assert_eq!(result(&body, 0)["revision"], 4);
+
+    let mut stale_resolved = track_payload("Stale");
+    stale_resolved["blob_hash"] = json!(loser_blob);
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "merge-again",
+            "entity_type": "track",
+            "entity_id": survivor_id.to_string(),
+            "op": "merge",
+            "base_revision": 1,
+            "payload": {
+                "loser_id": loser_id.to_string(),
+                "loser_revision": 2,
+                "track": stale_resolved,
+            },
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["status"], "conflict");
+    assert_eq!(result(&body, 0)["current"]["revision"], 4);
+}

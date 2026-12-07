@@ -8,8 +8,8 @@ use uuid::Uuid;
 
 use crate::db::{Db, DbError};
 use crate::models::sync::{
-    Change, EntityType, Mutation, MutationResult, Op, PlayEventPayload, PlaylistItemPayload,
-    PlaylistPayload, PullResponse, TrackPayload,
+    Change, EntityType, MergePayload, Mutation, MutationResult, Op, PlayEventPayload,
+    PlaylistItemPayload, PlaylistPayload, PullResponse, TrackPayload,
 };
 use crate::models::{now_rfc3339, rfc3339_after_days};
 
@@ -196,6 +196,7 @@ async fn apply_track(db: &Db, trash_days: u64, mutation: &Mutation) -> Result<Ou
         }
         Op::Delete => delete_track(db, trash_days, mutation).await,
         Op::Restore => restore_track(db, mutation).await,
+        Op::Merge => merge_track(db, trash_days, mutation).await,
     }
 }
 
@@ -433,6 +434,179 @@ async fn restore_track(db: &Db, mutation: &Mutation) -> Result<Outcome, ApplyErr
     Ok(Outcome::Applied(revision))
 }
 
+/// Folds the loser record into the survivor: applies the resolved survivor
+/// fields and blob, moves playlist items and play history, soft-deletes the
+/// loser and trashes any audio no live track references any more.
+async fn merge_track(db: &Db, trash_days: u64, mutation: &Mutation) -> Result<Outcome, ApplyError> {
+    let payload = parse_merge_payload(mutation)?;
+    if payload.loser_id == mutation.entity_id {
+        return Err(invalid("a track cannot be merged with itself"));
+    }
+
+    let mut tx = db.pool().begin().await?;
+    let Some(survivor) = track_state(&mut tx, &mutation.entity_id).await? else {
+        return Ok(Outcome::Conflict);
+    };
+    let Some(loser) = track_state(&mut tx, &payload.loser_id).await? else {
+        return Ok(Outcome::Conflict);
+    };
+    if survivor.deleted_at.is_some() || loser.deleted_at.is_some() {
+        return Ok(Outcome::Conflict);
+    }
+    if mutation.base_revision != Some(survivor.revision) || payload.loser_revision != loser.revision
+    {
+        return Ok(Outcome::Conflict);
+    }
+
+    let resolved_blob = payload.track.blob_hash.as_deref();
+    let allowed = [survivor.blob_hash.as_deref(), loser.blob_hash.as_deref()];
+    if !allowed.contains(&resolved_blob) {
+        return Err(invalid(
+            "merged blob_hash must come from one of the two tracks",
+        ));
+    }
+
+    let now = now_rfc3339();
+    let revision = insert_revision(
+        &mut tx,
+        Some(&mutation.mutation_id),
+        EntityType::Track,
+        &mutation.entity_id,
+        Op::Merge,
+        &now,
+    )
+    .await?;
+
+    sqlx::query(
+        "UPDATE tracks SET title = ?, artist = ?, album = ?, album_artist = ?, \
+         year = ?, track_no = ?, disc_no = ?, genre = ?, composer = ?, comment = ?, \
+         duration_ms = ?, format = ?, sample_rate = ?, channels = ?, bit_rate = ?, \
+         relative_path = ?, file_size = ?, blob_hash = ?, artwork_hash = ?, \
+         updated_at = ?, revision = ? WHERE id = ?",
+    )
+    .bind(&payload.track.title)
+    .bind(&payload.track.artist)
+    .bind(&payload.track.album)
+    .bind(&payload.track.album_artist)
+    .bind(payload.track.year)
+    .bind(payload.track.track_no)
+    .bind(payload.track.disc_no)
+    .bind(&payload.track.genre)
+    .bind(&payload.track.composer)
+    .bind(&payload.track.comment)
+    .bind(payload.track.duration_ms)
+    .bind(&payload.track.format)
+    .bind(payload.track.sample_rate)
+    .bind(payload.track.channels)
+    .bind(payload.track.bit_rate)
+    .bind(&payload.track.relative_path)
+    .bind(payload.track.file_size)
+    .bind(&payload.track.blob_hash)
+    .bind(&payload.track.artwork_hash)
+    .bind(&now)
+    .bind(revision)
+    .bind(&mutation.entity_id)
+    .execute(&mut *tx)
+    .await?;
+
+    let loser_revision = insert_revision(
+        &mut tx,
+        None,
+        EntityType::Track,
+        &payload.loser_id,
+        Op::Delete,
+        &now,
+    )
+    .await?;
+    sqlx::query("UPDATE tracks SET deleted_at = ?, updated_at = ?, revision = ? WHERE id = ?")
+        .bind(&now)
+        .bind(&now)
+        .bind(loser_revision)
+        .bind(&payload.loser_id)
+        .execute(&mut *tx)
+        .await?;
+
+    let playlist_ids: Vec<String> =
+        sqlx::query_scalar("SELECT DISTINCT playlist_id FROM playlist_items WHERE track_id = ?")
+            .bind(&payload.loser_id)
+            .fetch_all(&mut *tx)
+            .await?;
+    sqlx::query("UPDATE playlist_items SET track_id = ? WHERE track_id = ?")
+        .bind(&mutation.entity_id)
+        .bind(&payload.loser_id)
+        .execute(&mut *tx)
+        .await?;
+    for playlist_id in playlist_ids {
+        let exists: Option<i64> = sqlx::query_scalar("SELECT revision FROM playlists WHERE id = ?")
+            .bind(&playlist_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+        if exists.is_none() {
+            continue;
+        }
+        let playlist_revision = insert_revision(
+            &mut tx,
+            None,
+            EntityType::Playlist,
+            &playlist_id,
+            Op::Upsert,
+            &now,
+        )
+        .await?;
+        sqlx::query("UPDATE playlists SET updated_at = ?, revision = ? WHERE id = ?")
+            .bind(&now)
+            .bind(playlist_revision)
+            .bind(&playlist_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    sqlx::query("UPDATE play_events SET track_id = ? WHERE track_id = ?")
+        .bind(&mutation.entity_id)
+        .bind(&payload.loser_id)
+        .execute(&mut *tx)
+        .await?;
+
+    let mut trashed = HashSet::new();
+    for hash in [survivor.blob_hash.as_deref(), loser.blob_hash.as_deref()]
+        .into_iter()
+        .flatten()
+    {
+        if resolved_blob == Some(hash) || !trashed.insert(hash.to_string()) {
+            continue;
+        }
+        let live_references: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM tracks WHERE blob_hash = ? AND deleted_at IS NULL",
+        )
+        .bind(hash)
+        .fetch_one(&mut *tx)
+        .await?;
+        if live_references > 0 {
+            continue;
+        }
+        let purge_after = rfc3339_after_days(trash_days);
+        sqlx::query(
+            "INSERT INTO blob_trash (hash, reason, deleted_at, purge_after) \
+             VALUES (?, 'track_merged', ?, ?) \
+             ON CONFLICT(hash) DO UPDATE SET reason = excluded.reason, \
+             deleted_at = excluded.deleted_at, purge_after = excluded.purge_after",
+        )
+        .bind(hash)
+        .bind(&now)
+        .bind(&purge_after)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("UPDATE blobs SET deleted_at = ? WHERE hash = ?")
+            .bind(&now)
+            .bind(hash)
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    tx.commit().await?;
+    Ok(Outcome::Applied(revision))
+}
+
 async fn apply_playlist(db: &Db, mutation: &Mutation) -> Result<Outcome, ApplyError> {
     match mutation.op {
         Op::Upsert => {
@@ -441,6 +615,7 @@ async fn apply_playlist(db: &Db, mutation: &Mutation) -> Result<Outcome, ApplyEr
         }
         Op::Delete => set_playlist_deleted(db, mutation, true).await,
         Op::Restore => set_playlist_deleted(db, mutation, false).await,
+        Op::Merge => Err(invalid("merge is only supported for tracks")),
     }
 }
 
@@ -745,7 +920,26 @@ fn parse_track_payload(mutation: &Mutation) -> Result<TrackPayload, ApplyError> 
         .ok_or_else(|| invalid("track payload is required"))?;
     let payload: TrackPayload = serde_json::from_value(value)
         .map_err(|_| invalid("track payload does not match the expected fields"))?;
+    validate_track_payload(&payload)?;
+    Ok(payload)
+}
 
+fn parse_merge_payload(mutation: &Mutation) -> Result<MergePayload, ApplyError> {
+    let value = mutation
+        .payload
+        .clone()
+        .ok_or_else(|| invalid("merge payload is required"))?;
+    let payload: MergePayload = serde_json::from_value(value)
+        .map_err(|_| invalid("merge payload does not match the expected fields"))?;
+    Uuid::parse_str(&payload.loser_id).map_err(|_| invalid("loser_id must be a UUID"))?;
+    if payload.loser_revision < 1 {
+        return Err(invalid("loser_revision must be positive"));
+    }
+    validate_track_payload(&payload.track)?;
+    Ok(payload)
+}
+
+fn validate_track_payload(payload: &TrackPayload) -> Result<(), ApplyError> {
     validate_hash("blob_hash", payload.blob_hash.as_deref())?;
     validate_hash("artwork_hash", payload.artwork_hash.as_deref())?;
     if payload.duration_ms < 0 {
@@ -754,8 +948,7 @@ fn parse_track_payload(mutation: &Mutation) -> Result<TrackPayload, ApplyError> 
     if payload.file_size < 0 {
         return Err(invalid("file_size must not be negative"));
     }
-
-    Ok(payload)
+    Ok(())
 }
 
 fn parse_playlist_payload(mutation: &Mutation) -> Result<PlaylistPayload, ApplyError> {

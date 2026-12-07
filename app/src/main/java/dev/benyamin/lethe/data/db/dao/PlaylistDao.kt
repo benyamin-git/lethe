@@ -96,6 +96,9 @@ interface PlaylistDao {
     @Query("DELETE FROM playlist_items WHERE playlistId = :playlistId")
     suspend fun clearItems(playlistId: String)
 
+    @Query("UPDATE playlist_items SET trackId = :toTrackId WHERE trackId = :fromTrackId")
+    suspend fun reassignTrack(fromTrackId: String, toTrackId: String)
+
     @Query("DELETE FROM playlist_items WHERE id = :itemId")
     suspend fun deleteItem(itemId: String)
 

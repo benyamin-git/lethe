@@ -63,6 +63,8 @@ class FakeTrackDao(
         flowOf(storedById.values.sumOf { it.fileSize })
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
         storedById.values.firstOrNull { it.blobHash == hash }
+    override suspend fun countLiveByBlobHash(hash: String): Int =
+        storedById.values.count { track -> track.blobHash == hash && track.deletedAt == null }
     override suspend fun getPendingDownloads(): List<TrackEntity> =
         storedById.values.filter { track ->
             track.downloadHash != null && track.deletedAt == null
@@ -205,6 +207,14 @@ class FakePlaylistDao(
 
     override suspend fun clearItems(playlistId: String) {
         items[playlistId]?.clear()
+    }
+
+    override suspend fun reassignTrack(fromTrackId: String, toTrackId: String) {
+        items.values.forEach { playlistItems ->
+            playlistItems.replaceAll { item ->
+                if (item.trackId == fromTrackId) item.copy(trackId = toTrackId) else item
+            }
+        }
     }
 
     override suspend fun deleteItem(itemId: String) {
@@ -388,6 +398,12 @@ class FakePlayEventDao : PlayEventDao {
                 .filter { event -> event.trackId == trackId }
                 .sortedBy { event -> event.playedAtUtc },
         )
+
+    override suspend fun reassignTrack(fromTrackId: String, toTrackId: String) {
+        events.replaceAll { event ->
+            if (event.trackId == fromTrackId) event.copy(trackId = toTrackId) else event
+        }
+    }
 
     override suspend fun unsynced(): List<PlayEventEntity> =
         events.filter { event -> !event.synced }

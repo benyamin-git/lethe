@@ -212,6 +212,11 @@ fun SongsTab(
                                 }
                             },
                             onLongClick = { selectionActions.enterSelection(track.id) },
+                            onMerge = if (selection.active) {
+                                null
+                            } else {
+                                { actions.openMerge(track.id) }
+                            },
                         )
                         if (index < items.itemCount - 1) {
                             HorizontalDivider(

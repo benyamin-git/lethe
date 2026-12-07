@@ -546,4 +546,32 @@
         <item quantity="one">%d sync conflict needs your review</item>
         <item quantity="other">%d sync conflicts need your review</item>
     </plurals>
+
+    <string name="merge_title">Merge tracks</string>
+    <string name="merge_body">Choose the other copy of this song. Playlists and play history move to the track you keep.</string>
+    <string name="merge_search">Search for the other copy</string>
+    <string name="merge_keep">Keep</string>
+    <string name="merge_remove">Remove</string>
+    <string name="merge_metadata">Metadata from</string>
+    <string name="merge_audio">Audio file from</string>
+    <string name="merge_side_survivor">This track</string>
+    <string name="merge_side_loser">Other copy</string>
+    <string name="merge_warning">%1$s will be removed. Its playlists and play history move to %2$s.</string>
+    <string name="merge_action">Merge and remove %1$s</string>
+    <string name="merge_choose_another">Choose another</string>
+    <string name="merge_confirm_title">Remove %1$s?</string>
+    <string name="merge_confirm_body">Both copies become one track named %1$s. This cannot be undone.</string>
+    <string name="merge_confirm_action">Merge</string>
+    <string name="merge_cancel">Cancel</string>
+    <string name="merge_matches">Matches</string>
+    <string name="merge_no_results">No matching tracks</string>
+    <string name="merge_more">More actions for %1$s</string>
+    <string name="merge_menu">Merge with…</string>
+    <string name="merge_error_conflict">One of these tracks changed on another device. Try again.</string>
+    <string name="merge_error_not_synced">Both tracks need to sync before they can be merged.</string>
+    <string name="merge_error_missing">One of these tracks is no longer in your library.</string>
+    <string name="merge_error_offline">Can\'t reach the server. Check the network and try again.</string>
+    <string name="merge_error_token">The server rejected this device token. Reconnect in Sync settings.</string>
+    <string name="merge_error_server">The server returned an error. Try again.</string>
+    <string name="merge_error_unknown">Couldn\'t merge these tracks.</string>
 </resources>

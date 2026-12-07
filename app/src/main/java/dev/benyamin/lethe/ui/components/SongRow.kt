@@ -13,10 +13,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,8 +48,10 @@ fun SongRow(
     onLongClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    onMerge: (() -> Unit)? = null,
 ) {
     val colors = LocalLetheColors.current
+    var menuOpen by remember { mutableStateOf(false) }
     val statusLabel = when (track.availability) {
         TrackAvailability.Downloaded -> null
         TrackAvailability.Missing -> R.string.library_availability_missing
@@ -121,6 +130,39 @@ fun SongRow(
         )
         if (trailing != null) {
             trailing()
+        }
+        if (onMerge != null) {
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("song-more-${track.id}"),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_more),
+                        contentDescription = stringResource(
+                            R.string.merge_more,
+                            track.title,
+                        ),
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.merge_menu)) },
+                        onClick = {
+                            menuOpen = false
+                            onMerge()
+                        },
+                        modifier = Modifier.testTag("song-merge-${track.id}"),
+                    )
+                }
+            }
         }
     }
 }

@@ -23,6 +23,9 @@ interface PlayEventDao {
     @Query("SELECT * FROM play_events WHERE trackId = :trackId ORDER BY playedAtUtc")
     fun observeForTrack(trackId: String): Flow<List<PlayEventEntity>>
 
+    @Query("UPDATE play_events SET trackId = :toTrackId WHERE trackId = :fromTrackId")
+    suspend fun reassignTrack(fromTrackId: String, toTrackId: String)
+
     @Query("SELECT * FROM play_events WHERE synced = 0 ORDER BY playedAtUtc")
     suspend fun unsynced(): List<PlayEventEntity>
 

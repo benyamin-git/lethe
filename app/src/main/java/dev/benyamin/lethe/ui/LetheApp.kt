@@ -23,6 +23,9 @@ import dev.benyamin.lethe.ui.components.AddToPlaylistSheet
 import dev.benyamin.lethe.ui.components.DuplicateTracksDialog
 import dev.benyamin.lethe.ui.components.MiniPlayer
 import dev.benyamin.lethe.ui.components.UnavailableTrackSheet
+import dev.benyamin.lethe.ui.library.MergeActions
+import dev.benyamin.lethe.ui.library.MergeSheet
+import dev.benyamin.lethe.ui.library.MergeViewModel
 import dev.benyamin.lethe.ui.library.SelectionActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
@@ -95,6 +98,8 @@ fun LetheRoot(
     val navController = rememberNavController()
     val bulkEditViewModel: BulkEditViewModel = hiltViewModel()
     val bulkState by bulkEditViewModel.state.collectAsStateWithLifecycle()
+    val mergeViewModel: MergeViewModel = hiltViewModel()
+    val mergeState by mergeViewModel.state.collectAsStateWithLifecycle()
     val playlists by bulkEditViewModel.playlists.collectAsStateWithLifecycle()
     val selectionActions = SelectionActions(
         enterSelection = bulkEditViewModel::enterSelection,
@@ -144,6 +149,24 @@ fun LetheRoot(
                 startDestination = startDestination,
                 selection = bulkState.selection,
                 selectionActions = selectionActions,
+                onMergeTrack = mergeViewModel::start,
+            )
+        }
+
+        if (mergeState.open) {
+            MergeSheet(
+                state = mergeState,
+                actions = MergeActions(
+                    dismiss = mergeViewModel::dismiss,
+                    setQuery = mergeViewModel::setQuery,
+                    choose = mergeViewModel::choose,
+                    setMetadataSide = mergeViewModel::setMetadataSide,
+                    setAudioSide = mergeViewModel::setAudioSide,
+                    backToPicker = mergeViewModel::backToPicker,
+                    requestConfirm = mergeViewModel::requestConfirm,
+                    cancelConfirm = mergeViewModel::cancelConfirm,
+                    confirm = mergeViewModel::confirm,
+                ),
             )
         }
 

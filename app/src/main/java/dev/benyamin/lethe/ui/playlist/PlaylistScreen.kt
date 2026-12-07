@@ -268,6 +268,7 @@ fun PlaylistScreen(
                                 SongRow(
                                     track = item.track,
                                     onClick = { actions.playSong(ids, index) },
+                                    onMerge = { actions.openMerge(item.track.id) },
                                 )
                             }
                             if (index < detail.items.lastIndex) {

@@ -45,6 +45,9 @@ enum class MutationOp {
 
     @SerialName("restore")
     Restore,
+
+    @SerialName("merge")
+    Merge,
 }
 
 @Serializable
@@ -75,6 +78,13 @@ data class PlaylistItemPayload(
     val id: String,
     @SerialName("track_id") val trackId: String,
     val position: Double,
+)
+
+@Serializable
+data class MergePayload(
+    @SerialName("loser_id") val loserId: String,
+    @SerialName("loser_revision") val loserRevision: Long,
+    val track: TrackPayload,
 )
 
 @Serializable

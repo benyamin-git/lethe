@@ -150,6 +150,9 @@ interface TrackDao {
     suspend fun getAnyByBlobHash(hash: String): TrackEntity?
 
     /** Rows whose canonical blob differs from the file currently on disk. */
+    @Query("SELECT COUNT(*) FROM tracks WHERE blobHash = :hash AND deletedAt IS NULL")
+    suspend fun countLiveByBlobHash(hash: String): Int
+
     @Query(
         "SELECT * FROM tracks WHERE downloadHash IS NOT NULL " +
             "AND deletedAt IS NULL ORDER BY addedAt",
