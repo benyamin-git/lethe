@@ -1,5 +1,5 @@
 use axum::Json;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -10,6 +10,7 @@ pub struct ApiError {
     pub code: &'static str,
     pub message: String,
     pub details: Value,
+    headers: Box<HeaderMap>,
 }
 
 impl ApiError {
@@ -19,11 +20,18 @@ impl ApiError {
             code,
             message: message.into(),
             details: json!({}),
+            headers: Box::default(),
         }
     }
 
     pub fn not_found(message: impl Into<String>) -> Self {
         Self::new(StatusCode::NOT_FOUND, "not_found", message)
+    }
+
+    /// Adds a protocol header to the error response, such as `Upload-Offset`.
+    pub fn with_header(mut self, name: HeaderName, value: HeaderValue) -> Self {
+        self.headers.insert(name, value);
+        self
     }
 }
 
@@ -41,6 +49,12 @@ impl IntoResponse for ApiError {
             message: &self.message,
             details: &self.details,
         };
-        (self.status, Json(body)).into_response()
+        let mut response = (self.status, Json(body)).into_response();
+        for (name, value) in *self.headers {
+            if let Some(name) = name {
+                response.headers_mut().insert(name, value);
+            }
+        }
+        response
     }
 }

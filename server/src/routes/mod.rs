@@ -1,10 +1,11 @@
+pub mod blobs;
 pub mod health;
 pub mod status;
 pub mod sync;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use tower_http::trace::TraceLayer;
 
 use crate::state::AppState;
@@ -22,6 +23,21 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/v1/sync/push",
             post(sync::push).layer(DefaultBodyLimit::max(MAX_PUSH_BODY_BYTES)),
+        )
+        .route(
+            "/api/v1/blobs/{sha256}",
+            get(blobs::get_blob).head(blobs::head_blob),
+        )
+        .route("/api/v1/blobs/{sha256}/uploads", post(blobs::create_upload))
+        .route(
+            "/api/v1/uploads/{upload_id}",
+            patch(blobs::append_upload)
+                .delete(blobs::cancel_upload)
+                .layer(DefaultBodyLimit::max(blobs::MAX_UPLOAD_CHUNK_BYTES)),
+        )
+        .route(
+            "/api/v1/uploads/{upload_id}/complete",
+            post(blobs::complete_upload),
         )
         .fallback(health::fallback)
         .layer(TraceLayer::new_for_http())

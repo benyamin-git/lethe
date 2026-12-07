@@ -30,6 +30,7 @@ pub enum DbError {
     InvalidSchemaVersion(String),
     InvalidUuid(String),
     InvalidData(String),
+    Storage(String),
     UnexpectedSchemaVersion { found: i64, expected: i64 },
 }
 
@@ -60,6 +61,7 @@ impl fmt::Display for DbError {
             Self::InvalidData(value) => {
                 write!(formatter, "database contains invalid data: {value}")
             }
+            Self::Storage(message) => write!(formatter, "storage error: {message}"),
             Self::UnexpectedSchemaVersion { found, expected } => write!(
                 formatter,
                 "database schema version {found} does not match this binary ({expected})"

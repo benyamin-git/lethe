@@ -19,6 +19,15 @@ pub fn rfc3339_after_days(days: u64) -> String {
         .expect("RFC 3339 formatting is infallible for an OffsetDateTime")
 }
 
+/// RFC 3339 UTC instant `hours` from now, used for upload session expiry.
+pub fn rfc3339_after_hours(hours: i64) -> String {
+    let when = OffsetDateTime::now_utc() + time::Duration::hours(hours);
+    when.replace_nanosecond(0)
+        .unwrap_or(when)
+        .format(&Rfc3339)
+        .expect("RFC 3339 formatting is infallible for an OffsetDateTime")
+}
+
 /// One-row aggregate backing [`StatusResponse`].
 #[derive(Debug, sqlx::FromRow)]
 pub struct StatusCounts {
