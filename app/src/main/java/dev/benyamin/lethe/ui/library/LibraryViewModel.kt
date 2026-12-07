@@ -18,6 +18,7 @@ import dev.benyamin.lethe.data.library.SongSort
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.settings.LibraryViewPreferences
+import dev.benyamin.lethe.data.sync.ConflictRepository
 import dev.benyamin.lethe.data.stats.StatsRepository
 import dev.benyamin.lethe.data.stats.fallbackContinueAlbums
 import dev.benyamin.lethe.navigation.LibraryTab
@@ -44,6 +45,7 @@ data class HomeUiState(
     val playlists: List<PlaylistSummary> = emptyList(),
     val weekStats: WeekStats = WeekStats(),
     val recentlyAdded: List<Track> = emptyList(),
+    val conflictCount: Int = 0,
 )
 
 data class LibraryUiState(
@@ -69,6 +71,7 @@ data class LibraryActions(
     val openFolder: (String) -> Unit,
     val openStats: () -> Unit,
     val openSearch: () -> Unit,
+    val openConflicts: () -> Unit,
     val setSongSort: (SongSort) -> Unit,
     val setSongFilter: (SongFilter) -> Unit,
     val createPlaylist: (name: String, description: String, onCreated: (String) -> Unit) -> Unit,
@@ -81,6 +84,7 @@ class LibraryViewModel @Inject constructor(
     private val preferences: LibraryViewPreferences,
     private val playbackController: PlaybackController,
     private val statsRepository: StatsRepository,
+    conflictRepository: ConflictRepository,
     trackDao: TrackDao,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -119,7 +123,10 @@ class LibraryViewModel @Inject constructor(
         libraryRepository.folders(),
         trackDao.observeCount(),
         homeStats,
-    ) { playlists, folders, count, stats -> Collections(playlists, folders, count, stats) }
+        conflictRepository.observeCount(),
+    ) { playlists, folders, count, stats, conflicts ->
+        Collections(playlists, folders, count, stats, conflicts)
+    }
 
     private val recent = libraryRepository.recentlyAdded(RECENT_LIMIT)
 
@@ -142,6 +149,7 @@ class LibraryViewModel @Inject constructor(
                 playlists = cols.playlists,
                 weekStats = cols.stats.weekStats,
                 recentlyAdded = recentTracks,
+                conflictCount = cols.conflicts,
             ),
             songCount = cols.count,
             songSort = sortFilter.first,
@@ -191,6 +199,7 @@ class LibraryViewModel @Inject constructor(
         val folders: List<FolderSummary>,
         val count: Int,
         val stats: HomeStats,
+        val conflicts: Int,
     )
 
     private data class HomeStats(

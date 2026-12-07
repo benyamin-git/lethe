@@ -149,6 +149,13 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE blobHash = :hash LIMIT 1")
     suspend fun getAnyByBlobHash(hash: String): TrackEntity?
 
+    /** Rows whose canonical blob differs from the file currently on disk. */
+    @Query(
+        "SELECT * FROM tracks WHERE downloadHash IS NOT NULL " +
+            "AND deletedAt IS NULL ORDER BY addedAt",
+    )
+    suspend fun getPendingDownloads(): List<TrackEntity>
+
     @Query("SELECT * FROM tracks WHERE id IN (:ids) AND deletedAt IS NULL")
     suspend fun getByIds(ids: List<String>): List<TrackEntity>
 

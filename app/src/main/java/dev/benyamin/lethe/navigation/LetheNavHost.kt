@@ -13,12 +13,20 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import dev.benyamin.lethe.navigation.ALBUM_ROUTE
 import dev.benyamin.lethe.navigation.ARTIST_ROUTE
+import dev.benyamin.lethe.navigation.CONFLICT_DETAIL_ROUTE
+import dev.benyamin.lethe.navigation.CONFLICT_ID_ARG
 import dev.benyamin.lethe.navigation.FOLDER_ROUTE
 import dev.benyamin.lethe.navigation.GENRE_ROUTE
 import dev.benyamin.lethe.navigation.PLAYLIST_ROUTE
 import dev.benyamin.lethe.navigation.TAG_EDITOR_ROUTE
 import dev.benyamin.lethe.navigation.YEAR_REVIEW_ROUTE
 import dev.benyamin.lethe.navigation.YEAR_REVIEW_YEAR_ARG
+import dev.benyamin.lethe.ui.conflicts.ConflictDetailActions
+import dev.benyamin.lethe.ui.conflicts.ConflictDetailScreen
+import dev.benyamin.lethe.ui.conflicts.ConflictDetailViewModel
+import dev.benyamin.lethe.ui.conflicts.ConflictInboxActions
+import dev.benyamin.lethe.ui.conflicts.ConflictInboxScreen
+import dev.benyamin.lethe.ui.conflicts.ConflictInboxViewModel
 import dev.benyamin.lethe.ui.detail.AlbumScreen
 import dev.benyamin.lethe.ui.detail.AlbumViewModel
 import dev.benyamin.lethe.ui.detail.ArtistScreen
@@ -118,6 +126,11 @@ fun LetheNavHost(
                     },
                     openSearch = {
                         navController.navigate(Destination.Search.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    openConflicts = {
+                        navController.navigate(Destination.Conflicts.route) {
                             launchSingleTop = true
                         }
                     },
@@ -325,6 +338,11 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    openConflicts = {
+                        navController.navigate(Destination.Conflicts.route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
                 exportedLogs = exportedLogs,
                 onLogsShareHandled = viewModel::onLogsShareHandled,
@@ -350,6 +368,44 @@ fun LetheNavHost(
                     confirmInsecureHttp = viewModel::confirmInsecureHttp,
                     dismissInsecureHttp = viewModel::dismissInsecureHttp,
                     syncNow = viewModel::syncNow,
+                ),
+            )
+        }
+        composable(Destination.Conflicts.route) {
+            val viewModel: ConflictInboxViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            ConflictInboxScreen(
+                state = state,
+                actions = ConflictInboxActions(
+                    back = { navController.popBackStack() },
+                    open = { id ->
+                        navController.navigate(Destination.ConflictDetail(id).route) {
+                            launchSingleTop = true
+                        }
+                    },
+                ),
+            )
+        }
+        composable(
+            route = CONFLICT_DETAIL_ROUTE,
+            arguments = listOf(navArgument(CONFLICT_ID_ARG) { type = NavType.StringType }),
+        ) {
+            val viewModel: ConflictDetailViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            ConflictDetailScreen(
+                state = state,
+                actions = ConflictDetailActions(
+                    back = { navController.popBackStack() },
+                    chooseField = viewModel::chooseField,
+                    chooseOrder = viewModel::chooseOrder,
+                    keepMine = viewModel::keepMine,
+                    keepServer = viewModel::keepServer,
+                    applyChoices = viewModel::applyChoices,
+                    restore = viewModel::restore,
+                    deleteEverywhere = viewModel::deleteEverywhere,
+                    dismissError = viewModel::dismissError,
                 ),
             )
         }

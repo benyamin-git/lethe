@@ -247,6 +247,10 @@ private class TestConflictDao : ConflictDao {
 
     override suspend fun getAll(): List<ConflictEntity> = emptyList()
 
+    override suspend fun get(id: String): ConflictEntity? = null
+
+    override fun observeById(id: String): Flow<ConflictEntity?> = MutableStateFlow(null)
+
     override suspend fun insert(conflict: ConflictEntity) = Unit
 
     override suspend fun exists(
@@ -258,6 +262,8 @@ private class TestConflictDao : ConflictDao {
     override suspend fun conflictedKeys(): List<String> = emptyList()
 
     override suspend fun delete(id: String) = Unit
+
+    override suspend fun deleteForEntity(entityType: String, entityId: String) = Unit
 
     override suspend fun deleteAll() = Unit
 }

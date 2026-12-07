@@ -18,6 +18,12 @@ interface ConflictDao {
     @Query("SELECT * FROM conflicts ORDER BY createdAt")
     suspend fun getAll(): List<ConflictEntity>
 
+    @Query("SELECT * FROM conflicts WHERE id = :id")
+    suspend fun get(id: String): ConflictEntity?
+
+    @Query("SELECT * FROM conflicts WHERE id = :id")
+    fun observeById(id: String): Flow<ConflictEntity?>
+
     @Upsert
     suspend fun insert(conflict: ConflictEntity)
 
@@ -33,6 +39,9 @@ interface ConflictDao {
 
     @Query("DELETE FROM conflicts WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("DELETE FROM conflicts WHERE entityType = :entityType AND entityId = :entityId")
+    suspend fun deleteForEntity(entityType: String, entityId: String)
 
     @Query("DELETE FROM conflicts")
     suspend fun deleteAll()

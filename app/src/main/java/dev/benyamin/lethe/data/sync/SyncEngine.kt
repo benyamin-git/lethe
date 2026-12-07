@@ -28,6 +28,16 @@ sealed interface SyncResult {
     data class Failure(val error: SyncError) : SyncResult
 }
 
+/** One push of hand-built mutations, used by the conflict resolver. */
+sealed interface PushOutcome {
+    data class Response(val results: List<MutationResult>) : PushOutcome
+    data class Failure(val error: SyncError) : PushOutcome
+}
+
+fun interface MutationPusher {
+    suspend fun push(mutations: List<Mutation>): PushOutcome
+}
+
 /**
  * One foreground sync invocation for the setup screen. The worker and the
  * screen share the engine, so this seam also keeps UI tests independent of the
@@ -61,6 +71,50 @@ class SyncEngine @Inject constructor(
     private val mutex = Mutex()
 
     suspend fun sync(): SyncResult = mutex.withLock { syncLocked() }
+
+    /**
+     * Pushes a hand-built batch (conflict resolutions) through the same URL
+     * failover and auth handling as a normal sync.
+     */
+    suspend fun push(mutations: List<Mutation>): PushOutcome = mutex.withLock {
+        pushLocked(mutations)
+    }
+
+    private suspend fun pushLocked(mutations: List<Mutation>): PushOutcome {
+        if (configRepository.config.first() == null) {
+            return PushOutcome.Failure(SyncError.Offline)
+        }
+        if (tokenStore.get() == null || configRepository.authRevoked.first()) {
+            markTokenRevoked()
+            return PushOutcome.Failure(SyncError.TokenRevoked)
+        }
+
+        var url = selector.current()
+        val attempted = mutableSetOf<String>()
+        while (url != null && attempted.add(url)) {
+            try {
+                val response = apiFactory.create(url).push(mutations)
+                selector.markSuccess(url)
+                return PushOutcome.Response(response.results)
+            } catch (error: SyncException) {
+                when (val reason = error.error) {
+                    is SyncError.Network, SyncError.Offline -> {
+                        selector.markFailure(url)
+                        url = selector.next(url, attempted)
+                    }
+                    else -> {
+                        if (reason == SyncError.TokenRevoked) {
+                            markTokenRevoked()
+                        } else {
+                            syncState.setError(reason.toString())
+                        }
+                        return PushOutcome.Failure(reason)
+                    }
+                }
+            }
+        }
+        return PushOutcome.Failure(SyncError.Offline)
+    }
 
     private suspend fun syncLocked(): SyncResult {
         val config = configRepository.config.first() ?: return SyncResult.Success(0, 0)
@@ -224,7 +278,7 @@ class SyncEngine @Inject constructor(
             )
         val now = clock.now()
         if (local == null) {
-            trackDao.upsert(payload.toEntity(change.entityId, change.revision, now))
+            trackDao.upsert(payload.toTrackEntity(change.entityId, change.revision, now))
             return
         }
         if ((local.baseRevision ?: UNKNOWN_REVISION) >= change.revision) {
@@ -239,33 +293,7 @@ class SyncEngine @Inject constructor(
             return
         }
 
-        trackDao.upsert(
-            local.copy(
-                title = payload.title,
-                artist = payload.artist,
-                album = payload.album,
-                albumArtist = payload.albumArtist,
-                year = payload.year,
-                trackNo = payload.trackNo,
-                discNo = payload.discNo,
-                genre = payload.genre,
-                composer = payload.composer,
-                comment = payload.comment,
-                durationMs = payload.durationMs,
-                format = payload.format,
-                sampleRate = payload.sampleRate,
-                channels = payload.channels,
-                bitRate = payload.bitRate,
-                relativePath = payload.relativePath,
-                fileSize = payload.fileSize,
-                blobHash = payload.blobHash,
-                artworkHash = payload.artworkHash,
-                updatedAt = now,
-                baseRevision = change.revision,
-                dirty = false,
-                deletedAt = null,
-            ),
-        )
+        trackDao.upsert(local.applyRemoteTrack(payload, change.revision, now))
     }
 
     private suspend fun applyPlaylist(change: Change) {
@@ -298,7 +326,7 @@ class SyncEngine @Inject constructor(
                     dirty = false,
                     deletedAt = null,
                 ),
-                payload.toItems(change.entityId, emptyMap(), now),
+                payload.toItemEntities(change.entityId, emptyMap(), now),
             )
             return
         }
@@ -324,7 +352,7 @@ class SyncEngine @Inject constructor(
                 dirty = false,
                 deletedAt = null,
             ),
-            payload.toItems(change.entityId, existingItems, now),
+            payload.toItemEntities(change.entityId, existingItems, now),
         )
     }
 
@@ -371,60 +399,18 @@ class SyncEngine @Inject constructor(
         }
 
     private suspend fun tokenRevoked(): SyncResult {
+        markTokenRevoked()
+        return SyncResult.Failure(SyncError.TokenRevoked)
+    }
+
+    private suspend fun markTokenRevoked() {
         configRepository.markAuthRevoked()
         syncState.setError("Reconnect this device")
-        return SyncResult.Failure(SyncError.TokenRevoked)
     }
 
     private suspend fun fail(error: SyncError, message: String): SyncResult {
         syncState.setError(message)
         return SyncResult.Failure(error)
-    }
-
-    private fun TrackPayload.toEntity(id: String, revision: Long, now: Long): TrackEntity =
-        TrackEntity(
-            id = id,
-            title = title,
-            artist = artist,
-            album = album,
-            albumArtist = albumArtist,
-            year = year,
-            trackNo = trackNo,
-            discNo = discNo,
-            genre = genre,
-            composer = composer,
-            comment = comment,
-            durationMs = durationMs,
-            format = format,
-            sampleRate = sampleRate,
-            channels = channels,
-            bitRate = bitRate,
-            relativePath = relativePath,
-            filePath = "",
-            fileSize = fileSize,
-            blobHash = blobHash,
-            artworkHash = artworkHash,
-            importedAt = now,
-            addedAt = now,
-            updatedAt = now,
-            lastPlayedAt = null,
-            baseRevision = revision,
-            dirty = false,
-            deletedAt = null,
-        )
-
-    private fun PlaylistPayload.toItems(
-        playlistId: String,
-        existing: Map<String, PlaylistItemEntity>,
-        now: Long,
-    ): List<PlaylistItemEntity> = items.map { item ->
-        PlaylistItemEntity(
-            id = item.id,
-            playlistId = playlistId,
-            trackId = item.trackId,
-            position = item.position,
-            addedAt = existing[item.id]?.addedAt ?: now,
-        )
     }
 
     private companion object {

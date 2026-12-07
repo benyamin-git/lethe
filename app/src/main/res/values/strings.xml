@@ -486,4 +486,64 @@
     <string name="recap_empty_year">No recap for %1$d</string>
     <string name="recap_empty_body">Play a song past halfway in %1$d to unlock it.</string>
     <string name="recap_page_of">Page %1$d of %2$d</string>
+
+    <string name="conflicts_title">Conflicts</string>
+    <string name="conflicts_intro">These edits happened on two devices. Review each one and choose what to keep.</string>
+    <string name="conflicts_empty_title">No conflicts</string>
+    <string name="conflicts_empty_body">Edits from your devices agree. Nothing needs review.</string>
+    <string name="conflicts_track_type">Track</string>
+    <string name="conflicts_playlist_type">Playlist</string>
+    <string name="conflicts_mine">Mine</string>
+    <string name="conflicts_server">Server</string>
+    <string name="conflicts_none">None</string>
+    <string name="conflicts_review">Review</string>
+    <string name="conflicts_apply">Apply choices</string>
+    <string name="conflicts_keep_mine">Keep all mine</string>
+    <string name="conflicts_keep_server">Keep all server</string>
+    <string name="conflicts_keep_my_edit">Keep my edit</string>
+    <string name="conflicts_delete_everywhere">Delete everywhere</string>
+    <string name="conflicts_keep_my_playlist">Keep my playlist</string>
+    <string name="conflicts_server_version">Keep server version</string>
+    <string name="conflicts_deleted_track">Deleted track</string>
+    <string name="conflicts_deleted_playlist">Deleted playlist</string>
+    <string name="conflicts_order">Track order</string>
+    <string name="conflicts_no_tracks">No tracks</string>
+    <string name="conflicts_explanation">Choose the value to keep for each field.</string>
+    <string name="conflicts_deleted_elsewhere">This was deleted on another device while you edited it here.</string>
+    <string name="conflicts_deleted_here">You deleted this on this device, but another device edited it.</string>
+    <string name="conflicts_field_title">Title</string>
+    <string name="conflicts_field_artist">Artist</string>
+    <string name="conflicts_field_album">Album</string>
+    <string name="conflicts_field_album_artist">Album artist</string>
+    <string name="conflicts_field_year">Year</string>
+    <string name="conflicts_field_track">Track number</string>
+    <string name="conflicts_field_disc">Disc number</string>
+    <string name="conflicts_field_genre">Genre</string>
+    <string name="conflicts_field_composer">Composer</string>
+    <string name="conflicts_field_comment">Comment</string>
+    <string name="conflicts_field_artwork">Artwork</string>
+    <string name="conflicts_field_audio">Audio file</string>
+    <string name="conflicts_field_name">Playlist name</string>
+    <string name="conflicts_field_description">Description</string>
+    <string name="conflicts_error_missing">This conflict no longer exists.</string>
+    <string name="conflicts_error_changed">The server changed again. Review the latest values.</string>
+    <string name="conflicts_error_offline">Can\'t reach the server. Check the network and try again.</string>
+    <string name="conflicts_error_token">The server rejected this device token. Reconnect in Sync settings.</string>
+    <string name="conflicts_error_server">The server returned an error. Try again.</string>
+    <string name="conflicts_error_unknown">Couldn\'t apply this choice.</string>
+    <string name="conflicts_banner_dismiss">Dismiss conflict reminder</string>
+    <string name="conflicts_banner_body">Edits from two devices disagree. Choose what to keep.</string>
+    <string name="settings_conflicts">Conflicts</string>
+    <plurals name="conflicts_field_count">
+        <item quantity="one">%d field</item>
+        <item quantity="other">%d fields</item>
+    </plurals>
+    <plurals name="conflicts_need_review">
+        <item quantity="one">%d conflict needs review</item>
+        <item quantity="other">%d conflicts need review</item>
+    </plurals>
+    <plurals name="conflicts_banner_title">
+        <item quantity="one">%d sync conflict needs your review</item>
+        <item quantity="other">%d sync conflicts need your review</item>
+    </plurals>
 </resources>

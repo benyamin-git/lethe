@@ -63,6 +63,10 @@ class FakeTrackDao(
         flowOf(storedById.values.sumOf { it.fileSize })
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
         storedById.values.firstOrNull { it.blobHash == hash }
+    override suspend fun getPendingDownloads(): List<TrackEntity> =
+        storedById.values.filter { track ->
+            track.downloadHash != null && track.deletedAt == null
+        }
     override suspend fun getByIds(ids: List<String>): List<TrackEntity> =
         ids.mapNotNull { id -> storedById[id] }
     override suspend fun upsert(track: TrackEntity) {

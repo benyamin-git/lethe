@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.benyamin.lethe.data.db.LetheDatabase
 import dev.benyamin.lethe.data.db.MIGRATION_1_2
 import dev.benyamin.lethe.data.db.MIGRATION_2_3
+import dev.benyamin.lethe.data.db.MIGRATION_3_4
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,7 +32,7 @@ class MigrationTest {
     )
 
     @Test
-    fun databaseIsVersionThreeAndCreatesEveryTable() {
+    fun databaseIsVersionFourAndCreatesEveryTable() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "migration-test.db"
         context.deleteDatabase(databaseName)
@@ -40,14 +41,14 @@ class MigrationTest {
             context,
             LetheDatabase::class.java,
             databaseName,
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
 
         try {
             runBlocking {
                 database.useWriterConnection { connection ->
                     connection.usePrepared("PRAGMA user_version") { statement ->
                         assertTrue(statement.step())
-                        assertEquals(3L, statement.getLong(0))
+                        assertEquals(4L, statement.getLong(0))
                     }
 
                     val tables = buildList {
@@ -174,6 +175,46 @@ class MigrationTest {
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' " +
                     "AND name = 'index_play_events_trackId_playedAtUtc'",
             ),
+        )
+    }
+
+    @Test
+    fun migrationFromThreeToFourAddsPendingDownloadHash() = runBlocking {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .deleteDatabase("migration-helper.db")
+        val versionThree = helper.createDatabase(3)
+        versionThree.execSQL(
+            """
+            INSERT INTO tracks (
+                id, title, artist, album, albumArtist, year, trackNo, discNo, genre,
+                composer, comment, durationMs, format, sampleRate, channels, bitRate,
+                relativePath, filePath, fileSize, blobHash, artworkHash, importedAt,
+                addedAt, updatedAt, lastPlayedAt, baseRevision, dirty, deletedAt
+            ) VALUES (
+                'track', 'Old Song', 'Artist', 'Album', 'Artist', 2026, 1, 1, 'Rock',
+                NULL, NULL, 180000, 'flac', 44100, 2, 320000,
+                'Root/track.flac', '/music/Root/track.flac', 1000, 'blob', NULL, 1000,
+                1000, 1000, NULL, NULL, 0, NULL
+            )
+            """.trimIndent(),
+        )
+
+        val migrated = helper.runMigrationsAndValidate(4, listOf(MIGRATION_3_4))
+
+        assertEquals(1L, migrated.queryLong("SELECT COUNT(*) FROM tracks"))
+        assertEquals(
+            "Old Song",
+            migrated.queryString("SELECT title FROM tracks WHERE id = 'track'"),
+        )
+        assertEquals(
+            1L,
+            migrated.queryLong(
+                "SELECT COUNT(*) FROM pragma_table_info('tracks') WHERE name = 'downloadHash'",
+            ),
+        )
+        assertEquals(
+            1L,
+            migrated.queryLong("SELECT COUNT(*) FROM tracks WHERE downloadHash IS NULL"),
         )
     }
 

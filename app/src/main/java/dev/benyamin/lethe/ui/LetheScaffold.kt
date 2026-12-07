@@ -29,6 +29,7 @@ fun LetheScaffold(
     navController: NavHostController,
     miniPlayer: @Composable () -> Unit = {},
     selectionActive: Boolean = false,
+    conflictCount: Int = 0,
     content: @Composable () -> Unit,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -44,7 +45,10 @@ fun LetheScaffold(
             if (showBottomBar) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     miniPlayer()
-                    BottomNav(currentRoute = currentRoute) { destination ->
+                    BottomNav(
+                        currentRoute = currentRoute,
+                        conflictCount = conflictCount,
+                    ) { destination ->
                         navController.navigate(destination.route) {
                             popUpTo(navController.graph.findStartDestination().id) {
                                 saveState = true

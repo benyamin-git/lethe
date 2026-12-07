@@ -49,7 +49,7 @@ import dev.benyamin.lethe.data.db.entity.TrackFtsEntity
         BlobTrashEntity::class,
         TrackFtsEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @ColumnTypeConverters(Converters::class)

@@ -263,5 +263,6 @@ class SettingsUiTest {
         openLibraryData = openLibraryData,
         openStatsData = openStatsData,
         openSync = openSync,
+        openConflicts = {},
     )
 }

@@ -18,7 +18,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -47,6 +51,7 @@ fun HomeTab(
 ) {
     val colors = LocalLetheColors.current
     val home = state.home
+    var dismissedCount by rememberSaveable { mutableStateOf<Int?>(null) }
     val dateLabel = remember {
         LocalDate.now()
             .format(DateTimeFormatter.ofPattern("EEEE, d MMM"))
@@ -88,6 +93,17 @@ fun HomeTab(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
+                )
+            }
+        }
+
+        if (home.conflictCount > 0 && dismissedCount != home.conflictCount) {
+            item {
+                ConflictBanner(
+                    count = home.conflictCount,
+                    onClick = actions.openConflicts,
+                    modifier = Modifier.padding(top = 12.dp),
+                    onDismiss = { dismissedCount = home.conflictCount },
                 )
             }
         }

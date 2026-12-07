@@ -63,6 +63,10 @@ class FakeConflictDao : ConflictDao {
 
     override suspend fun getAll(): List<ConflictEntity> = rows.values.toList()
 
+    override suspend fun get(id: String): ConflictEntity? = rows[id]
+
+    override fun observeById(id: String): Flow<ConflictEntity?> = flowOf(rows[id])
+
     override suspend fun insert(conflict: ConflictEntity) {
         rows[conflict.id] = conflict
     }
@@ -83,6 +87,12 @@ class FakeConflictDao : ConflictDao {
 
     override suspend fun delete(id: String) {
         rows.remove(id)
+    }
+
+    override suspend fun deleteForEntity(entityType: String, entityId: String) {
+        rows.values.removeAll { conflict ->
+            conflict.entityType == entityType && conflict.entityId == entityId
+        }
     }
 
     override suspend fun deleteAll() {

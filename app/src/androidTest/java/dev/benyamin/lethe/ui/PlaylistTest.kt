@@ -168,6 +168,7 @@ class PlaylistTest {
         openFolder = {},
         openStats = {},
         openSearch = {},
+        openConflicts = {},
         setSongSort = {},
         setSongFilter = {},
         createPlaylist = createPlaylist,

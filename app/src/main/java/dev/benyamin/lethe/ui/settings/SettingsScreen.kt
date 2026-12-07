@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -180,6 +181,24 @@ fun SettingsScreen(
                         )
                     },
                 )
+                if (state.sync.conflictCount > 0) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_conflicts),
+                        subtitle = pluralStringResource(
+                            R.plurals.conflicts_need_review,
+                            state.sync.conflictCount,
+                            state.sync.conflictCount,
+                        ),
+                        modifier = Modifier.testTag("settings-conflicts"),
+                        interaction = Modifier.clickable(
+                            role = Role.Button,
+                            onClick = actions.openConflicts,
+                        ),
+                        trailing = {
+                            SettingsValue(stringResource(R.string.conflicts_review))
+                        },
+                    )
+                }
             }
         }
 

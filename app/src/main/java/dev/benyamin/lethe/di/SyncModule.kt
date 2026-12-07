@@ -15,6 +15,7 @@ import dev.benyamin.lethe.data.sync.AuthInterceptor
 import dev.benyamin.lethe.data.sync.ConnectivitySyncObserver
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.KeystoreTokenStore
+import dev.benyamin.lethe.data.sync.MutationPusher
 import dev.benyamin.lethe.data.sync.SyncApiFactory
 import dev.benyamin.lethe.data.sync.SyncEngine
 import dev.benyamin.lethe.data.sync.SyncRunner
@@ -74,6 +75,11 @@ object SyncModule {
     @Provides
     @Singleton
     fun provideSyncRunner(engine: SyncEngine): SyncRunner = SyncRunner { engine.sync() }
+
+    @Provides
+    @Singleton
+    fun provideMutationPusher(engine: SyncEngine): MutationPusher =
+        MutationPusher { mutations -> engine.push(mutations) }
 }
 
 @Module

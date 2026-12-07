@@ -249,6 +249,7 @@ class LibraryTabsTest {
         openFolder = {},
         openStats = {},
         openSearch = {},
+        openConflicts = {},
         setSongSort = setSongSort,
         setSongFilter = setSongFilter,
         createPlaylist = { _, _, _ -> },

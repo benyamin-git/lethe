@@ -70,6 +70,7 @@ fun LetheApp() {
             playbackState = playbackState,
             onPlayPause = playbackViewModel::togglePlayPause,
             themeMode = settingsState.theme,
+            conflictCount = settingsState.sync.conflictCount,
             startDestination = start,
             unavailableTrack = unavailableTrack,
             onRemoveUnavailable = playbackViewModel::removeUnavailableTrack,
@@ -83,6 +84,7 @@ fun LetheRoot(
     playbackState: NowPlayingUiState = NowPlayingUiState(),
     onPlayPause: () -> Unit = {},
     themeMode: ThemeMode = ThemeMode.System,
+    conflictCount: Int = 0,
     startDestination: String = Destination.Library.route,
     unavailableTrack: UnavailableTrack? = null,
     canDownloadUnavailable: Boolean = false,
@@ -117,6 +119,7 @@ fun LetheRoot(
         LetheScaffold(
             navController = navController,
             selectionActive = bulkState.selection.active,
+            conflictCount = conflictCount,
             miniPlayer = {
                 if (playbackState.track != null) {
                     MiniPlayer(

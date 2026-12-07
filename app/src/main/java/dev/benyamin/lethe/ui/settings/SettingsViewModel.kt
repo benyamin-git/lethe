@@ -52,6 +52,7 @@ data class SettingsActions(
     val openLibraryData: () -> Unit,
     val openStatsData: () -> Unit,
     val openSync: () -> Unit,
+    val openConflicts: () -> Unit,
 )
 
 @HiltViewModel

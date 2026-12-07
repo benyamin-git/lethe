@@ -46,4 +46,10 @@ data class TrackEntity(
     val baseRevision: Long?,
     val dirty: Boolean,
     val deletedAt: Long?,
+    /**
+     * Server blob that should replace the local file once it is downloaded and
+     * verified. The current [blobHash] and [filePath] stay valid until then, so
+     * playback keeps working while a conflict or tag rewrite is resolved.
+     */
+    val downloadHash: String? = null,
 )

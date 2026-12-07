@@ -65,6 +65,10 @@ sealed interface Destination {
         override val route = "conflicts"
     }
 
+    data class ConflictDetail(val id: String) : Destination {
+        override val route = "conflicts/${Uri.encode(id)}"
+    }
+
     data object Onboarding : Destination {
         override val route = "onboarding"
     }
@@ -108,6 +112,8 @@ const val TAG_EDITOR_ROUTE = "tag-editor/{trackId}"
 const val PLAYLIST_ROUTE = "playlist/{id}"
 const val YEAR_REVIEW_ROUTE = "year-review/{year}"
 const val YEAR_REVIEW_YEAR_ARG = "year"
+const val CONFLICT_DETAIL_ROUTE = "conflicts/{conflictId}"
+const val CONFLICT_ID_ARG = "conflictId"
 
 val topLevelDestinations = listOf(
     Destination.Library,

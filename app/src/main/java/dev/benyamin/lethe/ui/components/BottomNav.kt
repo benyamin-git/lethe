@@ -4,14 +4,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,6 +40,7 @@ import dev.benyamin.lethe.ui.theme.LocalLetheSpacing
 @Composable
 fun BottomNav(
     currentRoute: String?,
+    conflictCount: Int = 0,
     onNavigate: (Destination) -> Unit,
 ) {
     val colors = LocalLetheColors.current
@@ -60,6 +64,13 @@ fun BottomNav(
                 NavItem(
                     destination = destination,
                     selected = currentRoute == destination.route,
+                    badge = if (
+                        destination == Destination.Settings && conflictCount > 0
+                    ) {
+                        conflictCount
+                    } else {
+                        0
+                    },
                     onClick = { onNavigate(destination) },
                     modifier = Modifier.weight(1f),
                 )
@@ -74,6 +85,7 @@ private fun NavItem(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    badge: Int = 0,
 ) {
     val colors = LocalLetheColors.current
     val contentColor = if (selected) colors.onPrimary else colors.textSecondary
@@ -90,12 +102,25 @@ private fun NavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            painter = icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(20.dp),
-        )
+        Box(contentAlignment = Alignment.TopEnd) {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier
+                    .size(20.dp)
+                    .testTag("nav-icon-${destination.route}"),
+            )
+            if (badge > 0) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = 4.dp, y = (-2).dp)
+                        .size(8.dp)
+                        .background(if (selected) colors.onPrimary else colors.warning, CircleShape)
+                        .testTag("nav-badge-${destination.route}"),
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,

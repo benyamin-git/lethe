@@ -24,3 +24,12 @@ val MIGRATION_2_3 = Migration(2, 3) { connection ->
             "ON `play_events` (`trackId`, `playedAtUtc`)",
     )
 }
+
+/**
+ * A pending replacement blob lives beside the active hash so a conflict
+ * resolution or a remote tag rewrite never breaks playback before the new
+ * file has been verified.
+ */
+val MIGRATION_3_4 = Migration(3, 4) { connection ->
+    connection.execSQL("ALTER TABLE `tracks` ADD COLUMN `downloadHash` TEXT")
+}
