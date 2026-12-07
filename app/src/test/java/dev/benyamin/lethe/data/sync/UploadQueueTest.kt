@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.data.sync
 
+import dev.benyamin.lethe.data.FakeExclusionDao
 import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.LibraryStorage
@@ -21,6 +22,7 @@ class UploadQueueTest {
 
     private lateinit var storage: LibraryStorage
     private lateinit var trackDao: FakeTrackDao
+    private lateinit var exclusions: FakeExclusionDao
     private lateinit var queue: UploadQueue
     private val uploaded = mutableListOf<String>()
     private val failures = mutableMapOf<String, SyncError>()
@@ -29,10 +31,12 @@ class UploadQueueTest {
     fun setUp() {
         storage = UploadTestStorage(temporaryFolder.newFolder("library"))
         trackDao = FakeTrackDao()
+        exclusions = FakeExclusionDao()
         uploaded.clear()
         failures.clear()
         queue = UploadQueue(
             trackDao = trackDao,
+            exclusionDao = exclusions,
             storage = storage,
             uploader = BlobUploader { hash, _, _ ->
                 uploaded += hash

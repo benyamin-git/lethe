@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.benyamin.lethe.data.library.ExclusionRepository
 import dev.benyamin.lethe.data.playlist.PlaylistDetail
 import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.playback.PlaybackController
@@ -23,12 +24,15 @@ data class PlaylistActions(
     val move: (fromIndex: Int, toIndex: Int) -> Unit = { _, _ -> },
     val remove: (itemId: String) -> Unit = {},
     val openMerge: (String) -> Unit = {},
+    val removeFromDevice: (String) -> Unit = {},
+    val downloadTrack: (String) -> Unit = {},
 )
 
 @HiltViewModel
 class PlaylistViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val playbackController: PlaybackController,
+    private val exclusions: ExclusionRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -75,6 +79,14 @@ class PlaylistViewModel @Inject constructor(
         viewModelScope.launch {
             playlistRepository.removeItem(id, itemId)
         }
+    }
+
+    fun removeFromDevice(trackId: String) {
+        viewModelScope.launch { exclusions.excludeTrack(trackId) }
+    }
+
+    fun downloadTrack(trackId: String) {
+        viewModelScope.launch { exclusions.restoreTrack(trackId) }
     }
 
     private fun startPlayback(shuffle: Boolean) {

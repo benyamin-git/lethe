@@ -63,6 +63,8 @@ data class Track(
     val addedAt: Long,
     val lastPlayedAt: Long?,
     val availability: TrackAvailability,
+    /** False until the server has a copy, so removal cannot lose the only file. */
+    val canExclude: Boolean = false,
 )
 
 fun TrackEntity.toTrack(
@@ -98,4 +100,5 @@ fun TrackEntity.toTrack(
     addedAt = addedAt,
     lastPlayedAt = lastPlayedAt,
     availability = availability,
+    canExclude = (baseRevision ?: 0) > 0 && !dirty,
 )

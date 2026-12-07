@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.data.sync
 
+import dev.benyamin.lethe.data.FakeExclusionDao
 import dev.benyamin.lethe.data.FakePlayEventDao
 import dev.benyamin.lethe.data.FakePlaylistDao
 import dev.benyamin.lethe.data.FakeTrackDao
@@ -40,8 +41,10 @@ class SyncEngineTest {
     )
     private val selector = ServerUrlSelector(configs, dataStore, clock)
     private val tracks = FakeTrackDao()
+    private val exclusions = FakeExclusionDao()
     private val uploads = UploadQueue(
         trackDao = tracks,
+        exclusionDao = exclusions,
         storage = object : LibraryStorage {
             private val root = File("build/tmp/sync-engine-test").apply { mkdirs() }
 
@@ -65,7 +68,7 @@ class SyncEngineTest {
     private val conflicts = FakeConflictDao()
     private val stateDao = FakeSyncStateDao()
     private val state = SyncStateRepository(stateDao, clock)
-    private val mutations = MutationBuilder(tracks, playlists, events, conflicts, json)
+    private val mutations = MutationBuilder(tracks, playlists, events, conflicts, exclusions, json)
     private val factory = FakeSyncApiFactory()
     private val engine = SyncEngine(
         apiFactory = factory,

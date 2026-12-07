@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.data.library
 
 import androidx.paging.PagingSource
+import dev.benyamin.lethe.data.FakeExclusionDao
 import dev.benyamin.lethe.data.FakeFolderDao
 import dev.benyamin.lethe.data.artwork.ArtworkProcessor
 import dev.benyamin.lethe.data.artwork.ArtworkRepository
@@ -55,6 +56,7 @@ class ImportManagerTest {
         syncRequests = 0
         uploadQueue = UploadQueue(
             trackDao = trackDao,
+            exclusionDao = FakeExclusionDao(),
             storage = storage,
             uploader = BlobUploader { hash, _, _ -> TransferResult.Success(hash, 0) },
         )

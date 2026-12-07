@@ -210,6 +210,9 @@ class MirrorManager @Inject constructor(
     private suspend fun applyDownloaded(ref: BlobRef) {
         val trackId = ref.trackId ?: return
         val relativePath = ref.relativePath ?: return
+        if (exclusionDao.isExcluded(trackId)) {
+            return
+        }
         val track = trackDao.getById(trackId) ?: return
         val canonical = track.downloadHash ?: track.blobHash
         if (canonical != ref.hash) {

@@ -18,6 +18,9 @@ interface ExclusionDao {
     @Query("SELECT EXISTS(SELECT 1 FROM exclusions WHERE trackId = :trackId)")
     fun observeIsExcluded(trackId: String): Flow<Boolean>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM exclusions WHERE trackId = :trackId)")
+    suspend fun isExcluded(trackId: String): Boolean
+
     @Upsert
     suspend fun insert(exclusion: ExclusionEntity)
 

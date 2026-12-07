@@ -124,6 +124,7 @@ class UploadOrderTest {
         )
         uploads = UploadQueue(
             trackDao = database.trackDao(),
+            exclusionDao = database.exclusionDao(),
             storage = storage,
             uploader = { hash, file, onProgress -> transfers.upload(hash, file, onProgress) },
         )
@@ -142,6 +143,7 @@ class UploadOrderTest {
                 playlistDao = database.playlistDao(),
                 playEventDao = database.playEventDao(),
                 conflictDao = database.conflictDao(),
+                exclusionDao = database.exclusionDao(),
                 json = json,
             ),
             uploads = uploads,

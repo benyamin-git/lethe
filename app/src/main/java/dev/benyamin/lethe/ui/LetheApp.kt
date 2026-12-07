@@ -76,6 +76,8 @@ fun LetheApp() {
             conflictCount = settingsState.sync.conflictCount,
             startDestination = start,
             unavailableTrack = unavailableTrack,
+            canDownloadUnavailable = unavailableTrack?.canDownload == true,
+            onDownloadUnavailable = playbackViewModel::downloadUnavailableTrack,
             onRemoveUnavailable = playbackViewModel::removeUnavailableTrack,
             onDismissUnavailable = playbackViewModel::dismissUnavailable,
         )

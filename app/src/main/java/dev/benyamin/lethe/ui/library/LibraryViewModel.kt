@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.library.AlbumSummary
 import dev.benyamin.lethe.data.library.ArtistSummary
+import dev.benyamin.lethe.data.library.ExclusionRepository
 import dev.benyamin.lethe.data.library.FolderSummary
 import dev.benyamin.lethe.data.library.GenreSummary
 import dev.benyamin.lethe.data.library.LibraryRepository
@@ -79,6 +80,8 @@ data class LibraryActions(
     val setSongFilter: (SongFilter) -> Unit,
     val createPlaylist: (name: String, description: String, onCreated: (String) -> Unit) -> Unit,
     val openMerge: (String) -> Unit = {},
+    val removeFromDevice: (String) -> Unit = {},
+    val downloadTrack: (String) -> Unit = {},
 )
 
 @HiltViewModel
@@ -91,6 +94,7 @@ class LibraryViewModel @Inject constructor(
     conflictRepository: ConflictRepository,
     trackDao: TrackDao,
     private val mirrorManager: MirrorManager,
+    private val exclusions: ExclusionRepository,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -199,6 +203,14 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             onCreated(playlistRepository.create(name, description))
         }
+    }
+
+    fun removeFromDevice(trackId: String) {
+        viewModelScope.launch { exclusions.excludeTrack(trackId) }
+    }
+
+    fun downloadTrack(trackId: String) {
+        viewModelScope.launch { exclusions.restoreTrack(trackId) }
     }
 
     private data class Summaries(

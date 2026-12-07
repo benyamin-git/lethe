@@ -65,7 +65,7 @@ class FakeTrackDao(
     }
     override fun observeCount(): Flow<Int> = flowOf(storedById.size)
     override fun observeLibrarySize(): Flow<Long> =
-        flowOf(storedById.values.sumOf { it.fileSize })
+        flowOf(storedById.values.filter { it.filePath.isNotBlank() }.sumOf { it.fileSize })
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
         storedById.values.firstOrNull { it.blobHash == hash }
     override suspend fun countLiveByBlobHash(hash: String): Int =
@@ -442,6 +442,9 @@ class FakeExclusionDao(
 
     override fun observeIsExcluded(trackId: String): Flow<Boolean> =
         state.map { entries -> entries.any { entry -> entry.trackId == trackId } }
+
+    override suspend fun isExcluded(trackId: String): Boolean =
+        state.value.any { entry -> entry.trackId == trackId }
 
     override suspend fun insert(exclusion: ExclusionEntity) {
         state.update { entries ->

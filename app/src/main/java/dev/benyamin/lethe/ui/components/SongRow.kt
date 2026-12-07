@@ -49,6 +49,8 @@ fun SongRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onMerge: (() -> Unit)? = null,
+    onRemoveFromDevice: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null,
 ) {
     val colors = LocalLetheColors.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -131,7 +133,12 @@ fun SongRow(
         if (trailing != null) {
             trailing()
         }
-        if (onMerge != null) {
+        val removable = track.canExclude && track.availability != TrackAvailability.Excluded
+        val downloadable = track.availability == TrackAvailability.Excluded
+        if (onMerge != null ||
+            (onRemoveFromDevice != null && removable) ||
+            (onDownload != null && downloadable)
+        ) {
             Box {
                 IconButton(
                     onClick = { menuOpen = true },
@@ -153,14 +160,36 @@ fun SongRow(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.merge_menu)) },
-                        onClick = {
-                            menuOpen = false
-                            onMerge()
-                        },
-                        modifier = Modifier.testTag("song-merge-${track.id}"),
-                    )
+                    if (onMerge != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.merge_menu)) },
+                            onClick = {
+                                menuOpen = false
+                                onMerge()
+                            },
+                            modifier = Modifier.testTag("song-merge-${track.id}"),
+                        )
+                    }
+                    if (onRemoveFromDevice != null && removable) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.song_remove_device)) },
+                            onClick = {
+                                menuOpen = false
+                                onRemoveFromDevice()
+                            },
+                            modifier = Modifier.testTag("song-remove-${track.id}"),
+                        )
+                    }
+                    if (onDownload != null && downloadable) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.song_download)) },
+                            onClick = {
+                                menuOpen = false
+                                onDownload()
+                            },
+                            modifier = Modifier.testTag("song-download-${track.id}"),
+                        )
+                    }
                 }
             }
         }

@@ -70,6 +70,7 @@ data class UnavailableTrack(
     val trackId: String,
     val title: String,
     val artist: String,
+    val canDownload: Boolean = false,
 )
 
 data class PlayerUiState(
@@ -166,6 +167,7 @@ class PlaybackController @Inject constructor(
                             trackId = event.trackId,
                             title = track?.title.orEmpty(),
                             artist = track?.artist.orEmpty(),
+                            canDownload = track?.canExclude == true
                         )
                     }
                 }

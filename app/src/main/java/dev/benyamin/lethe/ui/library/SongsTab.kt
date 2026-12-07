@@ -217,6 +217,16 @@ fun SongsTab(
                             } else {
                                 { actions.openMerge(track.id) }
                             },
+                            onRemoveFromDevice = if (selection.active) {
+                                null
+                            } else {
+                                { actions.removeFromDevice(track.id) }
+                            },
+                            onDownload = if (selection.active) {
+                                null
+                            } else {
+                                { actions.downloadTrack(track.id) }
+                            },
                         )
                         if (index < items.itemCount - 1) {
                             HorizontalDivider(

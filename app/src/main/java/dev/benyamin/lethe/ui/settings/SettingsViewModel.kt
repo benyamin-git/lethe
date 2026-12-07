@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.benyamin.lethe.BuildConfig
 import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.library.ExclusionRepository
 import dev.benyamin.lethe.data.library.LibraryScanner
 import dev.benyamin.lethe.data.library.RescanResult
 import dev.benyamin.lethe.data.logging.DebugLogStore
@@ -38,6 +39,7 @@ data class SettingsUiState(
     val rescanFailed: Boolean = false,
     val sync: SettingsSyncState = SettingsSyncState(),
     val storage: MirrorStatus = MirrorStatus(),
+    val exclusionCount: Int = 0,
 )
 
 data class SettingsSyncState(
@@ -56,6 +58,8 @@ data class SettingsActions(
     val openStatsData: () -> Unit,
     val openSync: () -> Unit,
     val openConflicts: () -> Unit,
+    val openStorage: () -> Unit = {},
+    val openExclusions: () -> Unit = {},
 )
 
 @HiltViewModel
@@ -66,6 +70,7 @@ class SettingsViewModel @Inject constructor(
     private val libraryScanner: LibraryScanner,
     configRepository: ServerConfigRepository,
     conflictDao: ConflictDao,
+    exclusions: ExclusionRepository,
     private val mirrorManager: MirrorManager,
 ) : ViewModel() {
 
@@ -99,8 +104,10 @@ class SettingsViewModel @Inject constructor(
         },
         configRepository.config,
         conflictDao.observeCount(),
-        mirrorManager.status,
-    ) { core, config, conflicts, storage ->
+        combine(mirrorManager.status, exclusions.observeAll()) { storage, rows ->
+            storage to rows.size
+        },
+    ) { core, config, conflicts, storageAndExclusions ->
         SettingsUiState(
             theme = core.theme,
             librarySize = core.librarySize,
@@ -113,7 +120,8 @@ class SettingsViewModel @Inject constructor(
                 serverName = config?.name,
                 conflictCount = conflicts,
             ),
-            storage = storage,
+            storage = storageAndExclusions.first,
+            exclusionCount = storageAndExclusions.second,
         )
     }.stateIn(
         scope = viewModelScope,

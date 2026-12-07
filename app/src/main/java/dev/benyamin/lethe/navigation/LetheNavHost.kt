@@ -70,6 +70,10 @@ import dev.benyamin.lethe.ui.settings.StatsDataViewModel
 import dev.benyamin.lethe.ui.stats.StatsActions
 import dev.benyamin.lethe.ui.stats.StatsScreen
 import dev.benyamin.lethe.ui.stats.StatsViewModel
+import dev.benyamin.lethe.ui.sync.ExclusionsScreen
+import dev.benyamin.lethe.ui.sync.StorageActions
+import dev.benyamin.lethe.ui.sync.StorageScreen
+import dev.benyamin.lethe.ui.sync.StorageViewModel
 import dev.benyamin.lethe.ui.sync.SyncSetupActions
 import dev.benyamin.lethe.ui.sync.SyncSetupScreen
 import dev.benyamin.lethe.ui.sync.SyncViewModel
@@ -158,6 +162,7 @@ fun LetheNavHost(
                 onBack = { navController.popBackStack() },
                 selection = selection,
                 selectionActions = selectionActions,
+                onRemoveFromDevice = viewModel::removeAlbumFromDevice,
             )
         }
         composable(ARTIST_ROUTE) {
@@ -346,9 +351,48 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    openStorage = {
+                        navController.navigate(Destination.Storage.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    openExclusions = {
+                        navController.navigate(Destination.Exclusions.route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
                 exportedLogs = exportedLogs,
                 onLogsShareHandled = viewModel::onLogsShareHandled,
+            )
+        }
+        composable(Destination.Storage.route) {
+            val viewModel: StorageViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            StorageScreen(
+                state = state,
+                actions = StorageActions(
+                    restoreTrack = viewModel::restoreTrack,
+                    restoreAll = viewModel::restoreAll,
+                    openExclusions = {
+                        navController.navigate(Destination.Exclusions.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                ),
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Destination.Exclusions.route) {
+            val viewModel: StorageViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            ExclusionsScreen(
+                exclusions = state.exclusions,
+                onRestore = viewModel::restoreTrack,
+                onRestoreAll = viewModel::restoreAll,
+                onBack = { navController.popBackStack() },
             )
         }
         composable(Destination.SyncSetup.route) {

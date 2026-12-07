@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.data.sync
 
 import dev.benyamin.lethe.data.db.dao.ConflictDao
+import dev.benyamin.lethe.data.db.dao.ExclusionDao
 import dev.benyamin.lethe.data.db.dao.PlayEventDao
 import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
@@ -29,6 +30,7 @@ class MutationBuilder @Inject constructor(
     private val playlistDao: PlaylistDao,
     private val playEventDao: PlayEventDao,
     private val conflictDao: ConflictDao,
+    private val exclusionDao: ExclusionDao,
     private val json: Json,
 ) {
 
@@ -40,10 +42,14 @@ class MutationBuilder @Inject constructor(
 
     suspend fun build(blockedBlobHashes: Set<String> = emptySet()): List<PendingMutation> {
         val conflicted = conflictDao.conflictedKeys().toSet()
+        // Local exclusions are not server state: an excluded track upsert is
+        // parked (not a blocked upload) so it does not make every sync partial.
+        val excluded = exclusionDao.getAll().map { exclusion -> exclusion.trackId }.toSet()
 
         val tracks = trackDao.getDirty()
             .filter { track ->
                 "track:${track.id}" !in conflicted &&
+                    (track.deletedAt != null || track.id !in excluded) &&
                     (
                         track.deletedAt != null ||
                             track.blobHash == null ||

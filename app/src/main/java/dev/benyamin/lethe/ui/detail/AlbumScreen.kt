@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -15,6 +18,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.components.DetailHeader
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.PlayShuffleRow
@@ -36,6 +40,7 @@ fun AlbumScreen(
     modifier: Modifier = Modifier,
     selection: SelectionState = SelectionState(),
     selectionActions: SelectionActions = SelectionActions(),
+    onRemoveFromDevice: (() -> Unit)? = null,
 ) {
     val colors = LocalLetheColors.current
     val songCount = pluralStringResource(
@@ -77,6 +82,25 @@ fun AlbumScreen(
         }
         if (!selection.active && state.tracks.isNotEmpty()) {
             PlayShuffleRow(onPlay = actions.play, onShuffle = actions.shuffle)
+            val removable = state.tracks
+                .filter { track -> track.availability != TrackAvailability.Excluded }
+            if (onRemoveFromDevice != null &&
+                removable.isNotEmpty() &&
+                removable.all { track -> track.canExclude }
+            ) {
+                TextButton(
+                    onClick = onRemoveFromDevice,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .testTag("album-remove-device"),
+                ) {
+                    Text(
+                        text = stringResource(R.string.album_remove_device),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.textSecondary,
+                    )
+                }
+            }
         }
         ListPanel(
             modifier = Modifier

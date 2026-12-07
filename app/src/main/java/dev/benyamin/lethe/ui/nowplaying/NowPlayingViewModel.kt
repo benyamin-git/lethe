@@ -3,6 +3,7 @@ package dev.benyamin.lethe.ui.nowplaying
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.benyamin.lethe.data.library.ExclusionRepository
 import dev.benyamin.lethe.data.library.LibraryRepository
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.settings.SettingsRepository
@@ -44,6 +45,7 @@ class NowPlayingViewModel @Inject constructor(
     queueRepository: QueueRepository,
     settingsRepository: SettingsRepository,
     private val libraryRepository: LibraryRepository,
+    private val exclusions: ExclusionRepository,
 ) : ViewModel() {
 
     val unavailable: StateFlow<UnavailableTrack?> = playbackController.unavailable
@@ -101,6 +103,14 @@ class NowPlayingViewModel @Inject constructor(
 
     fun dismissUnavailable() {
         playbackController.dismissUnavailable()
+    }
+
+    fun downloadUnavailableTrack() {
+        val trackId = unavailable.value?.trackId ?: return
+        viewModelScope.launch {
+            exclusions.restoreTrack(trackId)
+            playbackController.dismissUnavailable()
+        }
     }
 
     fun removeUnavailableTrack() {

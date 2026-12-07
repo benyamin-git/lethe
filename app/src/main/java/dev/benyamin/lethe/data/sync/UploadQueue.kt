@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.data.sync
 
+import dev.benyamin.lethe.data.db.dao.ExclusionDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.library.LibraryStorage
 import java.io.File
@@ -7,7 +8,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -48,6 +49,7 @@ fun interface BlobUploader {
 @Singleton
 class UploadQueue @Inject constructor(
     private val trackDao: TrackDao,
+    private val exclusionDao: ExclusionDao,
     private val storage: LibraryStorage,
     private val uploader: BlobUploader,
 ) {
@@ -61,9 +63,13 @@ class UploadQueue @Inject constructor(
         }
     }
 
-    fun observe(): Flow<List<UploadRequest>> = trackDao.observeDirty().map { tracks ->
+    fun observe(): Flow<List<UploadRequest>> = combine(
+        trackDao.observeDirty(),
+        exclusionDao.observeAll(),
+    ) { tracks, exclusions ->
+        val excluded = exclusions.map { exclusion -> exclusion.trackId }.toSet()
         tracks.asSequence()
-            .filter { track -> track.deletedAt == null }
+            .filter { track -> track.deletedAt == null && track.id !in excluded }
             .flatMap { track ->
                 val audio = track.blobHash?.let { hash ->
                     sequenceOf(
@@ -100,10 +106,13 @@ class UploadQueue @Inject constructor(
         val requestedIds = requested.value
         requested.value = emptyList()
         val order = requestedIds.withIndex().associate { (index, id) -> id to index }
+        // Excluded rows are intentionally absent from this device; uploading
+        // their blobs would only block the next push, so they wait for restore.
+        val excluded = exclusionDao.getAll().map { exclusion -> exclusion.trackId }.toSet()
 
         val pending = LinkedHashMap<String, PendingUpload>()
         trackDao.getDirty()
-            .filter { track -> track.deletedAt == null }
+            .filter { track -> track.deletedAt == null && track.id !in excluded }
             .sortedBy { track -> order[track.id] ?: Int.MAX_VALUE }
             .forEach { track ->
                 track.blobHash?.let { hash ->

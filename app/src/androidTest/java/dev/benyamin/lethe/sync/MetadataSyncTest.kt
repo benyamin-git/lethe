@@ -272,10 +272,12 @@ class MetadataSyncTest {
             playlistDao = database.playlistDao(),
             playEventDao = database.playEventDao(),
             conflictDao = database.conflictDao(),
+            exclusionDao = database.exclusionDao(),
             json = json,
         )
         val uploads = UploadQueue(
             trackDao = database.trackDao(),
+            exclusionDao = database.exclusionDao(),
             storage = object : LibraryStorage {
                 private val root = File(context.cacheDir, "metadata-sync").apply { mkdirs() }
 

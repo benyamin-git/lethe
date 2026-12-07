@@ -119,12 +119,27 @@ fun SettingsScreen(
                             FileSize.format(state.storage.freeBytes),
                         )
                     },
-                    modifier = Modifier.testTag(
-                        if (state.storage.lowStorage) {
-                            "settings-storage-warning"
-                        } else {
-                            "settings-storage"
-                        },
+                    modifier = Modifier
+                        .testTag(
+                            if (state.storage.lowStorage) {
+                                "settings-storage-warning"
+                            } else {
+                                "settings-storage"
+                            },
+                        )
+                        .clickable(role = Role.Button, onClick = actions.openStorage),
+                )
+                SettingsRow(
+                    title = stringResource(R.string.settings_exclusions),
+                    subtitle = pluralStringResource(
+                        R.plurals.settings_exclusions_count,
+                        state.exclusionCount,
+                        state.exclusionCount,
+                    ),
+                    modifier = Modifier.testTag("settings-exclusions"),
+                    interaction = Modifier.clickable(
+                        role = Role.Button,
+                        onClick = actions.openExclusions,
                     ),
                 )
                 SettingsRow(
