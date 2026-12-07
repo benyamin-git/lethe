@@ -13,10 +13,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_env_filter(EnvFilter::try_new(&config.log).unwrap_or_else(|_| EnvFilter::new("info")))
         .init();
 
+    let state = AppState::new(config).await?;
+
     let listener = TcpListener::bind(bind).await?;
     tracing::info!(%bind, "lethe server listening");
 
-    axum::serve(listener, app(AppState::new(config)))
+    axum::serve(listener, app(state))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
 

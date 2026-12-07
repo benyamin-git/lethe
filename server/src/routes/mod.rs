@@ -1,4 +1,5 @@
 pub mod health;
+pub mod status;
 
 use axum::Router;
 use axum::routing::get;
@@ -10,6 +11,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/health", get(health::health))
         .route("/version", get(health::version))
+        .route("/api/v1/status", get(status::status))
         .fallback(health::fallback)
         .layer(TraceLayer::new_for_http())
 }

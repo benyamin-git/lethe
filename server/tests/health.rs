@@ -4,14 +4,18 @@ use http_body_util::BodyExt;
 use lethe_server::app;
 use lethe_server::config::Config;
 use lethe_server::state::AppState;
-use std::sync::Arc;
+use tempfile::TempDir;
 use tower::ServiceExt;
 
-fn test_state() -> AppState {
-    let config = Config::from_vars(Vec::<(String, String)>::new()).expect("defaults");
-    AppState {
-        config: Arc::new(config),
-    }
+async fn test_state() -> (AppState, TempDir) {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let vars = vec![(
+        "LETHE_DATA_DIR".to_string(),
+        dir.path().to_string_lossy().into_owned(),
+    )];
+    let config = Config::from_vars(vars).expect("config");
+    let state = AppState::new(config).await.expect("state");
+    (state, dir)
 }
 
 async fn body_json(response: axum::response::Response) -> serde_json::Value {
@@ -26,7 +30,8 @@ async fn body_json(response: axum::response::Response) -> serde_json::Value {
 
 #[tokio::test]
 async fn health_reports_ok_and_version() {
-    let response = app(test_state())
+    let (state, _dir) = test_state().await;
+    let response = app(state)
         .oneshot(Request::get("/health").body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -39,7 +44,8 @@ async fn health_reports_ok_and_version() {
 
 #[tokio::test]
 async fn version_reports_api_v1() {
-    let response = app(test_state())
+    let (state, _dir) = test_state().await;
+    let response = app(state)
         .oneshot(Request::get("/version").body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -52,7 +58,8 @@ async fn version_reports_api_v1() {
 
 #[tokio::test]
 async fn unknown_route_uses_the_error_shape() {
-    let response = app(test_state())
+    let (state, _dir) = test_state().await;
+    let response = app(state)
         .oneshot(Request::get("/nope").body(Body::empty()).unwrap())
         .await
         .unwrap();
