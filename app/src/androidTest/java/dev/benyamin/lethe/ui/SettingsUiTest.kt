@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.benyamin.lethe.data.library.RescanResult
+import dev.benyamin.lethe.data.settings.NetworkPolicy
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
 import dev.benyamin.lethe.ui.settings.SettingsSyncState
@@ -22,6 +23,8 @@ import dev.benyamin.lethe.ui.settings.SettingsUiState
 import dev.benyamin.lethe.ui.settings.StatsDataScreen
 import dev.benyamin.lethe.ui.settings.StatsDataUiState
 import dev.benyamin.lethe.ui.settings.StatsExportJobState
+import dev.benyamin.lethe.ui.sync.NetworkSettingsActions
+import dev.benyamin.lethe.ui.sync.NetworkSettingsScreen
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -225,6 +228,60 @@ class SettingsUiTest {
     }
 
     @Test
+    fun networkRowOpensTransferPolicy() {
+        var opened = 0
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = SettingsUiState(
+                        sync = SettingsSyncState(connected = true, serverName = "Home"),
+                    ),
+                    actions = actions(openNetwork = { opened++ }),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-network"))
+        compose.onNodeWithTag("settings-network").performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun networkScreenTogglesMeteredAndRoamingTransfers() {
+        var policy by mutableStateOf(NetworkPolicy())
+
+        compose.setContent {
+            LetheTheme {
+                NetworkSettingsScreen(
+                    policy = policy,
+                    actions = NetworkSettingsActions(
+                        back = {},
+                        setAllowMetered = { enabled ->
+                            policy = policy.copy(allowMetered = enabled)
+                        },
+                        setAllowRoaming = { enabled ->
+                            policy = policy.copy(allowRoaming = enabled)
+                        },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("network-allow-metered").assertIsOff()
+        compose.onNodeWithTag("network-allow-roaming").assertIsOff()
+
+        compose.onNodeWithTag("network-allow-metered").performClick()
+        compose.onNodeWithTag("network-allow-metered").assertIsOn()
+
+        compose.onNodeWithTag("network-allow-roaming").performClick()
+        compose.onNodeWithTag("network-allow-roaming").assertIsOn()
+        compose.onNodeWithTag("network-note").assertExists()
+    }
+
+    @Test
     fun exportingDebugLogsRequiresConfirmation() {
         var exports = 0
 
@@ -258,6 +315,7 @@ class SettingsUiTest {
         openLibraryData: () -> Unit = {},
         openStatsData: () -> Unit = {},
         openSync: () -> Unit = {},
+        openNetwork: () -> Unit = {},
     ) = SettingsActions(
         setTheme = setTheme,
         setPauseOnHeadphoneDisconnect = setPause,
@@ -268,5 +326,6 @@ class SettingsUiTest {
         openStatsData = openStatsData,
         openSync = openSync,
         openConflicts = {},
+        openNetwork = openNetwork,
     )
 }

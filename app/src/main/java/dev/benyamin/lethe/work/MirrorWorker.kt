@@ -7,13 +7,15 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.benyamin.lethe.data.settings.NetworkPolicy
+import dev.benyamin.lethe.data.settings.SettingsRepository
+import dev.benyamin.lethe.data.settings.TransferGate
 import dev.benyamin.lethe.data.sync.MirrorManager
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.data.sync.SyncError
@@ -21,18 +23,32 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 /** Schedules one unique mirror pass; a running pass is never duplicated. */
 @Singleton
 class MirrorScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val settings: SettingsRepository,
 ) {
 
     fun enqueue() {
+        // The policy is one preference read; callers are sync paths that must
+        // not depend on WorkManager or coroutine plumbing.
+        val policy = runBlocking { settings.networkPolicy.first() }
+        enqueue(policy, ExistingWorkPolicy.KEEP)
+    }
+
+    /** Cancels a running pass and queues a new one under the new policy. */
+    fun reschedule(policy: NetworkPolicy) {
+        enqueue(policy, ExistingWorkPolicy.REPLACE)
+    }
+
+    private fun enqueue(policy: NetworkPolicy, workPolicy: ExistingWorkPolicy) {
         WorkManager.getInstance(context).enqueueUniqueWork(
             WORK_NAME,
-            ExistingWorkPolicy.KEEP,
-            MirrorWorker.request(),
+            workPolicy,
+            MirrorWorker.request(policy),
         )
     }
 
@@ -52,6 +68,7 @@ class MirrorWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val mirror: MirrorManager,
     private val configRepository: ServerConfigRepository,
+    private val transferGate: TransferGate,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -60,6 +77,11 @@ class MirrorWorker @AssistedInject constructor(
         }
         if (configRepository.authRevoked.first()) {
             return Result.success()
+        }
+        if (transferGate.blockReason() != null) {
+            // The policy or the current network changed after this request was
+            // queued; retry once a permitted connection is available.
+            return Result.retry()
         }
 
         val plan = mirror.plan()
@@ -111,10 +133,11 @@ class MirrorWorker @AssistedInject constructor(
 
     companion object {
 
-        fun request() = OneTimeWorkRequestBuilder<MirrorWorker>()
+        fun request(policy: NetworkPolicy = NetworkPolicy()) =
+            OneTimeWorkRequestBuilder<MirrorWorker>()
             .setConstraints(
                 Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .setRequiredNetworkType(policy.transferNetworkType())
                     .build(),
             )
             .setBackoffCriteria(

@@ -222,6 +222,20 @@ fun SettingsScreen(
                         )
                     },
                 )
+                if (state.sync.connected) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_network),
+                        subtitle = stringResource(R.string.settings_network_note),
+                        modifier = Modifier.testTag("settings-network"),
+                        interaction = Modifier.clickable(
+                            role = Role.Button,
+                            onClick = actions.openNetwork,
+                        ),
+                        trailing = {
+                            SettingsValue(stringResource(R.string.settings_network_manage))
+                        },
+                    )
+                }
                 if (state.sync.conflictCount > 0) {
                     SettingsRow(
                         title = stringResource(R.string.settings_conflicts),

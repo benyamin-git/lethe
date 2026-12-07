@@ -9,6 +9,8 @@ import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.library.FolderIndexer
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.data.library.TrackDeletion
+import dev.benyamin.lethe.data.settings.TransferBlock
+import dev.benyamin.lethe.data.settings.TransferGate
 import dev.benyamin.lethe.data.trackEntity
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
@@ -65,11 +67,16 @@ class SyncEngineTest {
 
         override fun artworkFile(hash: String): File = File(artworkDir, hash)
     }
+    private val uploaded = mutableListOf<String>()
+    private var transferBlock: TransferBlock? = null
     private val uploads = UploadQueue(
         trackDao = tracks,
         exclusionDao = exclusions,
         storage = storage,
-        uploader = BlobUploader { hash, _, _ -> TransferResult.Success(hash, 0) },
+        uploader = BlobUploader { hash, _, _ ->
+            uploaded += hash
+            TransferResult.Success(hash, 0)
+        },
     )
     private val playlists = FakePlaylistDao()
     private val events = FakePlayEventDao()
@@ -102,6 +109,7 @@ class SyncEngineTest {
         mutations = mutations,
         uploads = uploads,
         mirror = MirrorTrigger {},
+        transferGate = TransferGate { transferBlock },
         json = json,
         clock = clock,
     )
@@ -307,6 +315,27 @@ class SyncEngineTest {
 
         assertTrue(file.exists())
         assertNull(tracks.storedById.getValue(trackId).deletedAt)
+    }
+
+    @Test
+    fun blockedTransfersKeepDirtyAudioOffThePushAndReportTheReason() = runBlocking {
+        val trackId = UUID.randomUUID().toString()
+        tracks.storedById[trackId] = trackEntity(id = trackId)
+            .copy(updatedAt = 100, baseRevision = 0)
+        transferBlock = TransferBlock.Metered
+
+        val result = engine.sync()
+
+        assertEquals(
+            SyncResult.Partial(
+                conflicts = 0,
+                error = "Some audio files are not on the server yet",
+                transfersBlocked = TransferBlock.Metered,
+            ),
+            result,
+        )
+        assertTrue(uploaded.isEmpty())
+        assertTrue(tracks.storedById.getValue(trackId).dirty)
     }
 
     @Test

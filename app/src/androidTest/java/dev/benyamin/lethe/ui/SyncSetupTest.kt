@@ -24,8 +24,11 @@ import dev.benyamin.lethe.data.sync.SyncResult
 import dev.benyamin.lethe.data.sync.SyncRunner
 import dev.benyamin.lethe.data.sync.SyncStateRepository
 import dev.benyamin.lethe.data.sync.TokenStore
+import dev.benyamin.lethe.data.settings.TransferBlock
 import dev.benyamin.lethe.ui.sync.SyncSetupActions
+import dev.benyamin.lethe.ui.sync.SyncSetupError
 import dev.benyamin.lethe.ui.sync.SyncSetupScreen
+import dev.benyamin.lethe.ui.sync.SyncSetupUiState
 import dev.benyamin.lethe.ui.sync.SyncViewModel
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import dev.benyamin.lethe.util.Clock
@@ -185,6 +188,42 @@ class SyncSetupTest {
         compose.onNodeWithTag("sync-save").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("sync-http-dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun blockedTransfersExplainThatAudioIsWaitingForWiFi() {
+        compose.setContent {
+            LetheTheme {
+                SyncSetupScreen(
+                    state = SyncSetupUiState(
+                        configured = true,
+                        error = SyncSetupError.TransfersBlocked(TransferBlock.Metered),
+                    ),
+                    actions = SyncSetupActions(
+                        back = {},
+                        setServerName = {},
+                        setDeviceName = {},
+                        setToken = {},
+                        addUrl = {},
+                        removeUrl = {},
+                        moveUrlUp = {},
+                        moveUrlDown = {},
+                        testConnection = {},
+                        save = {},
+                        confirmInsecureHttp = {},
+                        dismissInsecureHttp = {},
+                        syncNow = {},
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("sync-screen")
+            .performScrollToNode(hasTestTag("sync-error"))
+        compose.onNodeWithText(
+            "Audio transfers are paused: waiting for Wi-Fi. " +
+                "Allow mobile data in Settings → Network.",
+        ).assertExists()
     }
 
     private fun addUrl(url: String) {

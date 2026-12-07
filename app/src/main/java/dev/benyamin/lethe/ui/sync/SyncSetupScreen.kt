@@ -48,9 +48,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.data.settings.TransferBlock
 import dev.benyamin.lethe.ui.components.DetailHeader
 import dev.benyamin.lethe.ui.settings.SettingsRow
 import dev.benyamin.lethe.ui.settings.SettingsSection
+import dev.benyamin.lethe.ui.settings.SettingsValue
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 private enum class SyncDialog { None, ServerName, DeviceName, Token, Url, InsecureHttp }
@@ -213,6 +215,18 @@ fun SyncSetupScreen(
                             ) {
                                 Text(stringResource(R.string.sync_server_rename))
                             }
+                        },
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.sync_network),
+                        subtitle = stringResource(R.string.sync_network_note),
+                        modifier = Modifier.testTag("sync-network"),
+                        interaction = Modifier.clickable(
+                            role = Role.Button,
+                            onClick = actions.openNetwork,
+                        ),
+                        trailing = {
+                            SettingsValue(stringResource(R.string.sync_network_manage))
                         },
                     )
                 }
@@ -558,6 +572,11 @@ private fun SyncSetupError.message(): String = when (this) {
         count,
         count,
     )
+    is SyncSetupError.TransfersBlocked -> when (block) {
+        TransferBlock.Metered -> stringResource(R.string.sync_error_transfers_metered)
+        TransferBlock.Roaming -> stringResource(R.string.sync_error_transfers_roaming)
+        TransferBlock.NoNetwork -> stringResource(R.string.sync_error_transfers_offline)
+    }
     SyncSetupError.SaveFailed -> stringResource(R.string.sync_error_save)
     SyncSetupError.SyncFailed -> stringResource(R.string.sync_error_sync_failed)
 }

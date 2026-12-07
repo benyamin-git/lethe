@@ -102,7 +102,7 @@ class UploadQueue @Inject constructor(
      * hash is returned as blocked so the caller can hold back that track
      * mutation; the track itself stays dirty and is retried on the next pass.
      */
-    suspend fun drain(): UploadDrainResult = mutex.withLock {
+    suspend fun drain(allowTransfers: Boolean = true): UploadDrainResult = mutex.withLock {
         val requestedIds = requested.value
         requested.value = emptyList()
         val order = requestedIds.withIndex().associate { (index, id) -> id to index }
@@ -135,6 +135,17 @@ class UploadQueue @Inject constructor(
                     }
                 }
             }
+
+        val audioHashes = pending.values
+            .filter { item -> item.kind == BlobKind.Audio }
+            .map { item -> item.hash }
+            .toSet()
+        if (!allowTransfers) {
+            // The network policy is blocking byte movement. Keep every audio
+            // row dirty and tell the caller which tracks must not be pushed
+            // without their blob; partial files stay on disk untouched.
+            return UploadDrainResult(uploaded = emptySet(), blocked = audioHashes)
+        }
 
         val uploaded = mutableSetOf<String>()
         val blocked = mutableSetOf<String>()

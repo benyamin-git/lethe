@@ -12,6 +12,8 @@ import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.DeletionOrigin
 import dev.benyamin.lethe.data.library.TrackDeletion
+import dev.benyamin.lethe.data.settings.TransferBlock
+import dev.benyamin.lethe.data.settings.TransferGate
 import dev.benyamin.lethe.util.Clock
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -27,7 +29,11 @@ import kotlinx.serialization.json.encodeToJsonElement
 
 sealed interface SyncResult {
     data class Success(val pulled: Int, val pushed: Int) : SyncResult
-    data class Partial(val conflicts: Int, val error: String?) : SyncResult
+    data class Partial(
+        val conflicts: Int,
+        val error: String?,
+        val transfersBlocked: TransferBlock? = null,
+    ) : SyncResult
     data class Failure(val error: SyncError) : SyncResult
 }
 
@@ -71,6 +77,7 @@ class SyncEngine @Inject constructor(
     private val mutations: MutationBuilder,
     private val uploads: UploadQueue,
     private val mirror: MirrorTrigger,
+    private val transferGate: TransferGate = TransferGate { null },
     private val json: Json,
     private val clock: Clock,
 ) {
@@ -175,7 +182,8 @@ class SyncEngine @Inject constructor(
             }
         }
 
-        val drained = uploads.drain()
+        val transferBlock = transferGate.blockReason()
+        val drained = uploads.drain(allowTransfers = transferBlock == null)
         var pushed = 0
         var conflicts = 0
         var pushError: String? = null
@@ -228,7 +236,11 @@ class SyncEngine @Inject constructor(
         return if (conflicts == 0 && pushError == null && uploadError == null) {
             SyncResult.Success(pulled, pushed)
         } else {
-            SyncResult.Partial(conflicts, pushError ?: uploadError)
+            SyncResult.Partial(
+                conflicts = conflicts,
+                error = pushError ?: uploadError,
+                transfersBlocked = transferBlock?.takeIf { drained.blocked.isNotEmpty() },
+            )
         }
     }
 

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.entity.SyncStateEntity
+import dev.benyamin.lethe.data.settings.TransferBlock
 import dev.benyamin.lethe.data.sync.ServerConfig
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.data.sync.ServerStatus
@@ -64,6 +65,7 @@ sealed interface SyncSetupError {
     data class Http(val code: Int) : SyncSetupError
     data object InvalidResponse : SyncSetupError
     data class Conflicts(val count: Int) : SyncSetupError
+    data class TransfersBlocked(val block: TransferBlock) : SyncSetupError
     data object SaveFailed : SyncSetupError
     data object SyncFailed : SyncSetupError
 }
@@ -82,6 +84,7 @@ data class SyncSetupActions(
     val confirmInsecureHttp: () -> Unit,
     val dismissInsecureHttp: () -> Unit,
     val syncNow: () -> Unit,
+    val openNetwork: () -> Unit = {},
 )
 
 /**
@@ -321,10 +324,12 @@ class SyncViewModel @Inject constructor(
                 is SyncResult.Partial -> {
                     _state.update {
                         it.copy(
-                            error = if (result.conflicts > 0) {
-                                SyncSetupError.Conflicts(result.conflicts)
-                            } else {
-                                SyncSetupError.SyncFailed
+                            error = when {
+                                result.conflicts > 0 ->
+                                    SyncSetupError.Conflicts(result.conflicts)
+                                result.transfersBlocked != null ->
+                                    SyncSetupError.TransfersBlocked(result.transfersBlocked)
+                                else -> SyncSetupError.SyncFailed
                             },
                         )
                     }

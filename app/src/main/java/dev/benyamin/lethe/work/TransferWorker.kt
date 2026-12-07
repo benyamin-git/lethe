@@ -6,12 +6,13 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import dev.benyamin.lethe.data.settings.NetworkPolicy
+import dev.benyamin.lethe.data.settings.TransferGate
 import dev.benyamin.lethe.data.sync.BlobTransferClient
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.data.sync.SyncError
@@ -30,6 +31,7 @@ class TransferWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val transfers: BlobTransferClient,
     private val configRepository: ServerConfigRepository,
+    private val transferGate: TransferGate,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -38,6 +40,10 @@ class TransferWorker @AssistedInject constructor(
         }
         if (configRepository.authRevoked.first()) {
             return Result.success()
+        }
+        if (transferGate.blockReason() != null) {
+            // Keep the partial file and retry on a network the policy allows.
+            return Result.retry()
         }
 
         val hash = inputData.getString(KEY_HASH) ?: return Result.failure()
@@ -100,20 +106,24 @@ class TransferWorker @AssistedInject constructor(
 
         fun uniqueName(hash: String): String = "transfer-$hash"
 
-        fun request(hash: String, direction: String, path: String) =
-            OneTimeWorkRequestBuilder<TransferWorker>()
-                .setInputData(
-                    workDataOf(
-                        KEY_HASH to hash,
-                        KEY_DIRECTION to direction,
-                        KEY_PATH to path,
-                    ),
-                )
-                .setConstraints(
-                    Constraints.Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED)
-                        .build(),
-                )
-                .build()
+        fun request(
+            hash: String,
+            direction: String,
+            path: String,
+            policy: NetworkPolicy = NetworkPolicy(),
+        ) = OneTimeWorkRequestBuilder<TransferWorker>()
+            .setInputData(
+                workDataOf(
+                    KEY_HASH to hash,
+                    KEY_DIRECTION to direction,
+                    KEY_PATH to path,
+                ),
+            )
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(policy.transferNetworkType())
+                    .build(),
+            )
+            .build()
     }
 }

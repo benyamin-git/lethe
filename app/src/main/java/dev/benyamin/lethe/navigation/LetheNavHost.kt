@@ -71,6 +71,9 @@ import dev.benyamin.lethe.ui.stats.StatsActions
 import dev.benyamin.lethe.ui.stats.StatsScreen
 import dev.benyamin.lethe.ui.stats.StatsViewModel
 import dev.benyamin.lethe.ui.sync.ExclusionsScreen
+import dev.benyamin.lethe.ui.sync.NetworkSettingsActions
+import dev.benyamin.lethe.ui.sync.NetworkSettingsScreen
+import dev.benyamin.lethe.ui.sync.NetworkSettingsViewModel
 import dev.benyamin.lethe.ui.sync.StorageActions
 import dev.benyamin.lethe.ui.sync.StorageScreen
 import dev.benyamin.lethe.ui.sync.StorageViewModel
@@ -363,6 +366,11 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    openNetwork = {
+                        navController.navigate(Destination.NetworkSettings.route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
                 exportedLogs = exportedLogs,
                 onLogsShareHandled = viewModel::onLogsShareHandled,
@@ -417,6 +425,24 @@ fun LetheNavHost(
                     confirmInsecureHttp = viewModel::confirmInsecureHttp,
                     dismissInsecureHttp = viewModel::dismissInsecureHttp,
                     syncNow = viewModel::syncNow,
+                    openNetwork = {
+                        navController.navigate(Destination.NetworkSettings.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                ),
+            )
+        }
+        composable(Destination.NetworkSettings.route) {
+            val viewModel: NetworkSettingsViewModel = hiltViewModel()
+            val policy by viewModel.policy.collectAsStateWithLifecycle()
+
+            NetworkSettingsScreen(
+                policy = policy,
+                actions = NetworkSettingsActions(
+                    back = { navController.popBackStack() },
+                    setAllowMetered = viewModel::setAllowMetered,
+                    setAllowRoaming = viewModel::setAllowRoaming,
                 ),
             )
         }

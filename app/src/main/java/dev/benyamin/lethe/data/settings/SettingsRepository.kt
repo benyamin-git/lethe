@@ -61,11 +61,27 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { preferences -> preferences[KEEP_SCREEN_ON_IN_NOW_PLAYING] = enabled }
     }
 
+    val networkPolicy: Flow<NetworkPolicy> = dataStore.safeData().map { preferences ->
+        NetworkPolicy(
+            allowMetered = preferences[NETWORK_ALLOW_METERED] ?: false,
+            allowRoaming = preferences[NETWORK_ALLOW_ROAMING] ?: false,
+        )
+    }
+
+    suspend fun setNetworkPolicy(policy: NetworkPolicy) {
+        dataStore.edit { preferences ->
+            preferences[NETWORK_ALLOW_METERED] = policy.allowMetered
+            preferences[NETWORK_ALLOW_ROAMING] = policy.allowRoaming
+        }
+    }
+
     private companion object {
         val THEME = stringPreferencesKey("theme")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val PAUSE_ON_HEADPHONE_DISCONNECT = booleanPreferencesKey("pause_on_headphone_disconnect")
         val KEEP_SCREEN_ON_IN_NOW_PLAYING = booleanPreferencesKey("keep_screen_on_in_now_playing")
+        val NETWORK_ALLOW_METERED = booleanPreferencesKey("network_allow_metered")
+        val NETWORK_ALLOW_ROAMING = booleanPreferencesKey("network_allow_roaming")
     }
 }
 
@@ -95,4 +111,8 @@ abstract class SettingsBindingModule {
     @Binds
     @Singleton
     abstract fun bindOnboardingRepository(repository: SettingsRepository): OnboardingRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTransferGate(gate: NetworkPolicyGate): TransferGate
 }
