@@ -58,10 +58,12 @@ class SearchUiTest {
         compose.onNodeWithTag("search-field").performTextInput("glass")
 
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithTag("search-album-Glass Artist|Glass Harbor")
-                .fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("search-results").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("song-row-song-1").assertExists()
+        compose.onNodeWithTag("search-results")
+            .performScrollToNode(hasTestTag("search-album-Glass Artist|Glass Harbor"))
+        compose.onNodeWithTag("search-album-Glass Artist|Glass Harbor").assertExists()
         compose.onNodeWithTag("search-results")
             .performScrollToNode(hasTestTag("search-artist-Glass Artist"))
         compose.onNodeWithTag("search-artist-Glass Artist").assertExists()
