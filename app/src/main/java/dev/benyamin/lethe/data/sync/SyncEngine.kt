@@ -16,6 +16,8 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
@@ -24,6 +26,15 @@ sealed interface SyncResult {
     data class Success(val pulled: Int, val pushed: Int) : SyncResult
     data class Partial(val conflicts: Int, val error: String?) : SyncResult
     data class Failure(val error: SyncError) : SyncResult
+}
+
+/**
+ * One foreground sync invocation for the setup screen. The worker and the
+ * screen share the engine, so this seam also keeps UI tests independent of the
+ * whole database stack.
+ */
+fun interface SyncRunner {
+    suspend fun run(): SyncResult
 }
 
 /**
@@ -47,7 +58,11 @@ class SyncEngine @Inject constructor(
     private val clock: Clock,
 ) {
 
-    suspend fun sync(): SyncResult {
+    private val mutex = Mutex()
+
+    suspend fun sync(): SyncResult = mutex.withLock { syncLocked() }
+
+    private suspend fun syncLocked(): SyncResult {
         val config = configRepository.config.first() ?: return SyncResult.Success(0, 0)
         if (config.urls.isEmpty()) {
             return fail(SyncError.Offline, "No server URL is configured")

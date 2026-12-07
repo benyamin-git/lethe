@@ -96,6 +96,7 @@ private fun OnboardingUiState.actions(state: MutableState<OnboardingUiState>) = 
     skip = { state.value = state.value.copy(finished = true) },
     importFolder = {},
     finish = { state.value = state.value.copy(finished = true) },
+    openSync = {},
 )
 
 private fun OnboardingStep.next(): OnboardingStep = when (this) {

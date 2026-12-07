@@ -16,6 +16,8 @@ import dev.benyamin.lethe.data.sync.ConnectivitySyncObserver
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.KeystoreTokenStore
 import dev.benyamin.lethe.data.sync.SyncApiFactory
+import dev.benyamin.lethe.data.sync.SyncEngine
+import dev.benyamin.lethe.data.sync.SyncRunner
 import dev.benyamin.lethe.data.sync.SyncWorkEnqueuer
 import dev.benyamin.lethe.data.sync.TokenStore
 import dev.benyamin.lethe.data.sync.WorkManagerSyncEnqueuer
@@ -68,6 +70,10 @@ object SyncModule {
         client: OkHttpClient,
         json: Json,
     ): SyncApiFactory = HttpSyncApiFactory(client, json)
+
+    @Provides
+    @Singleton
+    fun provideSyncRunner(engine: SyncEngine): SyncRunner = SyncRunner { engine.sync() }
 }
 
 @Module

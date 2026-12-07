@@ -45,6 +45,7 @@ data class OnboardingActions(
     val skip: () -> Unit,
     val importFolder: (android.net.Uri) -> Unit,
     val finish: () -> Unit,
+    val openSync: () -> Unit,
 )
 
 @Composable
@@ -129,7 +130,7 @@ fun OnboardingScreen(
                 OnboardingStep.Import -> ImportStep(state, actions, onChooseFolder = {
                     folderPicker.launch(null)
                 })
-                OnboardingStep.Connect -> ConnectStep(actions)
+                OnboardingStep.Connect -> ConnectStep(state, actions)
                 OnboardingStep.Done -> DoneStep(state, actions)
             }
         }
@@ -254,7 +255,10 @@ private fun ImportStep(
 }
 
 @Composable
-private fun ConnectStep(actions: OnboardingActions) {
+private fun ConnectStep(
+    state: OnboardingUiState,
+    actions: OnboardingActions,
+) {
     val colors = LocalLetheColors.current
 
     StepTitle(stringResource(R.string.onboarding_connect_title))
@@ -273,6 +277,32 @@ private fun ConnectStep(actions: OnboardingActions) {
         style = MaterialTheme.typography.bodyMedium,
         color = colors.textSecondary,
     )
+
+    if (state.serverConnected) {
+        Text(
+            text = stringResource(R.string.onboarding_connect_connected),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.profit,
+            modifier = Modifier.testTag("onboarding-connected"),
+        )
+    }
+
+    OutlinedButton(
+        onClick = actions.openSync,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("onboarding-connect-server"),
+    ) {
+        Text(
+            stringResource(
+                if (state.serverConnected) {
+                    R.string.onboarding_connect_review
+                } else {
+                    R.string.onboarding_connect_action
+                },
+            ),
+        )
+    }
 
     Button(
         onClick = actions.next,

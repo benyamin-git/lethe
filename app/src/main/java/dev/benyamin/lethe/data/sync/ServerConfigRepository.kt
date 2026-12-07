@@ -39,6 +39,19 @@ class ServerConfigRepository @Inject constructor(
         preferences[AUTH_REVOKED] ?: false
     }
 
+    /**
+     * Set once the user accepts a plain-HTTP server. The warning chip stays
+     * visible for as long as such a URL is configured, but the blocking
+     * confirmation is only shown before the first save.
+     */
+    val insecureHttpAcknowledged: Flow<Boolean> = dataStore.safeData().map { preferences ->
+        preferences[INSECURE_HTTP_ACKNOWLEDGED] ?: false
+    }
+
+    suspend fun acknowledgeInsecureHttp() {
+        dataStore.edit { preferences -> preferences[INSECURE_HTTP_ACKNOWLEDGED] = true }
+    }
+
     suspend fun save(config: ServerConfig, token: String) {
         val normalized = config.copy(
             urls = config.urls.mapNotNull(::normalizeServerUrl).distinct(),
@@ -76,6 +89,7 @@ class ServerConfigRepository @Inject constructor(
     private companion object {
         val CONFIG = stringPreferencesKey("server_config")
         val AUTH_REVOKED = booleanPreferencesKey("auth_revoked")
+        val INSECURE_HTTP_ACKNOWLEDGED = booleanPreferencesKey("insecure_http_acknowledged")
     }
 }
 

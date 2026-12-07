@@ -62,6 +62,9 @@ import dev.benyamin.lethe.ui.settings.StatsDataViewModel
 import dev.benyamin.lethe.ui.stats.StatsActions
 import dev.benyamin.lethe.ui.stats.StatsScreen
 import dev.benyamin.lethe.ui.stats.StatsViewModel
+import dev.benyamin.lethe.ui.sync.SyncSetupActions
+import dev.benyamin.lethe.ui.sync.SyncSetupScreen
+import dev.benyamin.lethe.ui.sync.SyncViewModel
 import dev.benyamin.lethe.ui.tags.TagEditorActions
 import dev.benyamin.lethe.ui.tags.TagEditorScreen
 import dev.benyamin.lethe.ui.tags.TagEditorViewModel
@@ -317,9 +320,37 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    openSync = {
+                        navController.navigate(Destination.SyncSetup.route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
                 exportedLogs = exportedLogs,
                 onLogsShareHandled = viewModel::onLogsShareHandled,
+            )
+        }
+        composable(Destination.SyncSetup.route) {
+            val viewModel: SyncViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            SyncSetupScreen(
+                state = state,
+                actions = SyncSetupActions(
+                    back = { navController.popBackStack() },
+                    setServerName = viewModel::setServerName,
+                    setDeviceName = viewModel::setDeviceName,
+                    setToken = viewModel::setToken,
+                    addUrl = viewModel::addUrl,
+                    removeUrl = viewModel::removeUrl,
+                    moveUrlUp = viewModel::moveUrlUp,
+                    moveUrlDown = viewModel::moveUrlDown,
+                    testConnection = viewModel::testConnection,
+                    save = viewModel::save,
+                    confirmInsecureHttp = viewModel::confirmInsecureHttp,
+                    dismissInsecureHttp = viewModel::dismissInsecureHttp,
+                    syncNow = viewModel::syncNow,
+                ),
             )
         }
         composable(Destination.LibraryData.route) {
@@ -354,6 +385,11 @@ fun LetheNavHost(
                     skip = viewModel::skip,
                     importFolder = viewModel::importFolder,
                     finish = viewModel::finish,
+                    openSync = {
+                        navController.navigate(Destination.SyncSetup.route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
                 onFinished = {
                     navController.navigate(Destination.Library.route) {

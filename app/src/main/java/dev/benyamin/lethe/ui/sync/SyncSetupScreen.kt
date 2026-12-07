@@ -1,0 +1,563 @@
+package dev.benyamin.lethe.ui.sync
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import dev.benyamin.lethe.R
+import dev.benyamin.lethe.ui.components.DetailHeader
+import dev.benyamin.lethe.ui.settings.SettingsRow
+import dev.benyamin.lethe.ui.settings.SettingsSection
+import dev.benyamin.lethe.ui.theme.LocalLetheColors
+
+private enum class SyncDialog { None, ServerName, DeviceName, Token, Url, InsecureHttp }
+
+@Composable
+fun SyncSetupScreen(
+    state: SyncSetupUiState,
+    actions: SyncSetupActions,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+    var dialog by remember { mutableStateOf(SyncDialog.None) }
+
+    if (dialog == SyncDialog.ServerName) {
+        SyncNameDialog(
+            title = stringResource(R.string.sync_server_rename_title),
+            note = stringResource(R.string.sync_server_rename_note),
+            initial = state.serverName,
+            confirmTag = "sync-server-confirm",
+            onConfirm = {
+                actions.setServerName(it)
+                dialog = SyncDialog.None
+            },
+            onDismiss = { dialog = SyncDialog.None },
+        )
+    }
+    if (dialog == SyncDialog.DeviceName) {
+        SyncNameDialog(
+            title = stringResource(R.string.sync_device_rename_title),
+            note = stringResource(R.string.sync_device_note),
+            initial = state.deviceName,
+            confirmTag = "sync-device-confirm",
+            onConfirm = {
+                actions.setDeviceName(it)
+                dialog = SyncDialog.None
+            },
+            onDismiss = { dialog = SyncDialog.None },
+        )
+    }
+    if (dialog == SyncDialog.Token) {
+        TokenDialog(
+            onConfirm = {
+                actions.setToken(it)
+                dialog = SyncDialog.None
+            },
+            onDismiss = { dialog = SyncDialog.None },
+        )
+    }
+    if (dialog == SyncDialog.Url) {
+        ServerUrlEditor(
+            onAdd = {
+                actions.addUrl(it)
+                dialog = SyncDialog.None
+            },
+            onDismiss = { dialog = SyncDialog.None },
+        )
+    }
+    if (state.pendingInsecureHttp) {
+        AlertDialog(
+            onDismissRequest = actions.dismissInsecureHttp,
+            title = { Text(stringResource(R.string.sync_http_title)) },
+            text = { Text(stringResource(R.string.sync_http_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = actions.confirmInsecureHttp,
+                    modifier = Modifier.testTag("sync-http-confirm"),
+                ) {
+                    Text(
+                        text = stringResource(R.string.sync_http_confirm),
+                        color = colors.warning,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = actions.dismissInsecureHttp,
+                    modifier = Modifier.testTag("sync-http-cancel"),
+                ) {
+                    Text(stringResource(R.string.sync_cancel))
+                }
+            },
+            modifier = Modifier.testTag("sync-http-dialog"),
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .testTag("sync-setup-screen"),
+    ) {
+        DetailHeader(
+            title = stringResource(R.string.sync_title),
+            onBack = actions.back,
+            actions = {
+                SyncHeaderChip(state)
+            },
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("sync-screen"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                SyncStatusCard(state = state)
+            }
+
+            item {
+                SettingsSection(title = stringResource(R.string.sync_section_server)) {
+                    SettingsRow(
+                        title = state.serverName.ifBlank {
+                            stringResource(R.string.sync_server_default)
+                        },
+                        subtitle = stringResource(R.string.sync_server_note),
+                        showDivider = false,
+                        modifier = Modifier.testTag("sync-server"),
+                        trailing = {
+                            TextButton(
+                                onClick = { dialog = SyncDialog.ServerName },
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("sync-server-rename"),
+                            ) {
+                                Text(stringResource(R.string.sync_server_rename))
+                            }
+                        },
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.sync_token),
+                        subtitle = state.tokenMasked.ifBlank {
+                            stringResource(R.string.sync_token_missing)
+                        },
+                        modifier = Modifier.testTag("sync-token"),
+                        trailing = {
+                            TextButton(
+                                onClick = { dialog = SyncDialog.Token },
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("sync-token-action"),
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (state.tokenMasked.isBlank()) {
+                                            R.string.sync_token_add
+                                        } else {
+                                            R.string.sync_token_replace
+                                        },
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.sync_device),
+                        subtitle = state.deviceName,
+                        modifier = Modifier.testTag("sync-device"),
+                        trailing = {
+                            TextButton(
+                                onClick = { dialog = SyncDialog.DeviceName },
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("sync-device-rename"),
+                            ) {
+                                Text(stringResource(R.string.sync_server_rename))
+                            }
+                        },
+                    )
+                }
+            }
+
+            item {
+                SettingsSection(title = stringResource(R.string.sync_urls)) {
+                    Text(
+                        text = stringResource(R.string.sync_urls_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                    if (state.urls.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.sync_urls_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        )
+                    } else {
+                        state.urls.forEachIndexed { index, entry ->
+                            ServerUrlRow(
+                                entry = entry,
+                                index = index,
+                                count = state.urls.size,
+                                onMoveUp = { actions.moveUrlUp(entry.url) },
+                                onMoveDown = { actions.moveUrlDown(entry.url) },
+                                onRemove = { actions.removeUrl(entry.url) },
+                                showDivider = index > 0,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                AddUrlRow(onClick = { dialog = SyncDialog.Url })
+            }
+
+            if (state.insecureHttp) {
+                item {
+                    Row(
+                        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SyncChip(
+                            text = stringResource(R.string.sync_insecure_chip),
+                            color = colors.warning,
+                            modifier = Modifier.testTag("sync-insecure-chip"),
+                        )
+                    }
+                }
+            }
+
+            item {
+                SyncActions(state = state, actions = actions)
+            }
+
+            state.error?.let { error ->
+                item {
+                    Text(
+                        text = error.message(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.loss,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .testTag("sync-error"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyncHeaderChip(state: SyncSetupUiState) {
+    val colors = LocalLetheColors.current
+    val status = state.status
+    val (text, color) = when {
+        state.authRevoked -> stringResource(R.string.sync_status_reconnect) to colors.loss
+        !state.configured -> stringResource(R.string.sync_status_not_connected) to
+            colors.textSecondary
+        status?.online == true -> stringResource(R.string.sync_status_synced) to colors.profit
+        else -> stringResource(R.string.sync_status_offline) to colors.warning
+    }
+    SyncChip(
+        text = text,
+        color = color,
+        modifier = Modifier.testTag("sync-header-chip"),
+    )
+}
+
+@Composable
+private fun AddUrlRow(onClick: () -> Unit) {
+    val colors = LocalLetheColors.current
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .drawBehind {
+                drawRoundRect(
+                    color = colors.outlineVariant,
+                    style = Stroke(
+                        width = 1.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(
+                            floatArrayOf(6.dp.toPx(), 4.dp.toPx()),
+                        ),
+                    ),
+                    cornerRadius = CornerRadius(12.dp.toPx()),
+                )
+            }
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("sync-add-url"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(R.drawable.ic_plus),
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.sync_add_url),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurface,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SyncActions(
+    state: SyncSetupUiState,
+    actions: SyncSetupActions,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (state.configured) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = actions.syncNow,
+                    enabled = !state.busy && !state.authRevoked,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("sync-sync-now"),
+                ) {
+                    if (state.busy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.sync_syncing))
+                    } else {
+                        Text(stringResource(R.string.sync_sync_now))
+                    }
+                }
+                OutlinedButton(
+                    onClick = actions.testConnection,
+                    enabled = !state.testing && !state.busy,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("sync-test-connection"),
+                ) {
+                    if (state.testing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.sync_testing))
+                    } else {
+                        Text(stringResource(R.string.sync_test))
+                    }
+                }
+            }
+            OutlinedButton(
+                onClick = actions.save,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("sync-save"),
+            ) {
+                Text(stringResource(R.string.sync_save_changes))
+            }
+        } else {
+            Button(
+                onClick = actions.save,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("sync-save"),
+            ) {
+                Text(stringResource(R.string.sync_save))
+            }
+            OutlinedButton(
+                onClick = actions.testConnection,
+                enabled = !state.testing,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("sync-test-connection"),
+            ) {
+                if (state.testing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.sync_testing))
+                } else {
+                    Text(stringResource(R.string.sync_test))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyncNameDialog(
+    title: String,
+    note: String,
+    initial: String,
+    confirmTag: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var value by remember(initial) { mutableStateOf(initial) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalLetheColors.current.textSecondary,
+                )
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text(stringResource(R.string.sync_name_field)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("sync-name-field"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(value) },
+                enabled = value.isNotBlank(),
+                modifier = Modifier.testTag(confirmTag),
+            ) {
+                Text(stringResource(R.string.sync_name_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.sync_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun TokenDialog(
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var value by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sync_token_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(R.string.sync_token_dialog_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalLetheColors.current.textSecondary,
+                )
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text(stringResource(R.string.sync_token_field)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("sync-token-field"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(value) },
+                enabled = value.isNotBlank(),
+                modifier = Modifier.testTag("sync-token-confirm"),
+            ) {
+                Text(stringResource(R.string.sync_token_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.sync_cancel))
+            }
+        },
+        modifier = Modifier.testTag("sync-token-dialog"),
+    )
+}
+
+@Composable
+private fun SyncSetupError.message(): String = when (this) {
+    SyncSetupError.NoServerUrl -> stringResource(R.string.sync_error_no_urls)
+    SyncSetupError.InvalidUrl -> stringResource(R.string.sync_error_invalid_url)
+    SyncSetupError.TokenRequired -> stringResource(R.string.sync_error_token)
+    SyncSetupError.TokenRejected -> stringResource(R.string.sync_error_token_revoked)
+    SyncSetupError.Offline -> stringResource(R.string.sync_error_offline)
+    SyncSetupError.InvalidResponse -> stringResource(R.string.sync_error_invalid_response)
+    is SyncSetupError.Http -> stringResource(R.string.sync_error_http, code)
+    is SyncSetupError.Conflicts -> pluralStringResource(
+        R.plurals.sync_error_conflicts,
+        count,
+        count,
+    )
+    SyncSetupError.SaveFailed -> stringResource(R.string.sync_error_save)
+    SyncSetupError.SyncFailed -> stringResource(R.string.sync_error_sync_failed)
+}

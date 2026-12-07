@@ -154,9 +154,31 @@ fun SettingsScreen(
             SettingsSection(title = stringResource(R.string.settings_section_sync)) {
                 SettingsRow(
                     title = stringResource(R.string.settings_sync_server),
-                    subtitle = stringResource(R.string.settings_sync_server_note),
+                    subtitle = if (state.sync.connected) {
+                        stringResource(
+                            R.string.settings_sync_connected,
+                            state.sync.serverName.orEmpty(),
+                        )
+                    } else {
+                        stringResource(R.string.settings_sync_server_note)
+                    },
                     showDivider = false,
-                    trailing = { SettingsValue(stringResource(R.string.settings_sync_not_connected)) },
+                    modifier = Modifier.testTag("settings-sync"),
+                    interaction = Modifier.clickable(
+                        role = Role.Button,
+                        onClick = actions.openSync,
+                    ),
+                    trailing = {
+                        SettingsValue(
+                            stringResource(
+                                if (state.sync.connected) {
+                                    R.string.settings_sync_manage
+                                } else {
+                                    R.string.settings_sync_not_connected
+                                },
+                            ),
+                        )
+                    },
                 )
             }
         }

@@ -14,6 +14,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -129,6 +130,43 @@ class ServerConfigRepositoryTest {
 
         assertTrue(result is TestResult.Failure)
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun insecureHttpAcknowledgementPersistsAcrossSaves() = runBlocking {
+        assertFalse(repository.insecureHttpAcknowledged.first())
+
+        repository.acknowledgeInsecureHttp()
+        assertTrue(repository.insecureHttpAcknowledged.first())
+
+        repository.save(
+            ServerConfig(
+                id = "server-1",
+                name = "Home",
+                urls = listOf("http://192.168.1.100:7412"),
+                deviceName = "Pixel",
+            ),
+            "token",
+        )
+        assertTrue(repository.insecureHttpAcknowledged.first())
+    }
+
+    @Test
+    fun savingANewTokenClearsTheRevokedFlag() = runBlocking {
+        repository.markAuthRevoked()
+        assertTrue(repository.authRevoked.first())
+
+        repository.save(
+            ServerConfig(
+                id = "server-1",
+                name = "Home",
+                urls = listOf("https://lethe.example"),
+                deviceName = "Pixel",
+            ),
+            "new-token",
+        )
+
+        assertFalse(repository.authRevoked.first())
     }
 
     private class FakePreferencesDataStore : DataStore<Preferences> {

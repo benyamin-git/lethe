@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.benyamin.lethe.BuildConfig
+import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.library.LibraryScanner
 import dev.benyamin.lethe.data.library.RescanResult
 import dev.benyamin.lethe.data.logging.DebugLogStore
 import dev.benyamin.lethe.data.settings.PlaybackSettings
 import dev.benyamin.lethe.data.settings.SettingsRepository
+import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import java.io.File
 import javax.inject.Inject
@@ -32,6 +34,13 @@ data class SettingsUiState(
     val rescanRunning: Boolean = false,
     val rescanResult: RescanResult? = null,
     val rescanFailed: Boolean = false,
+    val sync: SettingsSyncState = SettingsSyncState(),
+)
+
+data class SettingsSyncState(
+    val connected: Boolean = false,
+    val serverName: String? = null,
+    val conflictCount: Int = 0,
 )
 
 data class SettingsActions(
@@ -42,6 +51,7 @@ data class SettingsActions(
     val rescanLibrary: () -> Unit,
     val openLibraryData: () -> Unit,
     val openStatsData: () -> Unit,
+    val openSync: () -> Unit,
 )
 
 @HiltViewModel
@@ -50,6 +60,8 @@ class SettingsViewModel @Inject constructor(
     trackDao: TrackDao,
     private val debugLogStore: DebugLogStore,
     private val libraryScanner: LibraryScanner,
+    configRepository: ServerConfigRepository,
+    conflictDao: ConflictDao,
 ) : ViewModel() {
 
     private data class ScanState(
@@ -58,21 +70,39 @@ class SettingsViewModel @Inject constructor(
         val failed: Boolean = false,
     )
 
+    private data class CoreSettings(
+        val theme: ThemeMode,
+        val librarySize: Long,
+        val playback: PlaybackSettings,
+        val scan: ScanState,
+    )
+
     private val scanState = MutableStateFlow(ScanState())
 
     val state: StateFlow<SettingsUiState> = combine(
-        settingsRepository.theme,
-        trackDao.observeLibrarySize(),
-        settingsRepository.playback,
-        scanState,
-    ) { theme, librarySize, playback, scan ->
+        combine(
+            settingsRepository.theme,
+            trackDao.observeLibrarySize(),
+            settingsRepository.playback,
+            scanState,
+        ) { theme, librarySize, playback, scan ->
+            CoreSettings(theme, librarySize, playback, scan)
+        },
+        configRepository.config,
+        conflictDao.observeCount(),
+    ) { core, config, conflicts ->
         SettingsUiState(
-            theme = theme,
-            librarySize = librarySize,
-            playback = playback,
-            rescanRunning = scan.running,
-            rescanResult = scan.result,
-            rescanFailed = scan.failed,
+            theme = core.theme,
+            librarySize = core.librarySize,
+            playback = core.playback,
+            rescanRunning = core.scan.running,
+            rescanResult = core.scan.result,
+            rescanFailed = core.scan.failed,
+            sync = SettingsSyncState(
+                connected = config != null,
+                serverName = config?.name,
+                conflictCount = conflicts,
+            ),
         )
     }.stateIn(
         scope = viewModelScope,

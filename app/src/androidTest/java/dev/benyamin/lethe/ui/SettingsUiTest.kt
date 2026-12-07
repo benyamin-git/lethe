@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.benyamin.lethe.data.library.RescanResult
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
+import dev.benyamin.lethe.ui.settings.SettingsSyncState
 import dev.benyamin.lethe.ui.settings.SettingsUiState
 import dev.benyamin.lethe.ui.settings.StatsDataScreen
 import dev.benyamin.lethe.ui.settings.StatsDataUiState
@@ -194,6 +195,32 @@ class SettingsUiTest {
     }
 
     @Test
+    fun syncRowOpensSyncSetup() {
+        var opened = 0
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = SettingsUiState(
+                        sync = SettingsSyncState(
+                            connected = true,
+                            serverName = "Home",
+                        ),
+                    ),
+                    actions = actions(openSync = { opened++ }),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-sync"))
+        compose.onNodeWithTag("settings-sync").performClick()
+
+        assertEquals(1, opened)
+        compose.onNodeWithText("Connected to Home").assertExists()
+    }
+
+    @Test
     fun exportingDebugLogsRequiresConfirmation() {
         var exports = 0
 
@@ -226,6 +253,7 @@ class SettingsUiTest {
         rescanLibrary: () -> Unit = {},
         openLibraryData: () -> Unit = {},
         openStatsData: () -> Unit = {},
+        openSync: () -> Unit = {},
     ) = SettingsActions(
         setTheme = setTheme,
         setPauseOnHeadphoneDisconnect = setPause,
@@ -234,5 +262,6 @@ class SettingsUiTest {
         rescanLibrary = rescanLibrary,
         openLibraryData = openLibraryData,
         openStatsData = openStatsData,
+        openSync = openSync,
     )
 }

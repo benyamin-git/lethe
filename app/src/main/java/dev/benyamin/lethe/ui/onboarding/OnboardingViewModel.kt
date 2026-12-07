@@ -8,6 +8,7 @@ import dev.benyamin.lethe.data.library.ImportManager
 import dev.benyamin.lethe.data.library.ImportProgress
 import dev.benyamin.lethe.data.library.ImportResult
 import dev.benyamin.lethe.data.settings.OnboardingRepository
+import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.Welcome,
     val importResult: ImportResult? = null,
     val serverConnected: Boolean = false,
+    val serverName: String? = null,
     val importing: Boolean = false,
     val importProgress: ImportProgress? = null,
     val importFailed: Boolean = false,
@@ -31,10 +33,24 @@ data class OnboardingUiState(
 class OnboardingViewModel @Inject constructor(
     private val onboardingRepository: OnboardingRepository,
     private val importManager: ImportManager,
+    configRepository: ServerConfigRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(OnboardingUiState())
     val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            configRepository.config.collect { config ->
+                _state.update {
+                    it.copy(
+                        serverConnected = config != null,
+                        serverName = config?.name,
+                    )
+                }
+            }
+        }
+    }
 
     fun next() {
         _state.update { current -> current.copy(step = current.step.next()) }
