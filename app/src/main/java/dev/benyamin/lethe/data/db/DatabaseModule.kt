@@ -33,7 +33,7 @@ object DatabaseModule {
         context,
         LetheDatabase::class.java,
         DATABASE_NAME,
-    ).addMigrations(MIGRATION_1_2).build()
+    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
     @Provides
     fun provideTrackDao(database: LetheDatabase): TrackDao = database.trackDao()

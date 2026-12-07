@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.benyamin.lethe.data.db.LetheDatabase
 import dev.benyamin.lethe.data.db.MIGRATION_1_2
+import dev.benyamin.lethe.data.db.MIGRATION_2_3
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -30,7 +31,7 @@ class MigrationTest {
     )
 
     @Test
-    fun databaseIsVersionTwoAndCreatesEveryTable() {
+    fun databaseIsVersionThreeAndCreatesEveryTable() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "migration-test.db"
         context.deleteDatabase(databaseName)
@@ -39,14 +40,14 @@ class MigrationTest {
             context,
             LetheDatabase::class.java,
             databaseName,
-        ).addMigrations(MIGRATION_1_2).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
         try {
             runBlocking {
                 database.useWriterConnection { connection ->
                     connection.usePrepared("PRAGMA user_version") { statement ->
                         assertTrue(statement.step())
-                        assertEquals(2L, statement.getLong(0))
+                        assertEquals(3L, statement.getLong(0))
                     }
 
                     val tables = buildList {
@@ -131,6 +132,47 @@ class MigrationTest {
             migrated.queryLong(
                 "SELECT COUNT(*) FROM sqlite_master " +
                     "WHERE type = 'index' AND name = 'index_playlists_name'",
+            ),
+        )
+    }
+
+    @Test
+    fun migrationFromTwoToThreeKeepsPlayEventsAndAddsStatsIndices() = runBlocking {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .deleteDatabase("migration-helper.db")
+        val versionTwo = helper.createDatabase(2)
+        versionTwo.execSQL(
+            """
+            INSERT INTO play_events (
+                id, trackId, deviceId, playedAtUtc, offsetMinutes, durationMs,
+                listenedMs, completed, skipped, titleSnapshot, artistSnapshot,
+                albumSnapshot, genreSnapshot, artworkHashSnapshot, createdAt, synced
+            ) VALUES (
+                'event', 'track', 'device', 1000, 0, 180000, 90000, 0, 0,
+                'Old Song', 'Artist', 'Album', 'Rock', NULL, 1000, 0
+            )
+            """.trimIndent(),
+        )
+
+        val migrated = helper.runMigrationsAndValidate(3, listOf(MIGRATION_2_3))
+
+        assertEquals(1L, migrated.queryLong("SELECT COUNT(*) FROM play_events"))
+        assertEquals(
+            "Old Song",
+            migrated.queryString("SELECT titleSnapshot FROM play_events WHERE id = 'event'"),
+        )
+        assertEquals(
+            1L,
+            migrated.queryLong(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' " +
+                    "AND name = 'index_play_events_playedAtUtc_trackId'",
+            ),
+        )
+        assertEquals(
+            1L,
+            migrated.queryLong(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' " +
+                    "AND name = 'index_play_events_trackId_playedAtUtc'",
             ),
         )
     }

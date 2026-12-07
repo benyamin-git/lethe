@@ -11,6 +11,8 @@ import androidx.room3.PrimaryKey
         Index(value = ["deviceId"]),
         Index(value = ["playedAtUtc"]),
         Index(value = ["synced"]),
+        Index(value = ["playedAtUtc", "trackId"]),
+        Index(value = ["trackId", "playedAtUtc"]),
     ],
 )
 data class PlayEventEntity(

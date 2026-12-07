@@ -6,12 +6,14 @@ import dev.benyamin.lethe.data.db.dao.AlbumSummaryRow
 import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
 import dev.benyamin.lethe.data.db.dao.FolderDao
 import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
+import dev.benyamin.lethe.data.db.dao.PlayEventDao
 import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.PlaylistSummaryRow
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.dao.TrackFtsDao
 import dev.benyamin.lethe.data.db.dao.TrackRecord
 import dev.benyamin.lethe.data.db.entity.FolderEntity
+import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
@@ -317,4 +319,44 @@ class FakePagingSource(
             prevKey = null,
             nextKey = null,
         )
+}
+
+class FakePlayEventDao : PlayEventDao {
+
+    val events: MutableList<PlayEventEntity> = mutableListOf()
+
+    override suspend fun insert(event: PlayEventEntity) {
+        events.removeAll { saved -> saved.id == event.id }
+        events += event
+    }
+
+    override suspend fun insertAll(events: List<PlayEventEntity>) {
+        events.forEach { event -> insert(event) }
+    }
+
+    override fun observeAll(): Flow<List<PlayEventEntity>> =
+        flowOf(events.sortedByDescending { event -> event.playedAtUtc })
+
+    override fun observeForTrack(trackId: String): Flow<List<PlayEventEntity>> =
+        flowOf(
+            events
+                .filter { event -> event.trackId == trackId }
+                .sortedBy { event -> event.playedAtUtc },
+        )
+
+    override suspend fun unsynced(): List<PlayEventEntity> =
+        events.filter { event -> !event.synced }
+
+    override fun observeUnsyncedCount(): Flow<Int> =
+        flowOf(events.count { event -> !event.synced })
+
+    override suspend fun markSynced(ids: List<String>) {
+        events.replaceAll { event ->
+            if (event.id in ids) event.copy(synced = true) else event
+        }
+    }
+
+    override suspend fun upsertAll(events: List<PlayEventEntity>) {
+        events.forEach { event -> insert(event) }
+    }
 }

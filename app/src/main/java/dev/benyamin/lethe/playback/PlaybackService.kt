@@ -15,6 +15,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.benyamin.lethe.BuildConfig
 import dev.benyamin.lethe.data.logging.DebugLogStore
 import dev.benyamin.lethe.data.settings.SettingsRepository
+import dev.benyamin.lethe.data.stats.PlaybackStatsObserver
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,9 @@ class PlaybackService : MediaSessionService() {
 
     @Inject
     lateinit var debugLogStore: DebugLogStore
+
+    @Inject
+    lateinit var statsObserver: PlaybackStatsObserver
 
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -64,6 +68,7 @@ class PlaybackService : MediaSessionService() {
             )
             .build()
 
+        statsObserver.attach(player, serviceScope)
         mediaSession = MediaSession.Builder(this, player).build()
 
         ContextCompat.registerReceiver(
@@ -96,6 +101,7 @@ class PlaybackService : MediaSessionService() {
     ): MediaSession? = mediaSession
 
     override fun onDestroy() {
+        statsObserver.detach()
         if (receiverRegistered) {
             runCatching { unregisterReceiver(noisyAudioReceiver) }
             receiverRegistered = false
