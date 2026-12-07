@@ -1,9 +1,12 @@
 package dev.benyamin.lethe.data.sync
 
 import java.io.IOException
+import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -36,9 +39,9 @@ fun interface SyncApiFactory {
 class HttpSyncApiFactory @Inject constructor(
     private val client: OkHttpClient,
     private val json: Json,
-) : SyncApiFactory {
+) : SyncApiFactory, BlobApiFactory {
 
-    override fun create(baseUrl: String): SyncApi = HttpSyncApi(
+    override fun create(baseUrl: String): HttpSyncApi = HttpSyncApi(
         client = client,
         json = json,
         baseUrl = { baseUrl },
@@ -54,7 +57,7 @@ class HttpSyncApi(
     private val json: Json,
     private val baseUrl: suspend () -> String?,
     private val accessToken: String? = null,
-) : SyncApi {
+) : SyncApi, BlobApi {
 
     override suspend fun status(): ServerStatus =
         decode(execute(request(endpoint("api/v1/status")).get().build()))
@@ -72,6 +75,125 @@ class HttpSyncApi(
             .toRequestBody(JSON_MEDIA_TYPE)
         return decode(execute(request(endpoint("api/v1/sync/push")).post(body).build()))
     }
+
+    override suspend fun head(hash: String): BlobHead? = withContext(Dispatchers.IO) {
+        try {
+            client.newCall(request(endpoint(blobPath(hash))).head().build())
+                .execute()
+                .use { response ->
+                    when {
+                        response.code == 404 -> null
+                        !response.isSuccessful -> throw SyncException(httpError(response.code))
+                        else -> BlobHead(
+                            response.header("Content-Length")?.toLongOrNull() ?: 0L,
+                        )
+                    }
+                }
+        } catch (error: SyncException) {
+            throw error
+        } catch (error: IOException) {
+            throw SyncException(SyncError.Network(error.message ?: "Network error"))
+        }
+    }
+
+    override suspend fun createUpload(hash: String): UploadSession =
+        decode(
+            execute(
+                request(endpoint(blobPath(hash) + "/uploads"))
+                    .post(EMPTY_BODY)
+                    .build(),
+            ),
+        )
+
+    override suspend fun append(
+        uploadId: String,
+        offset: Long,
+        chunk: ByteArray,
+    ): AppendOutcome = withContext(Dispatchers.IO) {
+        val url = endpoint("api/v1/uploads/$uploadId")
+        val request = request(url)
+            .header("Upload-Offset", offset.toString())
+            .patch(chunk.toRequestBody(BINARY_MEDIA_TYPE))
+            .build()
+        try {
+            client.newCall(request).execute().use { response ->
+                if (response.code == 409) {
+                    val current = response.header("Upload-Offset")?.toLongOrNull()
+                        ?: throw SyncException(
+                            SyncError.InvalidResponse(
+                                "The server did not report the current upload offset",
+                            ),
+                        )
+                    return@withContext AppendOutcome.OffsetMismatch(current)
+                }
+                if (!response.isSuccessful) {
+                    throw SyncException(httpError(response.code))
+                }
+                val headerOffset = response.header("Upload-Offset")?.toLongOrNull()
+                val bodyOffset = runCatching {
+                    json.decodeFromString<AppendResponse>(response.body.string()).offset
+                }.getOrNull()
+                val next = headerOffset ?: bodyOffset
+                    ?: throw SyncException(
+                        SyncError.InvalidResponse("The server did not return an upload offset"),
+                    )
+                AppendOutcome.Appended(next)
+            }
+        } catch (error: SyncException) {
+            throw error
+        } catch (error: IOException) {
+            throw SyncException(SyncError.Network(error.message ?: "Network error"))
+        }
+    }
+
+    override suspend fun complete(uploadId: String): UploadedBlob =
+        decode(
+            execute(
+                request(endpoint("api/v1/uploads/$uploadId/complete"))
+                    .post(EMPTY_BODY)
+                    .build(),
+            ),
+        )
+
+    override suspend fun download(
+        hash: String,
+        offset: Long,
+        sink: OutputStream,
+        onBytes: (Long) -> Unit,
+    ): Long = withContext(Dispatchers.IO) {
+        val builder = request(endpoint(blobPath(hash))).get()
+        if (offset > 0) {
+            builder.header("Range", "bytes=$offset-")
+        }
+        try {
+            client.newCall(builder.build()).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw SyncException(httpError(response.code))
+                }
+                val source = response.body.source()
+                val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
+                var copied = 0L
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val read = source.read(buffer)
+                    if (read == -1) {
+                        break
+                    }
+                    sink.write(buffer, 0, read)
+                    copied += read
+                    onBytes(copied)
+                }
+                sink.flush()
+                copied
+            }
+        } catch (error: SyncException) {
+            throw error
+        } catch (error: IOException) {
+            throw SyncException(SyncError.Network(error.message ?: "Network error"))
+        }
+    }
+
+    private fun blobPath(hash: String): String = "api/v1/blobs/$hash"
 
     private suspend fun endpoint(path: String): HttpUrl {
         val base = baseUrl()?.toHttpUrlOrNull() ?: throw SyncException(SyncError.Offline)
@@ -112,8 +234,15 @@ class HttpSyncApi(
     private fun httpError(code: Int): SyncError =
         if (code == 401) SyncError.TokenRevoked else SyncError.Http(code)
 
+    @kotlinx.serialization.Serializable
+    private data class AppendResponse(val offset: Long)
+
     private companion object {
+        const val DOWNLOAD_BUFFER_BYTES = 64 * 1024
+
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        val BINARY_MEDIA_TYPE = "application/octet-stream".toMediaType()
+        val EMPTY_BODY = ByteArray(0).toRequestBody(BINARY_MEDIA_TYPE)
     }
 }
 

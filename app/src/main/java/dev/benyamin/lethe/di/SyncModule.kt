@@ -12,6 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.benyamin.lethe.data.sync.AndroidConnectivitySyncObserver
 import dev.benyamin.lethe.data.sync.AuthInterceptor
+import dev.benyamin.lethe.data.sync.BlobApiFactory
 import dev.benyamin.lethe.data.sync.ConnectivitySyncObserver
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.KeystoreTokenStore
@@ -61,7 +62,8 @@ object SyncModule {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
-            .callTimeout(60, TimeUnit.SECONDS)
+            // No call timeout: a blob download is one long call and must only
+            // fail on a stalled socket, then resume from its partial file.
             .addInterceptor(AuthInterceptor(tokenStore))
             .build()
 
@@ -71,6 +73,13 @@ object SyncModule {
         client: OkHttpClient,
         json: Json,
     ): SyncApiFactory = HttpSyncApiFactory(client, json)
+
+    @Provides
+    @Singleton
+    fun provideBlobApiFactory(
+        client: OkHttpClient,
+        json: Json,
+    ): BlobApiFactory = HttpSyncApiFactory(client, json)
 
     @Provides
     @Singleton

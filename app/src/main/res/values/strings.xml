@@ -574,4 +574,11 @@
     <string name="merge_error_token">The server rejected this device token. Reconnect in Sync settings.</string>
     <string name="merge_error_server">The server returned an error. Try again.</string>
     <string name="merge_error_unknown">Couldn\'t merge these tracks.</string>
+
+    <string name="transfer_channel_name">File transfers</string>
+    <string name="transfer_channel_description">Uploading and downloading audio files</string>
+    <string name="transfer_upload_title">Uploading audio</string>
+    <string name="transfer_download_title">Downloading audio</string>
+    <string name="transfer_progress">%1$s of %2$s</string>
+    <string name="transfer_cancel">Cancel</string>
 </resources>
