@@ -10,6 +10,10 @@ import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
 import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
 import dev.benyamin.lethe.data.db.dao.TrackRecord
 import dev.benyamin.lethe.data.db.entity.TrackEntity
+import dev.benyamin.lethe.data.sync.BlobUploader
+import dev.benyamin.lethe.data.sync.SyncTrigger
+import dev.benyamin.lethe.data.sync.TransferResult
+import dev.benyamin.lethe.data.sync.UploadQueue
 import dev.benyamin.lethe.data.tags.TagReader
 import dev.benyamin.lethe.data.tags.TrackTags
 import dev.benyamin.lethe.util.Clock
@@ -19,6 +23,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -37,6 +42,8 @@ class ImportManagerTest {
     private lateinit var trackDao: FakeTrackDao
     private val folderDao = FakeFolderDao()
     private var rescans = 0
+    private lateinit var uploadQueue: UploadQueue
+    private var syncRequests = 0
 
     private val clock = Clock { 1_000L }
 
@@ -45,6 +52,12 @@ class ImportManagerTest {
         storage = TestLibraryStorage(temporaryFolder.newFolder("library"))
         trackDao = FakeTrackDao()
         rescans = 0
+        syncRequests = 0
+        uploadQueue = UploadQueue(
+            trackDao = trackDao,
+            storage = storage,
+            uploader = BlobUploader { hash, _, _ -> TransferResult.Success(hash, 0) },
+        )
     }
 
     @Test
@@ -114,6 +127,26 @@ class ImportManagerTest {
         assertEquals(320_000, second.bitRate)
         assertEquals("Root/Album/02 - Second.flac", second.relativePath)
         assertEquals(sha256("second file".toByteArray()), second.blobHash)
+    }
+
+    @Test
+    fun enqueuesEveryNewBlobAndRequestsOneSync() = runBlocking {
+        val tree = FakeTree(
+            files = listOf(
+                "a.mp3" to "a".toByteArray(),
+                "b.mp3" to "b".toByteArray(),
+            ),
+        )
+
+        manager(TagReader { null }).importTree(tree)
+
+        val requests = uploadQueue.observe().first()
+        assertEquals(2, requests.size)
+        assertEquals(
+            trackDao.tracks.values.map { it.blobHash }.toSet(),
+            requests.map { it.hash }.toSet(),
+        )
+        assertEquals(1, syncRequests)
     }
 
     @Test
@@ -255,6 +288,8 @@ class ImportManagerTest {
         safImport = SafImport { error("SAF is not used in these tests") },
         folderIndexer = FolderIndexer(trackDao, folderDao),
         rescanScheduler = RescanScheduler { rescans++ },
+        uploadQueue = uploadQueue,
+        syncTrigger = SyncTrigger { syncRequests++ },
     )
 }
 

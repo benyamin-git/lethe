@@ -3,6 +3,8 @@ package dev.benyamin.lethe.data.library
 import android.net.Uri
 import dev.benyamin.lethe.data.artwork.ArtworkRepository
 import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.data.sync.SyncTrigger
+import dev.benyamin.lethe.data.sync.UploadQueue
 import dev.benyamin.lethe.data.tags.TagReader
 import dev.benyamin.lethe.util.Clock
 import dev.benyamin.lethe.util.copyAndSha256
@@ -24,6 +26,8 @@ class ImportManager @Inject constructor(
     private val safImport: SafImport,
     private val folderIndexer: FolderIndexer,
     private val rescanScheduler: RescanScheduler,
+    private val uploadQueue: UploadQueue,
+    private val syncTrigger: SyncTrigger,
 ) {
 
     suspend fun importTree(
@@ -75,6 +79,9 @@ class ImportManager @Inject constructor(
 
         folderIndexer.rebuild()
         rescanScheduler.enqueue()
+        if (imported > 0) {
+            syncTrigger.request()
+        }
 
         ImportResult(imported = imported, skipped = skipped, failed = failures)
     }
@@ -124,16 +131,16 @@ class ImportManager @Inject constructor(
         }
 
         val tags = runCatching { tagReader.read(destination) }.getOrNull()
-        trackDao.upsert(
-            trackFromFile(
-                file = destination,
-                relativePath = destinationRelative,
-                hash = hash,
-                tags = tags,
-                artworkHash = artworkRepository.importOrNull(tags?.artwork),
-                now = clock.now(),
-            ),
+        val track = trackFromFile(
+            file = destination,
+            relativePath = destinationRelative,
+            hash = hash,
+            tags = tags,
+            artworkHash = artworkRepository.importOrNull(tags?.artwork),
+            now = clock.now(),
         )
+        trackDao.upsert(track)
+        uploadQueue.enqueue(track.id)
         return ImportOutcome.Imported
     }
 

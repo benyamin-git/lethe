@@ -11,6 +11,8 @@ import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.benyamin.lethe.data.sync.SyncTrigger
+import dev.benyamin.lethe.data.sync.UploadQueue
 import dev.benyamin.lethe.data.tags.TagWriteResult
 import dev.benyamin.lethe.data.tags.TagWriter
 import javax.inject.Inject
@@ -22,12 +24,18 @@ class TagWriteWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val tagWriter: TagWriter,
+    private val uploadQueue: UploadQueue,
+    private val syncTrigger: SyncTrigger,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val trackId = inputData.getString(KEY_TRACK_ID) ?: return Result.failure()
         return when (tagWriter.write(trackId)) {
-            is TagWriteResult.Success -> Result.success()
+            is TagWriteResult.Success -> {
+                uploadQueue.enqueue(trackId)
+                syncTrigger.request()
+                Result.success()
+            }
             is TagWriteResult.Failure -> Result.failure()
         }
     }

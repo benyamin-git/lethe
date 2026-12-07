@@ -3,11 +3,13 @@ package dev.benyamin.lethe.data.sync
 import dev.benyamin.lethe.data.FakePlayEventDao
 import dev.benyamin.lethe.data.FakePlaylistDao
 import dev.benyamin.lethe.data.FakeTrackDao
+import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.data.trackEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.util.Clock
+import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -38,6 +40,26 @@ class SyncEngineTest {
     )
     private val selector = ServerUrlSelector(configs, dataStore, clock)
     private val tracks = FakeTrackDao()
+    private val uploads = UploadQueue(
+        trackDao = tracks,
+        storage = object : LibraryStorage {
+            private val root = File("build/tmp/sync-engine-test").apply { mkdirs() }
+
+            override val musicDir: File = root
+            override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
+
+            override fun fileFor(relativePath: String): File =
+                File(root, relativePath).apply {
+                    parentFile?.mkdirs()
+                    if (!exists()) {
+                        writeBytes(byteArrayOf(0))
+                    }
+                }
+
+            override fun artworkFile(hash: String): File = File(artworkDir, hash)
+        },
+        uploader = BlobUploader { hash, _, _ -> TransferResult.Success(hash, 0) },
+    )
     private val playlists = FakePlaylistDao()
     private val events = FakePlayEventDao()
     private val conflicts = FakeConflictDao()
@@ -56,6 +78,7 @@ class SyncEngineTest {
         conflictDao = conflicts,
         syncState = state,
         mutations = mutations,
+        uploads = uploads,
         json = json,
         clock = clock,
     )

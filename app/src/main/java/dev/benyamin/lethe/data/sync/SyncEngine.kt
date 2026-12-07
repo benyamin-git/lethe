@@ -64,6 +64,7 @@ class SyncEngine @Inject constructor(
     private val conflictDao: ConflictDao,
     private val syncState: SyncStateRepository,
     private val mutations: MutationBuilder,
+    private val uploads: UploadQueue,
     private val json: Json,
     private val clock: Clock,
 ) {
@@ -163,10 +164,11 @@ class SyncEngine @Inject constructor(
             }
         }
 
+        val drained = uploads.drain()
         var pushed = 0
         var conflicts = 0
         var pushError: String? = null
-        for (batch in mutations.build().chunked(PUSH_BATCH_SIZE)) {
+        for (batch in mutations.build(drained.blocked).chunked(PUSH_BATCH_SIZE)) {
             val response = api.push(batch.map { pending -> pending.mutation })
             val pendingById = batch.associateBy { pending -> pending.mutation.mutationId }
             val acknowledged = mutableSetOf<String>()
@@ -198,10 +200,15 @@ class SyncEngine @Inject constructor(
             }
         }
         syncState.setPushCompleted()
-        return if (conflicts == 0 && pushError == null) {
+        val uploadError = if (drained.blocked.isEmpty()) {
+            null
+        } else {
+            "Some audio files are not on the server yet"
+        }
+        return if (conflicts == 0 && pushError == null && uploadError == null) {
             SyncResult.Success(pulled, pushed)
         } else {
-            SyncResult.Partial(conflicts, pushError)
+            SyncResult.Partial(conflicts, pushError ?: uploadError)
         }
     }
 

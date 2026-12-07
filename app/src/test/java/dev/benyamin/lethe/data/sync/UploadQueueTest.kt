@@ -1,0 +1,152 @@
+package dev.benyamin.lethe.data.sync
+
+import dev.benyamin.lethe.data.FakeTrackDao
+import dev.benyamin.lethe.data.db.entity.TrackEntity
+import dev.benyamin.lethe.data.library.LibraryStorage
+import dev.benyamin.lethe.data.trackEntity
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class UploadQueueTest {
+
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
+    private lateinit var storage: LibraryStorage
+    private lateinit var trackDao: FakeTrackDao
+    private lateinit var queue: UploadQueue
+    private val uploaded = mutableListOf<String>()
+    private val failures = mutableMapOf<String, SyncError>()
+
+    @Before
+    fun setUp() {
+        storage = UploadTestStorage(temporaryFolder.newFolder("library"))
+        trackDao = FakeTrackDao()
+        uploaded.clear()
+        failures.clear()
+        queue = UploadQueue(
+            trackDao = trackDao,
+            storage = storage,
+            uploader = BlobUploader { hash, _, _ ->
+                uploaded += hash
+                failures[hash]?.let { error -> TransferResult.Failure(hash, error) }
+                    ?: TransferResult.Success(hash, 0)
+            },
+        )
+    }
+
+    @Test
+    fun uploadsEachHashOnceAndSkipsDeletes() = runBlocking {
+        add("track-1", 'a')
+        add("track-2", 'a')
+        add("track-3", 'b')
+        add("track-4", 'c', deleted = true)
+
+        val result = queue.drain()
+
+        assertEquals(listOf(hash('a'), hash('b')), uploaded)
+        assertEquals(setOf(hash('a'), hash('b')), result.uploaded)
+        assertTrue(result.blocked.isEmpty())
+    }
+
+    @Test
+    fun enqueueOrdersRequestedTracksFirst() = runBlocking {
+        add("track-1", 'a')
+        add("track-2", 'b')
+        queue.enqueue("track-2")
+
+        queue.drain()
+
+        assertEquals(listOf(hash('b'), hash('a')), uploaded)
+    }
+
+    @Test
+    fun missingLocalFileBlocksTheHashWithoutUploading() = runBlocking {
+        add("track-1", 'a', createFile = false)
+
+        val result = queue.drain()
+
+        assertTrue(uploaded.isEmpty())
+        assertEquals(setOf(hash('a')), result.blocked)
+    }
+
+    @Test
+    fun oneFailedHashDoesNotBlockTheOthers() = runBlocking {
+        add("track-1", 'a')
+        add("track-2", 'b')
+        failures[hash('a')] = SyncError.InvalidResponse("corrupt")
+
+        val result = queue.drain()
+
+        assertEquals(listOf(hash('a'), hash('b')), uploaded)
+        assertEquals(setOf(hash('a')), result.blocked)
+        assertEquals(setOf(hash('b')), result.uploaded)
+    }
+
+    @Test
+    fun offlineStopsTheRemainingUploads() = runBlocking {
+        add("track-1", 'a')
+        add("track-2", 'b')
+        failures[hash('a')] = SyncError.Offline
+
+        val result = queue.drain()
+
+        assertEquals(listOf(hash('a')), uploaded)
+        assertEquals(setOf(hash('a'), hash('b')), result.blocked)
+        assertTrue(result.uploaded.isEmpty())
+    }
+
+    @Test
+    fun observeExposesDistinctLiveDirtyHashes() = runBlocking {
+        add("track-1", 'a')
+        add("track-2", 'a')
+        add("track-3", 'b', deleted = true)
+        add("track-4", 'c').let { track ->
+            trackDao.upsert(track.copy(dirty = false))
+        }
+
+        val requests = queue.observe().first()
+
+        assertEquals(listOf("track-1"), requests.map { request -> request.trackId })
+        assertEquals(listOf(hash('a')), requests.map { request -> request.hash })
+    }
+
+    private suspend fun add(
+        id: String,
+        hashChar: Char,
+        deleted: Boolean = false,
+        createFile: Boolean = true,
+    ): TrackEntity {
+        val track = trackEntity(id = id).copy(
+            blobHash = hash(hashChar),
+            deletedAt = if (deleted) 1_000L else null,
+        )
+        trackDao.upsert(track)
+        if (createFile) {
+            storage.fileFor(track.relativePath).apply {
+                parentFile?.mkdirs()
+                writeBytes(byteArrayOf(1))
+            }
+        }
+        return track
+    }
+
+    private fun hash(char: Char): String = char.toString().repeat(64)
+
+    private class UploadTestStorage(root: File) : LibraryStorage {
+
+        override val musicDir: File = File(root, "music").apply { mkdirs() }
+        override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
+
+        override fun fileFor(relativePath: String): File = File(musicDir, relativePath)
+
+        override fun artworkFile(hash: String): File = File(artworkDir, hash)
+    }
+}

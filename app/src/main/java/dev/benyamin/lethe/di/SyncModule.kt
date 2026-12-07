@@ -13,6 +13,8 @@ import dagger.hilt.components.SingletonComponent
 import dev.benyamin.lethe.data.sync.AndroidConnectivitySyncObserver
 import dev.benyamin.lethe.data.sync.AuthInterceptor
 import dev.benyamin.lethe.data.sync.BlobApiFactory
+import dev.benyamin.lethe.data.sync.BlobTransferClient
+import dev.benyamin.lethe.data.sync.BlobUploader
 import dev.benyamin.lethe.data.sync.ConnectivitySyncObserver
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.KeystoreTokenStore
@@ -20,6 +22,8 @@ import dev.benyamin.lethe.data.sync.MutationPusher
 import dev.benyamin.lethe.data.sync.SyncApiFactory
 import dev.benyamin.lethe.data.sync.SyncEngine
 import dev.benyamin.lethe.data.sync.SyncRunner
+import dev.benyamin.lethe.data.sync.SyncScheduler
+import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.SyncWorkEnqueuer
 import dev.benyamin.lethe.data.sync.TokenStore
 import dev.benyamin.lethe.data.sync.WorkManagerSyncEnqueuer
@@ -80,6 +84,16 @@ object SyncModule {
         client: OkHttpClient,
         json: Json,
     ): BlobApiFactory = HttpSyncApiFactory(client, json)
+
+    @Provides
+    @Singleton
+    fun provideBlobUploader(client: BlobTransferClient): BlobUploader =
+        BlobUploader { hash, file, onProgress -> client.upload(hash, file, onProgress) }
+
+    @Provides
+    @Singleton
+    fun provideSyncTrigger(scheduler: SyncScheduler): SyncTrigger =
+        SyncTrigger { scheduler.syncNow() }
 
     @Provides
     @Singleton

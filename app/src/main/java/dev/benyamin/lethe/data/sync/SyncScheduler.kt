@@ -20,6 +20,11 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Requests a metadata sync from code that should not depend on WorkManager details. */
+fun interface SyncTrigger {
+    fun request()
+}
+
 /** The WorkManager surface used by [SyncScheduler], kept small for testing. */
 interface SyncWorkEnqueuer {
     fun enqueuePeriodic(

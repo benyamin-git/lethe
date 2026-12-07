@@ -38,11 +38,18 @@ class MutationBuilder @Inject constructor(
         val updatedAt: Long? = null,
     )
 
-    suspend fun build(): List<PendingMutation> {
+    suspend fun build(blockedBlobHashes: Set<String> = emptySet()): List<PendingMutation> {
         val conflicted = conflictDao.conflictedKeys().toSet()
 
         val tracks = trackDao.getDirty()
-            .filter { track -> "track:${track.id}" !in conflicted }
+            .filter { track ->
+                "track:${track.id}" !in conflicted &&
+                    (
+                        track.deletedAt != null ||
+                            track.blobHash == null ||
+                            track.blobHash !in blockedBlobHashes
+                        )
+            }
             .sortedBy { track -> track.updatedAt }
             .map { track -> trackMutation(track) }
 

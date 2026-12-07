@@ -12,7 +12,7 @@ import dev.benyamin.lethe.data.sync.SyncError
 import dev.benyamin.lethe.data.sync.SyncResult
 import kotlinx.coroutines.flow.first
 
-/** Runs one metadata sync pass; file transfers arrive in Phase 6. */
+/** Runs one sync pass; pending blobs are published before their tracks are pushed. */
 @HiltWorker
 class SyncWorker @AssistedInject constructor(
     @Assisted context: Context,
