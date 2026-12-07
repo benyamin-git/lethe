@@ -32,6 +32,9 @@ interface QueueDao {
     @Query("DELETE FROM queue_items")
     suspend fun clear()
 
+    @Query("DELETE FROM queue_items WHERE id = :itemId")
+    suspend fun deleteItem(itemId: String)
+
     @Query(
         "UPDATE queue_items SET originalPosition = :originalPosition, " +
             "shufflePosition = :shufflePosition WHERE id = :id",

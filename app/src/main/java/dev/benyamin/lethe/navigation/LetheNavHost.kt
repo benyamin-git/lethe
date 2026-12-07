@@ -3,6 +3,7 @@ package dev.benyamin.lethe.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +56,7 @@ import dev.benyamin.lethe.ui.settings.SettingsViewModel
 import dev.benyamin.lethe.ui.tags.TagEditorActions
 import dev.benyamin.lethe.ui.tags.TagEditorScreen
 import dev.benyamin.lethe.ui.tags.TagEditorViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun LetheNavHost(
@@ -355,12 +357,26 @@ fun LetheNavHost(
         composable(Destination.Queue.route) {
             val viewModel: QueueViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val scope = rememberCoroutineScope()
 
             QueueScreen(
                 state = state,
                 actions = QueueActions(
                     select = viewModel::select,
                     close = { navController.popBackStack() },
+                    remove = viewModel::remove,
+                    move = viewModel::move,
+                    clear = viewModel::clear,
+                    saveAsPlaylist = { name, description ->
+                        scope.launch {
+                            val playlistId = runCatching {
+                                viewModel.saveAsPlaylist(name, description)
+                            }.getOrNull() ?: return@launch
+                            navController.navigate(Destination.Playlist(playlistId).route) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                 ),
             )
         }

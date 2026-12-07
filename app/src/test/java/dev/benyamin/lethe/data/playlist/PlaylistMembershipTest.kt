@@ -87,6 +87,24 @@ class PlaylistMembershipTest {
     }
 
     @Test
+    fun keepingRepeatsWritesTheSameTrackTwiceInOrder() = runBlocking {
+        val id = repository.create("Saved Queue", "")
+
+        val result = repository.addTracks(
+            playlistId = id,
+            trackIds = listOf("a", "b", "a"),
+            allowDuplicates = true,
+            keepRepeats = true,
+        )
+
+        assertEquals(3, result.added)
+        assertEquals(
+            listOf("a", "b", "a"),
+            sortedItems(id).map { item -> item.trackId },
+        )
+    }
+
+    @Test
     fun removingAnItemKeepsTheRestAndMarksDirty() = runBlocking {
         val id = repository.create("Mix", "")
         repository.addTracks(id, listOf("a", "b", "c"))

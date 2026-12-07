@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.benyamin.lethe.data.library.Track
+import dev.benyamin.lethe.data.playlist.PlaylistRepository
+import dev.benyamin.lethe.data.playlist.QueuePlaylistMapper
 import dev.benyamin.lethe.playback.PlaybackController
 import dev.benyamin.lethe.playback.QueueRepository
 import dev.benyamin.lethe.playback.RepeatMode
@@ -27,15 +29,11 @@ data class QueueUiState(
     val isPlaying: Boolean = false,
 )
 
-data class QueueActions(
-    val select: (String) -> Unit,
-    val close: () -> Unit,
-)
-
 @HiltViewModel
 class QueueViewModel @Inject constructor(
     private val playbackController: PlaybackController,
-    queueRepository: QueueRepository,
+    private val queueRepository: QueueRepository,
+    private val playlistRepository: PlaylistRepository,
 ) : ViewModel() {
 
     val state: StateFlow<QueueUiState> = combine(
@@ -63,6 +61,45 @@ class QueueViewModel @Inject constructor(
     )
 
     fun select(itemId: String) {
+        jumpTo(itemId)
+    }
+
+    fun jumpTo(itemId: String) {
         playbackController.playQueueItem(itemId)
+    }
+
+    fun remove(itemId: String) {
+        playbackController.removeQueueItem(itemId)
+    }
+
+    fun move(fromIndex: Int, toIndex: Int) {
+        if (fromIndex == toIndex) {
+            return
+        }
+        playbackController.moveQueueItem(fromIndex, toIndex)
+    }
+
+    fun clear() {
+        playbackController.clearQueue()
+    }
+
+    /**
+     * Saves the queue in play order as a new playlist and returns its ID.
+     * The queue can hold the same track more than once, and the playlist
+     * keeps those repeats.
+     */
+    suspend fun saveAsPlaylist(name: String, description: String): String {
+        val entries = queueRepository.entries()
+        val playlistId = playlistRepository.create(name.trim(), description.trim())
+        val trackIds = QueuePlaylistMapper.trackIds(entries)
+        if (trackIds.isNotEmpty()) {
+            playlistRepository.addTracks(
+                playlistId = playlistId,
+                trackIds = trackIds,
+                allowDuplicates = true,
+                keepRepeats = true,
+            )
+        }
+        return playlistId
     }
 }

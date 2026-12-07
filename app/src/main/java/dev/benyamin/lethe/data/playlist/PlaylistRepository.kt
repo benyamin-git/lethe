@@ -107,22 +107,25 @@ class PlaylistRepository @Inject constructor(
      *
      * Without [allowDuplicates], a request containing a track that is already
      * in the playlist inserts nothing and reports those track IDs so the UI can
-     * warn before the user commits to a second copy.
+     * warn before the user commits to a second copy. A request that repeats a
+     * track inserts it once unless [keepRepeats] is set; the queue uses that to
+     * turn a repeated play into a repeated playlist entry.
      */
     suspend fun addTracks(
         playlistId: String,
         trackIds: List<String>,
         allowDuplicates: Boolean = false,
+        keepRepeats: Boolean = false,
     ): AddResult {
         val playlist = playlistDao.getById(playlistId) ?: return AddResult(0, emptyList())
-        val requested = trackIds.distinct()
+        val requested = if (keepRepeats) trackIds else trackIds.distinct()
         if (requested.isEmpty()) {
             return AddResult(0, emptyList())
         }
 
         val existing = playlistDao.getItems(playlistId)
         val existingIds = existing.map { item -> item.trackId }.toSet()
-        val duplicates = requested.filter { trackId -> trackId in existingIds }
+        val duplicates = requested.distinct().filter { trackId -> trackId in existingIds }
         if (duplicates.isNotEmpty() && !allowDuplicates) {
             return AddResult(0, duplicates)
         }

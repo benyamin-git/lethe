@@ -87,6 +87,53 @@ class QueueRepositoryTest {
     }
 
     @Test
+    fun removeItemRenumbersTheRemainingEntries() = runBlocking {
+        queueRepository.replace(listOf("a", "b", "c"))
+        val middle = queueRepository.entries().first { entry -> entry.track.id == "b" }
+
+        queueRepository.removeItem(middle.item.id)
+
+        val entries = queueRepository.entries()
+        assertEquals(listOf("a", "c"), entries.map { entry -> entry.track.id })
+        assertEquals(listOf(0, 1), entries.map { entry -> entry.item.originalPosition })
+        assertEquals(listOf(0, 1), entries.map { entry -> entry.item.shufflePosition })
+    }
+
+    @Test
+    fun moveItemReordersEveryPosition() = runBlocking {
+        queueRepository.replace(listOf("a", "b", "c"))
+
+        queueRepository.moveItem(fromIndex = 2, toIndex = 0)
+
+        val entries = queueRepository.entries()
+        assertEquals(listOf("c", "a", "b"), entries.map { entry -> entry.track.id })
+        assertEquals(listOf(0, 1, 2), entries.map { entry -> entry.item.originalPosition })
+        assertEquals(listOf(0, 1, 2), entries.map { entry -> entry.item.shufflePosition })
+    }
+
+    @Test
+    fun moveItemIgnoresOutOfBoundsIndices() = runBlocking {
+        queueRepository.replace(listOf("a", "b", "c"))
+
+        queueRepository.moveItem(fromIndex = 5, toIndex = 0)
+
+        assertEquals(
+            listOf("a", "b", "c"),
+            queueRepository.entries().map { entry -> entry.track.id },
+        )
+    }
+
+    @Test
+    fun clearRemovesEveryEntry() = runBlocking {
+        queueRepository.replace(listOf("a", "b", "c"))
+
+        queueRepository.clear()
+
+        assertEquals(emptyList<QueueEntry>(), queueRepository.entries())
+        assertEquals(emptyList<QueueItemEntity>(), queueDao.getItems())
+    }
+
+    @Test
     fun playerStateRoundTrips() = runBlocking {
         playerStateRepository.save(
             currentItemId = "b",
@@ -169,6 +216,10 @@ private class FakeQueueDao : QueueDao {
 
     override suspend fun clear() {
         items.clear()
+    }
+
+    override suspend fun deleteItem(itemId: String) {
+        items.remove(itemId)
     }
 
     override suspend fun updatePosition(id: String, originalPosition: Int, shufflePosition: Int) {

@@ -206,15 +206,73 @@ class PlaybackController @Inject constructor(
 
     fun playQueueItem(itemId: String) {
         scope.launch {
-            val entry = queueRepository.entries().firstOrNull { it.item.id == itemId }
-                ?: return@launch
+            val index = queueRepository.entries()
+                .indexOfFirst { entry -> entry.item.id == itemId }
+            if (index < 0) {
+                return@launch
+            }
             val connected = controller ?: return@launch
-            val index = (0 until connected.mediaItemCount)
-                .firstOrNull { index -> connected.getMediaItemAt(index).mediaId == entry.track.id }
-                ?: return@launch
+            if (index >= connected.mediaItemCount) {
+                return@launch
+            }
             connected.seekToDefaultPosition(index)
             connected.prepare()
             connected.play()
+        }
+    }
+
+    /** Removes one entry from the queue and keeps the player in sync. */
+    fun removeQueueItem(itemId: String) {
+        scope.launch {
+            val index = queueRepository.entries()
+                .indexOfFirst { entry -> entry.item.id == itemId }
+            if (index < 0) {
+                return@launch
+            }
+
+            queueRepository.removeItem(itemId)
+            val connected = controller ?: return@launch
+            if (index < connected.mediaItemCount) {
+                connected.removeMediaItem(index)
+                updateState(connected)
+            }
+        }
+    }
+
+    /** Reorders the queue; the change applies to playback immediately. */
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        scope.launch {
+            queueRepository.moveItem(fromIndex, toIndex)
+            val connected = controller ?: return@launch
+            if (
+                fromIndex in 0 until connected.mediaItemCount &&
+                toIndex in 0 until connected.mediaItemCount
+            ) {
+                connected.moveMediaItem(fromIndex, toIndex)
+                updateState(connected)
+            }
+        }
+    }
+
+    /** Stops playback and empties the queue, hiding the mini player. */
+    fun clearQueue() {
+        scope.launch {
+            queueRepository.clear()
+            val connected = controller
+            if (connected != null) {
+                connected.stop()
+                connected.clearMediaItems()
+                updateState(connected)
+            }
+            stateFlow.value = stateFlow.value.copy(
+                currentTrackId = null,
+                title = "",
+                artist = "",
+                artworkHash = null,
+                isPlaying = false,
+                positionMs = 0L,
+                durationMs = 0L,
+            )
         }
     }
 

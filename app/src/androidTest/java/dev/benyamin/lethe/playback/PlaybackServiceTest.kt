@@ -21,6 +21,7 @@ import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -43,6 +44,7 @@ class PlaybackServiceTest {
 
     private lateinit var database: LetheDatabase
     private lateinit var controller: PlaybackController
+    private lateinit var queueRepository: QueueRepository
     private lateinit var trackId: String
 
     @Before
@@ -91,14 +93,15 @@ class PlaybackServiceTest {
         )
 
         val clock = Clock { System.currentTimeMillis() }
+        queueRepository = QueueRepository(
+            queueDao = database.queueDao(),
+            trackDao = database.trackDao(),
+            clock = clock,
+        )
         controller = PlaybackController(
             context = context,
             trackDao = database.trackDao(),
-            queueRepository = QueueRepository(
-                queueDao = database.queueDao(),
-                trackDao = database.trackDao(),
-                clock = clock,
-            ),
+            queueRepository = queueRepository,
             playerStateRepository = PlayerStateRepository(
                 queueDao = database.queueDao(),
                 clock = clock,
@@ -114,8 +117,10 @@ class PlaybackServiceTest {
 
     @After
     fun tearDown() {
+        // The controller may still be finishing a player-state write when the
+        // test ends. Keep the in-memory database open so that write cannot race
+        // with a close; each test builds its own instance.
         controller.release()
-        database.close()
     }
 
     @Test
@@ -136,6 +141,47 @@ class PlaybackServiceTest {
 
         controller.togglePlayPause()
         awaitState { state -> state.isPlaying && state.positionMs >= 1_500 }
+    }
+
+    @Test
+    fun queueEditsKeepThePlayerInSync() = runBlocking {
+        val original = checkNotNull(database.trackDao().getById(trackId))
+        val second = original.copy(
+            id = "playback-queue-second",
+            title = "Second",
+            relativePath = "Playback/second.wav",
+        )
+        val third = original.copy(
+            id = "playback-queue-third",
+            title = "Third",
+            relativePath = "Playback/third.wav",
+        )
+        database.trackDao().upsertAll(listOf(second, third))
+
+        controller.playTracks(listOf(trackId, second.id, third.id), startIndex = 0)
+        awaitState { state -> state.currentTrackId == trackId && state.isPlaying }
+
+        val initial = queueRepository.entries()
+        assertEquals(
+            listOf(trackId, second.id, third.id),
+            initial.map { entry -> entry.track.id },
+        )
+
+        controller.removeQueueItem(initial[0].item.id)
+        awaitState { state -> state.currentTrackId == second.id && state.isPlaying }
+        awaitEntries { entries ->
+            entries.map { entry -> entry.track.id } == listOf(second.id, third.id)
+        }
+
+        controller.moveQueueItem(fromIndex = 0, toIndex = 1)
+        awaitEntries { entries ->
+            entries.map { entry -> entry.track.id } == listOf(third.id, second.id)
+        }
+        assertEquals(second.id, controller.state().value.currentTrackId)
+
+        controller.clearQueue()
+        awaitState { state -> state.currentTrackId == null && !state.isPlaying }
+        assertTrue(queueRepository.entries().isEmpty())
     }
 
     @Test
@@ -178,6 +224,25 @@ class PlaybackServiceTest {
         context.sendBroadcast(
             Intent(NOISY_AUDIO_TEST_ACTION).setPackage(context.packageName),
         )
+    }
+
+    private fun awaitEntries(
+        timeoutMs: Long = 15_000,
+        predicate: (List<QueueEntry>) -> Boolean,
+    ): List<QueueEntry> {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            val entries = runBlocking { queueRepository.entries() }
+            if (predicate(entries)) {
+                return entries
+            }
+            Thread.sleep(50)
+        }
+        fail(
+            "Timed out waiting for queue state. Last: " +
+                runBlocking { queueRepository.entries() }.map { entry -> entry.track.id },
+        )
+        error("unreachable")
     }
 
     private fun awaitState(

@@ -30,6 +30,17 @@
     <string name="queue_paused">Paused</string>
     <string name="queue_next_up">Next up</string>
     <string name="queue_empty">The queue is empty</string>
+    <string name="queue_more">Queue actions</string>
+    <string name="queue_save_as_playlist">Save as playlist</string>
+    <string name="queue_save_title">Save queue as playlist</string>
+    <string name="queue_drag_hint">Drag to reorder · changes apply immediately</string>
+    <string name="queue_drag_handle">Reorder %1$s</string>
+    <string name="queue_remove">Remove %1$s from queue</string>
+    <string name="queue_clear">Clear queue</string>
+    <string name="queue_clear_title">Clear the queue?</string>
+    <string name="queue_clear_body">Playback will stop and the queue will be emptied.</string>
+    <string name="queue_clear_confirm">Clear</string>
+    <string name="queue_clear_cancel">Cancel</string>
 
     <string name="mini_player_open">Open now playing</string>
     <string name="mini_player_queue">Open queue</string>
