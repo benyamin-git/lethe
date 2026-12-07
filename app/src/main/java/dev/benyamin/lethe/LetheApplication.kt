@@ -9,6 +9,7 @@ import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import dev.benyamin.lethe.data.library.RescanScheduler
 import dev.benyamin.lethe.data.sync.SyncScheduler
+import dev.benyamin.lethe.work.MirrorScheduler
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -26,12 +27,16 @@ class LetheApplication : Application(), Configuration.Provider, SingletonImageLo
     @Inject
     lateinit var syncScheduler: SyncScheduler
 
+    @Inject
+    lateinit var mirrorScheduler: MirrorScheduler
+
     override fun onCreate() {
         super.onCreate()
         rescanScheduler.enqueue()
         syncScheduler.schedulePeriodic()
         syncScheduler.observeConnectivity()
         syncScheduler.syncNow()
+        mirrorScheduler.enqueue()
     }
 
     override val workManagerConfiguration: Configuration

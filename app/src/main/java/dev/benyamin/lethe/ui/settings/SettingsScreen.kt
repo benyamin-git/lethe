@@ -99,7 +99,33 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_library_size),
                     subtitle = stringResource(R.string.settings_library_size_note),
                     showDivider = false,
+                    modifier = Modifier.testTag("settings-library-size"),
                     trailing = { SettingsValue(FileSize.format(state.librarySize)) },
+                )
+                SettingsRow(
+                    title = if (state.storage.lowStorage) {
+                        stringResource(R.string.settings_storage_low)
+                    } else {
+                        stringResource(R.string.settings_storage)
+                    },
+                    subtitle = if (state.storage.lowStorage) {
+                        stringResource(
+                            R.string.settings_storage_low_note,
+                            FileSize.format(state.storage.shortfallBytes),
+                        )
+                    } else {
+                        stringResource(
+                            R.string.settings_storage_free,
+                            FileSize.format(state.storage.freeBytes),
+                        )
+                    },
+                    modifier = Modifier.testTag(
+                        if (state.storage.lowStorage) {
+                            "settings-storage-warning"
+                        } else {
+                            "settings-storage"
+                        },
+                    ),
                 )
                 SettingsRow(
                     title = stringResource(R.string.settings_rescan_library),

@@ -11,6 +11,8 @@ import dev.benyamin.lethe.data.library.RescanResult
 import dev.benyamin.lethe.data.logging.DebugLogStore
 import dev.benyamin.lethe.data.settings.PlaybackSettings
 import dev.benyamin.lethe.data.settings.SettingsRepository
+import dev.benyamin.lethe.data.sync.MirrorManager
+import dev.benyamin.lethe.data.sync.MirrorStatus
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import java.io.File
@@ -35,6 +37,7 @@ data class SettingsUiState(
     val rescanResult: RescanResult? = null,
     val rescanFailed: Boolean = false,
     val sync: SettingsSyncState = SettingsSyncState(),
+    val storage: MirrorStatus = MirrorStatus(),
 )
 
 data class SettingsSyncState(
@@ -63,7 +66,12 @@ class SettingsViewModel @Inject constructor(
     private val libraryScanner: LibraryScanner,
     configRepository: ServerConfigRepository,
     conflictDao: ConflictDao,
+    private val mirrorManager: MirrorManager,
 ) : ViewModel() {
+
+    init {
+        viewModelScope.launch { mirrorManager.refreshStatus() }
+    }
 
     private data class ScanState(
         val running: Boolean = false,
@@ -91,7 +99,8 @@ class SettingsViewModel @Inject constructor(
         },
         configRepository.config,
         conflictDao.observeCount(),
-    ) { core, config, conflicts ->
+        mirrorManager.status,
+    ) { core, config, conflicts, storage ->
         SettingsUiState(
             theme = core.theme,
             librarySize = core.librarySize,
@@ -104,6 +113,7 @@ class SettingsViewModel @Inject constructor(
                 serverName = config?.name,
                 conflictCount = conflicts,
             ),
+            storage = storage,
         )
     }.stateIn(
         scope = viewModelScope,

@@ -74,6 +74,22 @@ class TagWriterTest {
     }
 
     @Test
+    fun aRewriteCancelsAPendingServerDownload() = runBlocking {
+        seedFile("Root/song.ogg", "original")
+        trackDao.storedById[TRACK_ID] = entity(
+            relativePath = "Root/song.ogg",
+            blobHash = "old-hash",
+            downloadHash = "server-hash",
+        )
+        fileWriter.output = "rewritten".toByteArray()
+
+        val result = writer.write(TRACK_ID)
+
+        assertTrue(result is TagWriteResult.Success)
+        assertNull(checkNotNull(trackDao.storedById[TRACK_ID]).downloadHash)
+    }
+
+    @Test
     fun writeSendsTheCurrentFieldsAndArtworkToTheFile() = runBlocking {
         seedFile("Root/song.flac", "original")
         val artwork = byteArrayOf(1, 2, 3, 4)
@@ -169,6 +185,7 @@ class TagWriterTest {
         relativePath: String,
         blobHash: String,
         artworkHash: String? = null,
+        downloadHash: String? = null,
     ) = TrackEntity(
         id = TRACK_ID,
         title = "Written Title",
@@ -191,6 +208,7 @@ class TagWriterTest {
         fileSize = 8L,
         blobHash = blobHash,
         artworkHash = artworkHash,
+        downloadHash = downloadHash,
         importedAt = 1_000L,
         addedAt = 1_000L,
         updatedAt = 1_000L,

@@ -14,7 +14,8 @@ internal fun TrackEntity.applyRemoteTrack(
     revision: Long,
     now: Long,
 ): TrackEntity {
-    val keepLocalFile = filePath.isNotBlank() && payload.blobHash != blobHash
+    val hasLocalFile = filePath.isNotBlank()
+    val pendingDownload = hasLocalFile && payload.blobHash != blobHash
     return copy(
         title = payload.title,
         artist = payload.artist,
@@ -31,15 +32,15 @@ internal fun TrackEntity.applyRemoteTrack(
         sampleRate = payload.sampleRate,
         channels = payload.channels,
         bitRate = payload.bitRate,
-        relativePath = if (keepLocalFile) relativePath else payload.relativePath,
-        fileSize = if (keepLocalFile) fileSize else payload.fileSize,
-        blobHash = if (keepLocalFile) blobHash else payload.blobHash,
+        relativePath = if (hasLocalFile) relativePath else payload.relativePath,
+        fileSize = if (pendingDownload) fileSize else payload.fileSize,
+        blobHash = if (pendingDownload) blobHash else payload.blobHash,
         artworkHash = payload.artworkHash,
         updatedAt = now,
         baseRevision = revision,
         dirty = false,
         deletedAt = null,
-        downloadHash = if (keepLocalFile) payload.blobHash else null,
+        downloadHash = if (pendingDownload) payload.blobHash else null,
     )
 }
 

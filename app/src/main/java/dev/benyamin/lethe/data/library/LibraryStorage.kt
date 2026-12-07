@@ -1,11 +1,14 @@
 package dev.benyamin.lethe.data.library
 
+import android.annotation.SuppressLint
 import android.content.Context
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.benyamin.lethe.data.sync.FreeSpace
 import dev.benyamin.lethe.data.tags.TagFileWriter
 import dev.benyamin.lethe.data.tags.TagLibFileWriter
 import dev.benyamin.lethe.data.tags.TagLibTagReader
@@ -61,4 +64,15 @@ abstract class LibraryModule {
     @Binds
     @Singleton
     abstract fun bindTagFileWriter(writer: TagLibFileWriter): TagFileWriter
+
+    companion object {
+
+        @SuppressLint("UsableSpace")
+        @Provides
+        @Singleton
+        fun provideFreeSpace(storage: LibraryStorage): FreeSpace =
+            // Plain free space, not allocatable bytes: a warning that depends
+            // on clearing caches would be too optimistic for a full mirror.
+            FreeSpace { storage.musicDir.usableSpace }
+    }
 }

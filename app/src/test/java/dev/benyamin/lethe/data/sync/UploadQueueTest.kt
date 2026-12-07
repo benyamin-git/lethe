@@ -104,6 +104,41 @@ class UploadQueueTest {
     }
 
     @Test
+    fun uploadsArtworkAlongsideAudio() = runBlocking {
+        val artworkHash = hash('e')
+        add("track-1", 'a', artworkHash = artworkHash, createArtwork = true)
+
+        val result = queue.drain()
+
+        assertEquals(listOf(hash('a'), artworkHash), uploaded)
+        assertEquals(setOf(hash('a'), artworkHash), result.uploaded)
+        assertTrue(result.blocked.isEmpty())
+    }
+
+    @Test
+    fun aMissingArtworkFileIsSkippedWithoutBlockingTheTrack() = runBlocking {
+        add("track-1", 'a', artworkHash = hash('e'), createArtwork = false)
+
+        val result = queue.drain()
+
+        assertEquals(listOf(hash('a')), uploaded)
+        assertEquals(setOf(hash('a')), result.uploaded)
+        assertTrue(result.blocked.isEmpty())
+    }
+
+    @Test
+    fun artworkFailureDoesNotBlockTheAudioMutation() = runBlocking {
+        val artworkHash = hash('e')
+        add("track-1", 'a', artworkHash = artworkHash, createArtwork = true)
+        failures[artworkHash] = SyncError.InvalidResponse("broken cover")
+
+        val result = queue.drain()
+
+        assertEquals(setOf(hash('a')), result.uploaded)
+        assertTrue(result.blocked.isEmpty())
+    }
+
+    @Test
     fun observeExposesDistinctLiveDirtyHashes() = runBlocking {
         add("track-1", 'a')
         add("track-2", 'a')
@@ -123,9 +158,12 @@ class UploadQueueTest {
         hashChar: Char,
         deleted: Boolean = false,
         createFile: Boolean = true,
+        artworkHash: String? = null,
+        createArtwork: Boolean = false,
     ): TrackEntity {
         val track = trackEntity(id = id).copy(
             blobHash = hash(hashChar),
+            artworkHash = artworkHash,
             deletedAt = if (deleted) 1_000L else null,
         )
         trackDao.upsert(track)
@@ -133,6 +171,12 @@ class UploadQueueTest {
             storage.fileFor(track.relativePath).apply {
                 parentFile?.mkdirs()
                 writeBytes(byteArrayOf(1))
+            }
+        }
+        if (createArtwork && artworkHash != null) {
+            storage.artworkFile(artworkHash).apply {
+                parentFile?.mkdirs()
+                writeBytes(byteArrayOf(2))
             }
         }
         return track

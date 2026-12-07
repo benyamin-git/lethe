@@ -49,6 +49,8 @@ class SettingsUiTest {
             }
         }
 
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-theme-system"))
         compose.onNodeWithTag("settings-theme-system").assertIsSelected()
         compose.onNodeWithTag("settings-screen")
             .performScrollToNode(hasTestTag("settings-theme-dark"))
@@ -56,6 +58,8 @@ class SettingsUiTest {
 
         compose.onNodeWithTag("settings-theme-dark").assertIsSelected()
         compose.onNodeWithTag("settings-theme-system").assertIsNotSelected()
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-library-size"))
         compose.onNodeWithText("1.0 MB").assertExists()
     }
 

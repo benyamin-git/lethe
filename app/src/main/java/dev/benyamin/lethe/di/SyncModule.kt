@@ -13,12 +13,16 @@ import dagger.hilt.components.SingletonComponent
 import dev.benyamin.lethe.data.sync.AndroidConnectivitySyncObserver
 import dev.benyamin.lethe.data.sync.AuthInterceptor
 import dev.benyamin.lethe.data.sync.BlobApiFactory
+import dev.benyamin.lethe.data.sync.BlobDownloader
 import dev.benyamin.lethe.data.sync.BlobTransferClient
 import dev.benyamin.lethe.data.sync.BlobUploader
 import dev.benyamin.lethe.data.sync.ConnectivitySyncObserver
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.KeystoreTokenStore
+import dev.benyamin.lethe.data.sync.MirrorGate
+import dev.benyamin.lethe.data.sync.MirrorTrigger
 import dev.benyamin.lethe.data.sync.MutationPusher
+import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.data.sync.SyncApiFactory
 import dev.benyamin.lethe.data.sync.SyncEngine
 import dev.benyamin.lethe.data.sync.SyncRunner
@@ -27,9 +31,11 @@ import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.SyncWorkEnqueuer
 import dev.benyamin.lethe.data.sync.TokenStore
 import dev.benyamin.lethe.data.sync.WorkManagerSyncEnqueuer
+import dev.benyamin.lethe.work.MirrorScheduler
 import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 
@@ -89,6 +95,23 @@ object SyncModule {
     @Singleton
     fun provideBlobUploader(client: BlobTransferClient): BlobUploader =
         BlobUploader { hash, file, onProgress -> client.upload(hash, file, onProgress) }
+
+    @Provides
+    @Singleton
+    fun provideBlobDownloader(client: BlobTransferClient): BlobDownloader =
+        BlobDownloader { hash, destination, onProgress ->
+            client.download(hash, destination, onProgress)
+        }
+
+    @Provides
+    @Singleton
+    fun provideMirrorGate(config: ServerConfigRepository): MirrorGate =
+        MirrorGate { config.config.first() != null && !config.authRevoked.first() }
+
+    @Provides
+    @Singleton
+    fun provideMirrorTrigger(scheduler: MirrorScheduler): MirrorTrigger =
+        MirrorTrigger { scheduler.enqueue() }
 
     @Provides
     @Singleton

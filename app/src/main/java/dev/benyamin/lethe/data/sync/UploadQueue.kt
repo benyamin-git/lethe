@@ -1,7 +1,6 @@
 package dev.benyamin.lethe.data.sync
 
 import dev.benyamin.lethe.data.db.dao.TrackDao
-import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.LibraryStorage
 import java.io.File
 import javax.inject.Inject
@@ -13,11 +12,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** One local audio file waiting for its content-addressed blob to reach the server. */
+/** One local blob waiting for its content-addressed bytes to reach the server. */
 data class UploadRequest(
     val trackId: String,
     val hash: String,
     val size: Long,
+    val kind: BlobKind = BlobKind.Audio,
 )
 
 data class UploadDrainResult(
@@ -41,7 +41,9 @@ fun interface BlobUploader {
  * order the caller cares about; [drain] still discovers every dirty blob.
  *
  * Duplicate hashes collapse to one request because identical content only
- * needs one blob on the server.
+ * needs one blob on the server. Artwork is uploaded best-effort: a missing
+ * cover never holds back the metadata row, but it is still attempted before
+ * the row is pushed so other devices can mirror it.
  */
 @Singleton
 class UploadQueue @Inject constructor(
@@ -62,53 +64,92 @@ class UploadQueue @Inject constructor(
     fun observe(): Flow<List<UploadRequest>> = trackDao.observeDirty().map { tracks ->
         tracks.asSequence()
             .filter { track -> track.deletedAt == null }
-            .mapNotNull { track ->
-                val hash = track.blobHash ?: return@mapNotNull null
-                UploadRequest(trackId = track.id, hash = hash, size = track.fileSize)
+            .flatMap { track ->
+                val audio = track.blobHash?.let { hash ->
+                    sequenceOf(
+                        UploadRequest(
+                            trackId = track.id,
+                            hash = hash,
+                            size = track.fileSize,
+                            kind = BlobKind.Audio,
+                        ),
+                    )
+                } ?: emptySequence()
+                val artwork = track.artworkHash?.let { hash ->
+                    sequenceOf(
+                        UploadRequest(
+                            trackId = track.id,
+                            hash = hash,
+                            size = storage.artworkFile(hash).length(),
+                            kind = BlobKind.Artwork,
+                        ),
+                    )
+                } ?: emptySequence()
+                audio + artwork
             }
             .distinctBy { request -> request.hash }
             .toList()
     }
 
     /**
-     * Uploads every dirty blob once, in enqueue order first. A failed hash is
-     * returned as blocked so the caller can hold back that track mutation; the
-     * track itself stays dirty and is retried on the next pass.
+     * Uploads every dirty blob once, in enqueue order first. A failed audio
+     * hash is returned as blocked so the caller can hold back that track
+     * mutation; the track itself stays dirty and is retried on the next pass.
      */
     suspend fun drain(): UploadDrainResult = mutex.withLock {
         val requestedIds = requested.value
         requested.value = emptyList()
         val order = requestedIds.withIndex().associate { (index, id) -> id to index }
 
-        val tracksByHash = LinkedHashMap<String, MutableList<TrackEntity>>()
+        val pending = LinkedHashMap<String, PendingUpload>()
         trackDao.getDirty()
-            .filter { track -> track.deletedAt == null && track.blobHash != null }
+            .filter { track -> track.deletedAt == null }
             .sortedBy { track -> order[track.id] ?: Int.MAX_VALUE }
             .forEach { track ->
-                tracksByHash
-                    .getOrPut(track.blobHash!!) { mutableListOf() }
-                    .add(track)
+                track.blobHash?.let { hash ->
+                    pending.putIfAbsent(
+                        hash,
+                        PendingUpload(
+                            hash = hash,
+                            kind = BlobKind.Audio,
+                            file = storage.fileFor(track.relativePath).takeIf { file -> file.isFile },
+                        ),
+                    )
+                }
+                track.artworkHash?.let { hash ->
+                    val file = storage.artworkFile(hash).takeIf { artwork -> artwork.isFile }
+                    if (file != null) {
+                        pending.putIfAbsent(
+                            hash,
+                            PendingUpload(hash = hash, kind = BlobKind.Artwork, file = file),
+                        )
+                    }
+                }
             }
 
         val uploaded = mutableSetOf<String>()
         val blocked = mutableSetOf<String>()
         var stopped = false
-        for ((hash, tracks) in tracksByHash) {
+        for (item in pending.values) {
             if (stopped) {
-                blocked += hash
+                if (item.kind == BlobKind.Audio) {
+                    blocked += item.hash
+                }
                 continue
             }
-            val file = tracks.firstNotNullOfOrNull { track ->
-                storage.fileFor(track.relativePath).takeIf { file -> file.isFile }
-            }
+            val file = item.file
             if (file == null) {
-                blocked += hash
+                if (item.kind == BlobKind.Audio) {
+                    blocked += item.hash
+                }
                 continue
             }
-            when (val result = uploader.upload(hash, file) { _, _ -> }) {
-                is TransferResult.Success -> uploaded += hash
+            when (val result = uploader.upload(item.hash, file) { _, _ -> }) {
+                is TransferResult.Success -> uploaded += item.hash
                 is TransferResult.Failure -> {
-                    blocked += hash
+                    if (item.kind == BlobKind.Audio) {
+                        blocked += item.hash
+                    }
                     stopped = result.error == SyncError.Offline ||
                         result.error == SyncError.TokenRevoked
                 }
@@ -116,4 +157,10 @@ class UploadQueue @Inject constructor(
         }
         UploadDrainResult(uploaded = uploaded, blocked = blocked)
     }
+
+    private data class PendingUpload(
+        val hash: String,
+        val kind: BlobKind,
+        val file: File?,
+    )
 }

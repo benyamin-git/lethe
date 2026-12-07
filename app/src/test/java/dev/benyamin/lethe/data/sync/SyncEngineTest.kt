@@ -79,6 +79,7 @@ class SyncEngineTest {
         syncState = state,
         mutations = mutations,
         uploads = uploads,
+        mirror = MirrorTrigger {},
         json = json,
         clock = clock,
     )

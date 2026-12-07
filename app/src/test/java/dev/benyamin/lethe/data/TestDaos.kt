@@ -4,6 +4,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import dev.benyamin.lethe.data.db.dao.AlbumSummaryRow
 import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
+import dev.benyamin.lethe.data.db.dao.ExclusionDao
 import dev.benyamin.lethe.data.db.dao.FolderDao
 import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
 import dev.benyamin.lethe.data.db.dao.PlayEventDao
@@ -12,13 +13,17 @@ import dev.benyamin.lethe.data.db.dao.PlaylistSummaryRow
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.dao.TrackFtsDao
 import dev.benyamin.lethe.data.db.dao.TrackRecord
+import dev.benyamin.lethe.data.db.entity.ExclusionEntity
 import dev.benyamin.lethe.data.db.entity.FolderEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 class FakeTrackDao(
     var records: List<TrackRecord> = emptyList(),
@@ -421,5 +426,38 @@ class FakePlayEventDao : PlayEventDao {
 
     override suspend fun upsertAll(events: List<PlayEventEntity>) {
         events.forEach { event -> insert(event) }
+    }
+}
+
+class FakeExclusionDao(
+    initial: List<ExclusionEntity> = emptyList(),
+) : ExclusionDao {
+
+    private val state = MutableStateFlow(initial)
+    val exclusions: List<ExclusionEntity> get() = state.value
+
+    override fun observeAll(): Flow<List<ExclusionEntity>> = state
+
+    override suspend fun getAll(): List<ExclusionEntity> = state.value
+
+    override fun observeIsExcluded(trackId: String): Flow<Boolean> =
+        state.map { entries -> entries.any { entry -> entry.trackId == trackId } }
+
+    override suspend fun insert(exclusion: ExclusionEntity) {
+        state.update { entries ->
+            entries.filterNot { entry -> entry.trackId == exclusion.trackId } + exclusion
+        }
+    }
+
+    override suspend fun insertAll(exclusions: List<ExclusionEntity>) {
+        exclusions.forEach { insert(it) }
+    }
+
+    override suspend fun delete(trackId: String) {
+        state.update { entries -> entries.filterNot { entry -> entry.trackId == trackId } }
+    }
+
+    override suspend fun deleteAll() {
+        state.value = emptyList()
     }
 }

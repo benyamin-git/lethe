@@ -14,6 +14,7 @@ import dev.benyamin.lethe.data.sync.BlobTransferClient
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.Mutation
 import dev.benyamin.lethe.data.sync.MutationBuilder
+import dev.benyamin.lethe.data.sync.MirrorTrigger
 import dev.benyamin.lethe.data.sync.MutationOp
 import dev.benyamin.lethe.data.sync.MutationResult
 import dev.benyamin.lethe.data.sync.MutationStatus
@@ -144,6 +145,7 @@ class UploadOrderTest {
                 json = json,
             ),
             uploads = uploads,
+            mirror = MirrorTrigger {},
             json = json,
             clock = clock,
         )

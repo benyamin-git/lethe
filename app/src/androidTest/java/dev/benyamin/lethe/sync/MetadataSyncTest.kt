@@ -19,6 +19,7 @@ import dev.benyamin.lethe.data.sync.EntityType
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.Mutation
 import dev.benyamin.lethe.data.sync.MutationBuilder
+import dev.benyamin.lethe.data.sync.MirrorTrigger
 import dev.benyamin.lethe.data.sync.MutationResult
 import dev.benyamin.lethe.data.sync.MutationStatus
 import dev.benyamin.lethe.data.sync.MutationOp
@@ -305,6 +306,7 @@ class MetadataSyncTest {
             syncState = SyncStateRepository(database.syncStateDao(), clock),
             mutations = mutations,
             uploads = uploads,
+            mirror = MirrorTrigger {},
             json = json,
             clock = clock,
         )

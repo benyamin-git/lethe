@@ -84,6 +84,10 @@
     <string name="settings_section_library">Library</string>
     <string name="settings_library_size">Library size</string>
     <string name="settings_library_size_note">Audio stored on this device</string>
+    <string name="settings_storage">Device storage</string>
+    <string name="settings_storage_free">%1$s free</string>
+    <string name="settings_storage_low">Low storage</string>
+    <string name="settings_storage_low_note">Free up %1$s to mirror the rest of your library</string>
     <string name="settings_rescan_library">Rescan library</string>
     <string name="settings_rescan_library_note">Finds new, changed and missing files</string>
     <string name="settings_rescan_running">Scanning…</string>
@@ -581,4 +585,7 @@
     <string name="transfer_download_title">Downloading audio</string>
     <string name="transfer_progress">%1$s of %2$s</string>
     <string name="transfer_cancel">Cancel</string>
+    <string name="storage_warning_title">Not enough storage</string>
+    <string name="storage_warning_body">Free up %1$s to finish mirroring your library</string>
+    <string name="storage_warning_dismiss">Dismiss storage warning</string>
 </resources>

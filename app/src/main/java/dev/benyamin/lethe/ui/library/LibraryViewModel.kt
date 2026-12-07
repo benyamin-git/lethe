@@ -19,6 +19,8 @@ import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.settings.LibraryViewPreferences
 import dev.benyamin.lethe.data.sync.ConflictRepository
+import dev.benyamin.lethe.data.sync.MirrorManager
+import dev.benyamin.lethe.data.sync.MirrorStatus
 import dev.benyamin.lethe.data.stats.StatsRepository
 import dev.benyamin.lethe.data.stats.fallbackContinueAlbums
 import dev.benyamin.lethe.navigation.LibraryTab
@@ -46,6 +48,7 @@ data class HomeUiState(
     val weekStats: WeekStats = WeekStats(),
     val recentlyAdded: List<Track> = emptyList(),
     val conflictCount: Int = 0,
+    val storage: MirrorStatus = MirrorStatus(),
 )
 
 data class LibraryUiState(
@@ -87,8 +90,13 @@ class LibraryViewModel @Inject constructor(
     private val statsRepository: StatsRepository,
     conflictRepository: ConflictRepository,
     trackDao: TrackDao,
+    private val mirrorManager: MirrorManager,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    init {
+        viewModelScope.launch { mirrorManager.refreshStatus() }
+    }
 
     private val selectedTab = savedStateHandle.getStateFlow(TAB_KEY, LibraryTab.Home)
 
@@ -129,28 +137,32 @@ class LibraryViewModel @Inject constructor(
         Collections(playlists, folders, count, stats, conflicts)
     }
 
-    private val recent = libraryRepository.recentlyAdded(RECENT_LIMIT)
+    private val recentAndStorage = combine(
+        libraryRepository.recentlyAdded(RECENT_LIMIT),
+        mirrorManager.status,
+    ) { tracks, storage -> RecentAndStorage(tracks, storage) }
 
     val state: StateFlow<LibraryUiState> = combine(
         selectedTab,
         summaries,
         collections,
-        recent,
+        recentAndStorage,
         combine(preferences.songSort, preferences.songFilter) { sort, filter ->
             sort to filter
         },
-    ) { tab, sums, cols, recentTracks, sortFilter ->
+    ) { tab, sums, cols, recent, sortFilter ->
         LibraryUiState(
             selectedTab = tab,
             home = HomeUiState(
                 greeting = greetingFor(LocalTime.now().hour),
                 continueAlbums = cols.stats.continueAlbums.ifEmpty {
-                    fallbackContinueAlbums(recentTracks, sums.albums, CONTINUE_LIMIT)
+                    fallbackContinueAlbums(recent.tracks, sums.albums, CONTINUE_LIMIT)
                 },
                 playlists = cols.playlists,
                 weekStats = cols.stats.weekStats,
-                recentlyAdded = recentTracks,
+                recentlyAdded = recent.tracks,
                 conflictCount = cols.conflicts,
+                storage = recent.storage,
             ),
             songCount = cols.count,
             songSort = sortFilter.first,
@@ -206,6 +218,11 @@ class LibraryViewModel @Inject constructor(
     private data class HomeStats(
         val continueAlbums: List<AlbumSummary>,
         val weekStats: WeekStats,
+    )
+
+    private data class RecentAndStorage(
+        val tracks: List<Track>,
+        val storage: MirrorStatus,
     )
 
     private companion object {

@@ -81,6 +81,7 @@ class TagWriter @Inject constructor(
         trackDao.upsert(
             entity.copy(
                 blobHash = newHash,
+                downloadHash = null,
                 fileSize = file.length(),
                 updatedAt = now,
                 dirty = true,

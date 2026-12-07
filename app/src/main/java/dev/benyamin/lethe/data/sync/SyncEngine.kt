@@ -65,6 +65,7 @@ class SyncEngine @Inject constructor(
     private val syncState: SyncStateRepository,
     private val mutations: MutationBuilder,
     private val uploads: UploadQueue,
+    private val mirror: MirrorTrigger,
     private val json: Json,
     private val clock: Clock,
 ) {
@@ -133,6 +134,9 @@ class SyncEngine @Inject constructor(
             try {
                 val result = syncAgainst(apiFactory.create(url))
                 selector.markSuccess(url)
+                if (result.shouldMirror()) {
+                    mirror.request()
+                }
                 return result
             } catch (error: SyncException) {
                 when (val reason = error.error) {
@@ -146,6 +150,8 @@ class SyncEngine @Inject constructor(
         }
         return fail(SyncError.Offline, "No server URL is reachable")
     }
+
+    private fun SyncResult.shouldMirror(): Boolean = this !is SyncResult.Failure
 
     private suspend fun syncAgainst(api: SyncApi): SyncResult {
         var pulled = 0

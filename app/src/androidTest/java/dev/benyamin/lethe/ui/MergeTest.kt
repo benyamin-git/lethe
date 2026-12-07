@@ -12,7 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -105,8 +105,16 @@ class MergeTest {
         compose.setContent { MergeHost(viewModel) }
 
         compose.waitForTag("merge-sheet")
-        compose.onNodeWithTag("merge-search").performTextInput("Glass")
-        compose.waitForTag("merge-result-$LOSER_ID")
+        compose.waitForTag("merge-search")
+        // SetText is deterministic on TV emulators where the IME can drop a
+        // commit typed while the sheet is still sliding in.
+        compose.onNodeWithTag("merge-search").performTextReplacement("Glass")
+        // The result row may sit below the sheet viewport while the TV IME is
+        // open, so wait on the view state before scrolling to it.
+        compose.waitUntil(10_000) {
+            viewModel.state.value.results.any { track -> track.id == LOSER_ID }
+        }
+        compose.scrollSheetTo("merge-result-$LOSER_ID")
         compose.onNodeWithTag("merge-result-$LOSER_ID").performClick()
 
         compose.waitForTag("merge-metadata-loser")
