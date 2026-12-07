@@ -121,6 +121,28 @@ impl Db {
         Ok(Self { pool })
     }
 
+    /// Opens an existing database without create or migration privileges.
+    pub async fn connect_read_only(data_dir: &Path) -> Result<Self, DbError> {
+        let options = SqliteConnectOptions::new()
+            .filename(data_dir.join("lethe.db"))
+            .read_only(true)
+            .foreign_keys(true)
+            .busy_timeout(Duration::from_secs(5));
+
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await?;
+
+        Ok(Self { pool })
+    }
+
+    /// The schema version recorded in `meta`, if the database exists and has
+    /// been migrated at least once.
+    pub async fn schema_version(&self) -> Result<Option<i64>, DbError> {
+        self.stored_schema_version().await
+    }
+
     /// Applies embedded migrations and checks the resulting schema version.
     /// A database newer than this binary is refused before any migration runs.
     pub async fn migrate(&self) -> Result<(), DbError> {

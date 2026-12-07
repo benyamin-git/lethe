@@ -1,7 +1,6 @@
+use sha2::{Digest, Sha256};
 use std::io;
 use std::path::{Path, PathBuf};
-
-use sha2::{Digest, Sha256};
 use tokio::fs::{self, File, OpenOptions};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt, SeekFrom};
 use tokio::sync::{Mutex, MutexGuard};
@@ -56,9 +55,13 @@ impl BlobStore {
         self.write_lock.lock().await
     }
 
-    /// The final path for a hash. Callers must validate the hash first.
+    /// The final path for a hash. Blobs are sharded by the first four hex
+    /// characters: `blobs/<first2>/<next2>/<sha256>`.
     pub fn path_for(&self, hash: &str) -> PathBuf {
-        self.root.join(hash)
+        if !is_sha256(hash) {
+            return self.root.join("_invalid");
+        }
+        self.root.join(&hash[..2]).join(&hash[2..4]).join(hash)
     }
 
     /// The temporary path for an upload session.
@@ -95,7 +98,9 @@ impl BlobStore {
         if destination.is_file() {
             fs::remove_file(temp).await?;
         } else {
-            fs::create_dir_all(&self.root).await?;
+            if let Some(parent) = destination.parent() {
+                fs::create_dir_all(parent).await?;
+            }
             fs::rename(temp, destination).await?;
         }
 
@@ -149,4 +154,26 @@ fn hex_digest(digest: impl AsRef<[u8]>) -> String {
         write!(&mut hex, "{byte:02x}").expect("writing to a String cannot fail");
     }
     hex
+}
+
+/// Every regular file under the blob root, in unspecified order.
+pub fn blob_files(root: &Path) -> io::Result<Vec<PathBuf>> {
+    let mut files = Vec::new();
+    if !root.exists() {
+        return Ok(files);
+    }
+
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(directory) = stack.pop() {
+        for entry in std::fs::read_dir(&directory)? {
+            let entry = entry?;
+            let file_type = entry.file_type()?;
+            if file_type.is_dir() {
+                stack.push(entry.path());
+            } else if file_type.is_file() {
+                files.push(entry.path());
+            }
+        }
+    }
+    Ok(files)
 }
