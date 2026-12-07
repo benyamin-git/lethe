@@ -1,7 +1,9 @@
 use axum::body::Body;
+use axum::http::header::AUTHORIZATION;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use lethe_server::app;
+use lethe_server::auth::mint_token;
 use lethe_server::config::Config;
 use lethe_server::db::DbError;
 use lethe_server::state::AppState;
@@ -33,9 +35,14 @@ async fn test_state() -> (AppState, TempDir) {
     (state, dir)
 }
 
-async fn status_json(state: &AppState) -> (StatusCode, Value) {
+async fn status_json(state: &AppState, token: &str) -> (StatusCode, Value) {
     let response = app(state.clone())
-        .oneshot(Request::get("/api/v1/status").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::get("/api/v1/status")
+                .header(AUTHORIZATION, format!("Bearer {token}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     let status = response.status();
@@ -51,6 +58,7 @@ async fn status_json(state: &AppState) -> (StatusCode, Value) {
 #[tokio::test]
 async fn migration_creates_every_table_and_empty_status() {
     let (state, dir) = test_state().await;
+    let (_, token) = mint_token(&state.db, "test device").await.expect("token");
 
     for table in TABLES {
         let count: i64 = sqlx::query_scalar(
@@ -82,7 +90,7 @@ async fn migration_creates_every_table_and_empty_status() {
         );
     }
 
-    let (status, body) = status_json(&state).await;
+    let (status, body) = status_json(&state, &token).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         body,
@@ -90,7 +98,7 @@ async fn migration_creates_every_table_and_empty_status() {
             "tracks": 0,
             "playlists": 0,
             "play_events": 0,
-            "devices": 0,
+            "devices": 1,
             "storage_used_bytes": 0,
             "quota_bytes": null,
             "revision": 0,
@@ -101,6 +109,7 @@ async fn migration_creates_every_table_and_empty_status() {
 #[tokio::test]
 async fn status_counts_live_records_and_storage() {
     let (state, _dir) = test_state().await;
+    let (_, token) = mint_token(&state.db, "test device").await.expect("token");
     let pool = state.db.pool();
 
     sqlx::query(
@@ -162,7 +171,7 @@ async fn status_counts_live_records_and_storage() {
     .await
     .expect("revisions");
 
-    let (status, body) = status_json(&state).await;
+    let (status, body) = status_json(&state, &token).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         body,
@@ -170,7 +179,7 @@ async fn status_counts_live_records_and_storage() {
             "tracks": 1,
             "playlists": 1,
             "play_events": 1,
-            "devices": 1,
+            "devices": 2,
             "storage_used_bytes": 1000,
             "quota_bytes": null,
             "revision": 1,

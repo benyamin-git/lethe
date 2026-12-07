@@ -3,6 +3,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use sqlx::query_as;
 
+use crate::auth::RequireDevice;
 use crate::error::ApiError;
 use crate::models::{StatusCounts, StatusResponse};
 use crate::state::AppState;
@@ -21,7 +22,10 @@ const STATUS_SQL: &str = r#"
         (SELECT COALESCE(MAX(revision), 0) FROM revisions) AS revision
 "#;
 
-pub async fn status(State(state): State<AppState>) -> Result<Json<StatusResponse>, ApiError> {
+pub async fn status(
+    State(state): State<AppState>,
+    _device: RequireDevice,
+) -> Result<Json<StatusResponse>, ApiError> {
     let counts = query_as::<_, StatusCounts>(STATUS_SQL)
         .fetch_one(state.db.pool())
         .await

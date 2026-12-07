@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::auth::AuthLimiter;
 use crate::config::Config;
 use crate::db::{Db, DbError};
 
@@ -7,6 +8,7 @@ use crate::db::{Db, DbError};
 pub struct AppState {
     pub config: Arc<Config>,
     pub db: Db,
+    pub auth: Arc<AuthLimiter>,
 }
 
 impl AppState {
@@ -17,6 +19,7 @@ impl AppState {
         Ok(Self {
             config: Arc::new(config),
             db,
+            auth: Arc::new(AuthLimiter::new()),
         })
     }
 }
