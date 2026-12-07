@@ -49,6 +49,7 @@ fun SongRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onMerge: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
     onRemoveFromDevice: (() -> Unit)? = null,
     onDownload: (() -> Unit)? = null,
 ) {
@@ -136,6 +137,7 @@ fun SongRow(
         val removable = track.canExclude && track.availability != TrackAvailability.Excluded
         val downloadable = track.availability == TrackAvailability.Excluded
         if (onMerge != null ||
+            onDelete != null ||
             (onRemoveFromDevice != null && removable) ||
             (onDownload != null && downloadable)
         ) {
@@ -168,6 +170,21 @@ fun SongRow(
                                 onMerge()
                             },
                             modifier = Modifier.testTag("song-merge-${track.id}"),
+                        )
+                    }
+                    if (onDelete != null) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.song_delete),
+                                    color = colors.loss,
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                onDelete()
+                            },
+                            modifier = Modifier.testTag("song-delete-${track.id}"),
                         )
                     }
                     if (onRemoveFromDevice != null && removable) {

@@ -164,7 +164,7 @@ class BulkEditTest {
         compose.onNodeWithTag("song-row-delete-one").performTouchInput { longClick() }
         compose.onNodeWithTag("song-row-delete-two").performClick()
         compose.onNodeWithTag("selection-delete").performClick()
-        compose.onNodeWithTag("delete-confirm").performClick()
+        compose.onNodeWithTag("delete-everywhere").performClick()
 
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("selection-header").fetchSemanticsNodes().isEmpty()

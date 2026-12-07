@@ -5,7 +5,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dev.benyamin.lethe.data.db.LetheDatabase
 import dev.benyamin.lethe.data.db.entity.TrackEntity
-import dev.benyamin.lethe.data.library.LibraryRepository
+import dev.benyamin.lethe.data.library.DeleteManager
 import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.tags.TagRepository
 import dev.benyamin.lethe.ui.tags.BulkEditUiState
@@ -37,7 +37,7 @@ class PlaylistFlowTest {
     lateinit var tagRepository: TagRepository
 
     @Inject
-    lateinit var libraryRepository: LibraryRepository
+    lateinit var deleteManager: DeleteManager
 
     @Inject
     lateinit var playlistRepository: PlaylistRepository
@@ -52,8 +52,8 @@ class PlaylistFlowTest {
         hiltRule.inject()
         viewModel = BulkEditViewModel(
             tagRepository = tagRepository,
-            libraryRepository = libraryRepository,
             playlistRepository = playlistRepository,
+            deleteManager = deleteManager,
             tagWriteScheduler = tagWriteScheduler,
         )
     }

@@ -2,13 +2,16 @@ package dev.benyamin.lethe.data.tags
 
 import dev.benyamin.lethe.data.FakeBlobTrashDao
 import dev.benyamin.lethe.data.FakeExclusionDao
+import dev.benyamin.lethe.data.FakeFolderDao
 import dev.benyamin.lethe.data.FakePlayEventDao
 import dev.benyamin.lethe.data.FakePlaylistDao
 import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.db.entity.BlobTrashReason
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.BlobHasher
+import dev.benyamin.lethe.data.library.FolderIndexer
 import dev.benyamin.lethe.data.library.LibraryStorage
+import dev.benyamin.lethe.data.library.TrackDeletion
 import dev.benyamin.lethe.data.sync.BlobDownloader
 import dev.benyamin.lethe.data.sync.BlobUploader
 import dev.benyamin.lethe.data.sync.Change
@@ -282,6 +285,14 @@ class TagRewriteSyncTest {
             playEventDao = events,
             conflictDao = conflicts,
             blobTrashDao = trash,
+            trackDeletion = TrackDeletion(
+                trackDao = trackDao,
+                playlistDao = playlists,
+                blobTrashDao = trash,
+                storage = storage,
+                folderIndexer = FolderIndexer(trackDao, FakeFolderDao()),
+                clock = clock,
+            ),
             syncState = SyncStateRepository(FakeSyncStateDao(), clock),
             mutations = mutations,
             uploads = uploads,

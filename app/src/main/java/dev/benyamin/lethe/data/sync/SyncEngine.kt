@@ -10,6 +10,8 @@ import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
+import dev.benyamin.lethe.data.library.DeletionOrigin
+import dev.benyamin.lethe.data.library.TrackDeletion
 import dev.benyamin.lethe.util.Clock
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -64,6 +66,7 @@ class SyncEngine @Inject constructor(
     private val playEventDao: PlayEventDao,
     private val conflictDao: ConflictDao,
     private val blobTrashDao: BlobTrashDao,
+    private val trackDeletion: TrackDeletion,
     private val syncState: SyncStateRepository,
     private val mutations: MutationBuilder,
     private val uploads: UploadQueue,
@@ -195,8 +198,14 @@ class SyncEngine @Inject constructor(
                         }
                     }
                     MutationStatus.Conflict -> {
-                        storeConflict(pending.mutation, result.current, result.revision)
-                        conflicts++
+                        val accepted = acknowledgedRevision(pending, result)
+                        if (accepted != null) {
+                            markApplied(pending, accepted)
+                            pushed++
+                        } else {
+                            storeConflict(pending.mutation, result.current, result.revision)
+                            conflicts++
+                        }
                     }
                     MutationStatus.Error -> {
                         pushError = result.error ?: "The server rejected a change"
@@ -221,6 +230,37 @@ class SyncEngine @Inject constructor(
         } else {
             SyncResult.Partial(conflicts, pushError ?: uploadError)
         }
+    }
+
+    /**
+     * The server bumps every playlist a deleted track belonged to. When the
+     * same push also carries the client's own playlist rewrite, its base
+     * revision is already stale although the content is identical. Accept the
+     * server revision instead of asking the user to resolve a conflict that
+     * has exactly one answer.
+     */
+    private fun acknowledgedRevision(
+        pending: MutationBuilder.PendingMutation,
+        result: MutationResult,
+    ): Long? {
+        val mutation = pending.mutation
+        if (mutation.op != MutationOp.Upsert) {
+            return null
+        }
+        val current = result.current ?: return null
+        if (current.deleted) {
+            return null
+        }
+        val serverPayload = when (mutation.entityType) {
+            EntityType.Track -> current.track?.let { track -> json.encodeToJsonElement(track) }
+            EntityType.Playlist ->
+                current.playlist?.let { playlist -> json.encodeToJsonElement(playlist) }
+            EntityType.PlayEvent -> null
+        } ?: return null
+        if (serverPayload != mutation.payload) {
+            return null
+        }
+        return result.revision ?: current.revision
     }
 
     /**
@@ -282,28 +322,43 @@ class SyncEngine @Inject constructor(
     }
 
     private suspend fun applyChanges(changes: List<Change>) {
+        val conflicted = conflictDao.conflictedKeys().toSet()
         for (change in changes) {
             when (change.entityType) {
-                EntityType.Track -> applyTrack(change)
+                EntityType.Track -> {
+                    if (change.deleted) {
+                        applyTrackTombstone(change, conflicted)
+                    } else {
+                        applyTrack(change)
+                    }
+                }
                 EntityType.Playlist -> applyPlaylist(change)
                 EntityType.PlayEvent -> applyPlayEvent(change)
             }
         }
     }
 
-    private suspend fun applyTrack(change: Change) {
-        val local = trackDao.getAnyById(change.entityId)
-        if (change.deleted) {
-            if (local == null || local.dirty) {
-                return
-            }
-            if ((local.baseRevision ?: UNKNOWN_REVISION) >= change.revision) {
-                return
-            }
-            trackDao.applyRemoteDelete(local.id, clock.now(), change.revision)
+    /**
+     * A tombstone deletes the local file too, but an unresolved conflict owns
+     * that track until the user chooses. Playlist entries are not touched here:
+     * the server's own playlist revision follows in the same pull.
+     */
+    private suspend fun applyTrackTombstone(change: Change, conflicted: Set<String>) {
+        if ("track:${change.entityId}" in conflicted) {
             return
         }
+        val local = trackDao.getAnyById(change.entityId) ?: return
+        if (local.deletedAt != null || local.dirty) {
+            return
+        }
+        if ((local.baseRevision ?: UNKNOWN_REVISION) >= change.revision) {
+            return
+        }
+        trackDeletion.apply(local.id, change.revision, DeletionOrigin.Remote)
+    }
 
+    private suspend fun applyTrack(change: Change) {
+        val local = trackDao.getAnyById(change.entityId)
         val payload = change.track
             ?: throw SyncException(
                 SyncError.InvalidResponse("A track change had no track fields"),

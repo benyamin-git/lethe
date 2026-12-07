@@ -4,6 +4,8 @@ import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
+import dev.benyamin.lethe.data.library.DeletionOrigin
+import dev.benyamin.lethe.data.library.TrackDeletion
 import dev.benyamin.lethe.util.Clock
 import dev.benyamin.lethe.util.letheUuid5
 import javax.inject.Inject
@@ -26,6 +28,8 @@ class ConflictResolver @Inject constructor(
     private val trackDao: TrackDao,
     private val playlistDao: PlaylistDao,
     private val pusher: MutationPusher,
+    private val deletion: TrackDeletion,
+    private val mirror: MirrorTrigger,
     private val json: Json,
     private val clock: Clock,
 ) {
@@ -191,7 +195,11 @@ class ConflictResolver @Inject constructor(
         base: Long,
     ): ResolutionResult = when (val step = push(parsed, MutationOp.Delete, null, base)) {
         is Step.Applied -> {
-            markTrackDeleted(parsed, step.revision)
+            deletion.apply(
+                parsed.mine.entityId,
+                step.revision,
+                DeletionOrigin.Local,
+            )
             clearConflicts(parsed)
             ResolutionResult.Resolved
         }
@@ -202,7 +210,11 @@ class ConflictResolver @Inject constructor(
     private suspend fun applyServerTrack(parsed: ParsedConflict): ResolutionResult {
         val change = parsed.server
         if (change == null || change.deleted) {
-            markTrackDeleted(parsed, change?.revision ?: parsed.entity.serverRevision)
+            deletion.apply(
+                parsed.mine.entityId,
+                change?.revision ?: parsed.entity.serverRevision,
+                DeletionOrigin.Remote,
+            )
         } else {
             val payload = change.track
                 ?: return ResolutionResult.Failure(
@@ -225,20 +237,8 @@ class ConflictResolver @Inject constructor(
             local?.applyRemoteTrack(payload, revision, now)
                 ?: payload.toTrackEntity(parsed.mine.entityId, revision, now),
         )
-    }
-
-    private suspend fun markTrackDeleted(parsed: ParsedConflict, revision: Long) {
-        val local = trackDao.getAnyById(parsed.mine.entityId) ?: return
-        val now = clock.now()
-        trackDao.upsert(
-            local.copy(
-                deletedAt = now,
-                updatedAt = now,
-                baseRevision = revision,
-                dirty = false,
-                downloadHash = null,
-            ),
-        )
+        // Restoring a locally deleted track needs its file fetched again.
+        mirror.request()
     }
 
     private suspend fun resolvePlaylist(

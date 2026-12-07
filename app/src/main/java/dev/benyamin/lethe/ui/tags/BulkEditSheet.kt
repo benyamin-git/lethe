@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -253,77 +252,6 @@ fun BulkEditSheet(
 }
 
 /** Confirms the device-only delete before rows and mirrored files are removed. */
-@Composable
-fun DeleteTracksDialog(
-    trackCount: Int,
-    busy: Boolean,
-    error: BulkEditError?,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = LocalLetheColors.current
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.testTag("delete-dialog"),
-        containerColor = colors.surface4,
-        titleContentColor = colors.onSurface,
-        textContentColor = colors.textBody,
-        title = {
-            Text(
-                text = pluralStringResource(
-                    R.plurals.delete_tracks_title,
-                    trackCount,
-                    formatCount(trackCount),
-                ),
-                style = MaterialTheme.typography.titleLarge,
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.delete_tracks_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (error == BulkEditError.DeleteFailed) {
-                    Text(
-                        text = stringResource(R.string.delete_failed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.loss,
-                        modifier = Modifier.testTag("delete-error"),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = !busy,
-                modifier = Modifier.testTag("delete-confirm"),
-            ) {
-                Text(
-                    text = stringResource(R.string.selection_delete),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.loss,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !busy,
-                modifier = Modifier.testTag("delete-cancel"),
-            ) {
-                Text(
-                    text = stringResource(R.string.tag_cancel),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.primary,
-                )
-            }
-        },
-    )
-}
-
 @Composable
 private fun BulkFieldEditor(
     field: BulkField,

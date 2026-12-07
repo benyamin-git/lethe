@@ -54,7 +54,8 @@ class FakeTrackDao(
     var lastUpserted: TrackEntity? = null
 
     override fun observeById(id: String): Flow<TrackEntity?> = flowOf(storedById[id])
-    override suspend fun getById(id: String): TrackEntity? = storedById[id]
+    override suspend fun getById(id: String): TrackEntity? =
+        storedById[id]?.takeIf { track -> track.deletedAt == null }
     override suspend fun getAnyById(id: String): TrackEntity? = storedById[id]
     override fun observeDirty(): Flow<List<TrackEntity>> =
         flowOf(storedById.values.filter { track -> track.dirty })
@@ -104,7 +105,15 @@ class FakeTrackDao(
         }
     }
 
-    override suspend fun markDeleted(id: String, deletedAt: Long) = Unit
+    override suspend fun markDeleted(id: String, deletedAt: Long) {
+        storedById[id]?.let { track ->
+            storedById[id] = track.copy(
+                deletedAt = deletedAt,
+                updatedAt = deletedAt,
+                dirty = true,
+            )
+        }
+    }
 
     override fun pagingSource(
         sort: Int,
@@ -199,6 +208,26 @@ class FakePlaylistDao(
 
     override suspend fun getItems(playlistId: String): List<PlaylistItemEntity> =
         sortedItems(playlistId)
+
+    override suspend fun playlistIdsForTrack(trackId: String): List<String> =
+        items.filter { (playlistId, entries) ->
+            playlists[playlistId]?.deletedAt == null &&
+                entries.any { item -> item.trackId == trackId }
+        }.keys.toList()
+
+    override suspend fun markDirty(ids: List<String>, now: Long) {
+        ids.forEach { id ->
+            playlists[id]?.let { playlist ->
+                playlists[id] = playlist.copy(updatedAt = now, dirty = true)
+            }
+        }
+    }
+
+    override suspend fun deleteItemsForTrack(trackId: String) {
+        items.values.forEach { entries ->
+            entries.removeAll { item -> item.trackId == trackId }
+        }
+    }
 
     override suspend fun upsert(playlist: PlaylistEntity) {
         playlists[playlist.id] = playlist

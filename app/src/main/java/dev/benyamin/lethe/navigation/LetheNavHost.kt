@@ -89,6 +89,7 @@ fun LetheNavHost(
     selection: SelectionState = SelectionState(),
     selectionActions: SelectionActions = SelectionActions(),
     onMergeTrack: (String) -> Unit = {},
+    onDeleteTrack: (String) -> Unit = {},
 ) {
     NavHost(navController = navController, startDestination = startDestination) {
         composable(Destination.Library.route) {
@@ -236,6 +237,7 @@ fun LetheNavHost(
                     move = viewModel::move,
                     remove = viewModel::remove,
                     openMerge = onMergeTrack,
+                    deleteTrack = onDeleteTrack,
                 ),
                 onBack = { navController.popBackStack() },
             )

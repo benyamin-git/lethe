@@ -24,6 +24,7 @@ data class PlaylistActions(
     val move: (fromIndex: Int, toIndex: Int) -> Unit = { _, _ -> },
     val remove: (itemId: String) -> Unit = {},
     val openMerge: (String) -> Unit = {},
+    val deleteTrack: (String) -> Unit = {},
     val removeFromDevice: (String) -> Unit = {},
     val downloadTrack: (String) -> Unit = {},
 )

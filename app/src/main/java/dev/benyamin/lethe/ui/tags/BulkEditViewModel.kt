@@ -3,7 +3,9 @@ package dev.benyamin.lethe.ui.tags
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.benyamin.lethe.data.library.LibraryRepository
+import dev.benyamin.lethe.data.library.DeleteManager
+import dev.benyamin.lethe.data.library.DeleteResult
+import dev.benyamin.lethe.data.library.DeleteScope
 import dev.benyamin.lethe.data.library.PlaylistSummary
 import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.tags.TagPatch
@@ -28,6 +30,10 @@ data class BulkEditUiState(
     val selection: SelectionState = SelectionState(),
     val editing: Boolean = false,
     val confirmingDelete: Boolean = false,
+    val deleteTrackIds: List<String> = emptyList(),
+    val deleteTrackCount: Int = 0,
+    val deletePlaylistCount: Int = 0,
+    val deleteDeviceAvailable: Boolean = false,
     val playlistPicker: Boolean = false,
     val creatingPlaylist: Boolean = false,
     val duplicatePrompt: DuplicatePrompt? = null,
@@ -51,8 +57,8 @@ data class DuplicatePrompt(
 @HiltViewModel
 class BulkEditViewModel @Inject constructor(
     private val tagRepository: TagRepository,
-    private val libraryRepository: LibraryRepository,
     private val playlistRepository: PlaylistRepository,
+    private val deleteManager: DeleteManager,
     private val tagWriteScheduler: TagWriteScheduler,
 ) : ViewModel() {
 
@@ -113,6 +119,10 @@ class BulkEditViewModel @Inject constructor(
                 selection = SelectionState(),
                 editing = false,
                 confirmingDelete = false,
+                deleteTrackIds = emptyList(),
+                deleteTrackCount = 0,
+                deletePlaylistCount = 0,
+                deleteDeviceAvailable = false,
                 playlistPicker = false,
                 creatingPlaylist = false,
                 duplicatePrompt = null,
@@ -276,17 +286,55 @@ class BulkEditViewModel @Inject constructor(
     }
 
     fun requestDelete() {
+        prepareDelete(mutableState.value.selection.selectedIds.toList())
+    }
+
+    /** Deletes one row from a playlist without entering selection mode. */
+    fun requestTrackDelete(trackId: String) {
+        prepareDelete(listOf(trackId))
+    }
+
+    private fun prepareDelete(trackIds: List<String>) {
+        if (trackIds.isEmpty()) {
+            return
+        }
         mutableState.update { state ->
-            if (state.selection.count == 0) {
-                state
-            } else {
-                state.copy(confirmingDelete = true, editing = false, error = null)
+            state.copy(
+                confirmingDelete = true,
+                editing = false,
+                error = null,
+                deleteTrackIds = trackIds,
+                deleteTrackCount = trackIds.size,
+                deletePlaylistCount = 0,
+                deleteDeviceAvailable = false,
+            )
+        }
+        viewModelScope.launch {
+            val preview = runCatching { deleteManager.preview(trackIds) }.getOrNull()
+            mutableState.update { state ->
+                if (state.confirmingDelete && state.deleteTrackIds == trackIds) {
+                    state.copy(
+                        deleteTrackCount = preview?.trackCount ?: trackIds.size,
+                        deletePlaylistCount = preview?.playlistCount ?: 0,
+                        deleteDeviceAvailable = preview?.deviceAvailable ?: false,
+                    )
+                } else {
+                    state
+                }
             }
         }
     }
 
     fun cancelDelete() {
-        mutableState.update { state -> state.copy(confirmingDelete = false, error = null) }
+        mutableState.update { state ->
+            state.copy(
+                confirmingDelete = false,
+                deleteTrackIds = emptyList(),
+                deleteTrackCount = 0,
+                deletePlaylistCount = 0,
+                error = null,
+            )
+        }
     }
 
     /** Queues a background rewrite for every selected file, then ends selection. */
@@ -328,20 +376,30 @@ class BulkEditViewModel @Inject constructor(
         }
     }
 
-    fun confirmDelete() {
+    fun confirmDelete(scope: DeleteScope) {
         val current = mutableState.value
-        if (current.busy || current.selection.count == 0) {
+        if (current.busy || current.deleteTrackIds.isEmpty()) {
             return
         }
-        val ids = current.selection.selectedIds.toList()
+        val ids = current.deleteTrackIds
         mutableState.update { state -> state.copy(busy = true, error = null) }
         viewModelScope.launch {
-            val result = runCatching { libraryRepository.deleteTracks(ids) }
+            val results = runCatching {
+                ids.map { id -> deleteManager.delete(id, scope) }
+            }
+            val succeeded = results.getOrNull()
+                ?.all { result ->
+                    result == DeleteResult.Deleted || result == DeleteResult.Missing
+                } == true
             mutableState.update { state ->
-                if (result.isSuccess) {
+                if (succeeded) {
                     state.copy(
                         selection = SelectionState(),
                         confirmingDelete = false,
+                        deleteTrackIds = emptyList(),
+                        deleteTrackCount = 0,
+                        deletePlaylistCount = 0,
+                        deleteDeviceAvailable = false,
                         busy = false,
                         error = null,
                     )

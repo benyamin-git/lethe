@@ -9,7 +9,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.benyamin.lethe.data.db.LetheDatabase
 import dev.benyamin.lethe.data.db.entity.TrackEntity
+import dev.benyamin.lethe.data.library.FolderIndexer
 import dev.benyamin.lethe.data.library.LibraryStorage
+import dev.benyamin.lethe.data.library.TrackDeletion
 import dev.benyamin.lethe.data.sync.BlobTransferClient
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.Mutation
@@ -138,6 +140,14 @@ class UploadOrderTest {
             playEventDao = database.playEventDao(),
             conflictDao = database.conflictDao(),
             blobTrashDao = database.blobTrashDao(),
+            trackDeletion = TrackDeletion(
+                trackDao = database.trackDao(),
+                playlistDao = database.playlistDao(),
+                blobTrashDao = database.blobTrashDao(),
+                storage = storage,
+                folderIndexer = FolderIndexer(database.trackDao(), database.folderDao()),
+                clock = clock,
+            ),
             syncState = SyncStateRepository(database.syncStateDao(), clock),
             mutations = MutationBuilder(
                 trackDao = database.trackDao(),

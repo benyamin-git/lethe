@@ -23,6 +23,7 @@ import dev.benyamin.lethe.ui.components.AddToPlaylistSheet
 import dev.benyamin.lethe.ui.components.DuplicateTracksDialog
 import dev.benyamin.lethe.ui.components.MiniPlayer
 import dev.benyamin.lethe.ui.components.UnavailableTrackSheet
+import dev.benyamin.lethe.ui.dialogs.DeleteTracksDialog
 import dev.benyamin.lethe.ui.library.MergeActions
 import dev.benyamin.lethe.ui.library.MergeSheet
 import dev.benyamin.lethe.ui.library.MergeViewModel
@@ -31,9 +32,9 @@ import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
 import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
 import dev.benyamin.lethe.ui.settings.SettingsViewModel
+import dev.benyamin.lethe.ui.tags.BulkEditError
 import dev.benyamin.lethe.ui.tags.BulkEditSheet
 import dev.benyamin.lethe.ui.tags.BulkEditViewModel
-import dev.benyamin.lethe.ui.tags.DeleteTracksDialog
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.ThemeMode
@@ -152,6 +153,7 @@ fun LetheRoot(
                 selection = bulkState.selection,
                 selectionActions = selectionActions,
                 onMergeTrack = mergeViewModel::start,
+                onDeleteTrack = bulkEditViewModel::requestTrackDelete,
             )
         }
 
@@ -183,9 +185,11 @@ fun LetheRoot(
         }
         if (bulkState.confirmingDelete) {
             DeleteTracksDialog(
-                trackCount = bulkState.selection.count,
+                trackCount = bulkState.deleteTrackCount,
+                playlistCount = bulkState.deletePlaylistCount,
+                deviceAvailable = bulkState.deleteDeviceAvailable,
                 busy = bulkState.busy,
-                error = bulkState.error,
+                error = bulkState.error == BulkEditError.DeleteFailed,
                 onConfirm = bulkEditViewModel::confirmDelete,
                 onDismiss = bulkEditViewModel::cancelDelete,
             )

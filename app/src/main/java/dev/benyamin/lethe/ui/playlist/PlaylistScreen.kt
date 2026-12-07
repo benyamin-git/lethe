@@ -269,6 +269,7 @@ fun PlaylistScreen(
                                     track = item.track,
                                     onClick = { actions.playSong(ids, index) },
                                     onMerge = { actions.openMerge(item.track.id) },
+                                    onDelete = { actions.deleteTrack(item.track.id) },
                                     onRemoveFromDevice = {
                                         actions.removeFromDevice(item.track.id)
                                     },

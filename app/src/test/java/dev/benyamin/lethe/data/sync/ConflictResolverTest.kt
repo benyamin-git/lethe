@@ -1,12 +1,19 @@
 package dev.benyamin.lethe.data.sync
 
+import dev.benyamin.lethe.data.FakeBlobTrashDao
+import dev.benyamin.lethe.data.FakeFolderDao
 import dev.benyamin.lethe.data.FakePlaylistDao
 import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
+import dev.benyamin.lethe.data.library.FolderIndexer
+import dev.benyamin.lethe.data.library.LibraryStorage
+import dev.benyamin.lethe.data.library.TrackDeletion
 import dev.benyamin.lethe.data.trackEntity
 import dev.benyamin.lethe.util.Clock
+import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -28,6 +35,25 @@ class ConflictResolverTest {
     private val conflicts = FakeConflictDao()
     private val tracks = FakeTrackDao()
     private val playlists = FakePlaylistDao()
+    private val trash = FakeBlobTrashDao()
+    private val storage = object : LibraryStorage {
+        private val root = File("build/tmp/conflict-resolver-test").apply { mkdirs() }
+
+        override val musicDir: File = root
+        override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
+
+        override fun fileFor(relativePath: String): File = File(root, relativePath)
+
+        override fun artworkFile(hash: String): File = File(artworkDir, hash)
+    }
+    private val deletion = TrackDeletion(
+        trackDao = tracks,
+        playlistDao = playlists,
+        blobTrashDao = trash,
+        storage = storage,
+        folderIndexer = FolderIndexer(tracks, FakeFolderDao()),
+        clock = clock,
+    )
 
     private val mine = TrackPayload(
         title = "Local Title",
@@ -253,6 +279,42 @@ class ConflictResolverTest {
     }
 
     @Test
+    fun confirmingDeletionRemovesTheLocalFile(): Unit = runBlocking {
+        val file = storage.fileFor("Root/track-1.flac")
+        file.parentFile?.mkdirs()
+        file.writeText("audio")
+        val pusher = RecordingPusher { mutation ->
+            MutationResult(
+                mutationId = mutation.mutationId,
+                status = MutationStatus.Applied,
+                revision = 10L,
+            )
+        }
+        resolver(pusher).also { resolver ->
+            conflicts.insert(
+                conflict(
+                    op = MutationOp.Delete,
+                    payload = null,
+                    serverChange = serverChange(server),
+                ),
+            )
+            tracks.upsert(
+                trackEntity(id = TRACK_ID, title = "Local Title").copy(
+                    relativePath = "Root/track-1.flac",
+                    filePath = file.absolutePath,
+                ),
+            )
+
+            assertEquals(
+                ResolutionResult.Resolved,
+                resolver.resolve(CONFLICT_ID, Resolution.ConfirmDeletion),
+            )
+
+            assertFalse(file.exists())
+        }
+    }
+
+    @Test
     fun deleteEverywhereAgainstTombstoneClearsWithoutPush(): Unit = runBlocking {
         val pusher = RecordingPusher()
         resolver(pusher).also { resolver ->
@@ -303,6 +365,8 @@ class ConflictResolverTest {
         trackDao = tracks,
         playlistDao = playlists,
         pusher = pusher,
+        deletion = deletion,
+        mirror = MirrorTrigger {},
         json = json,
         clock = clock,
     )

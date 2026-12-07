@@ -2,11 +2,15 @@ package dev.benyamin.lethe.data.sync
 
 import dev.benyamin.lethe.data.FakeBlobTrashDao
 import dev.benyamin.lethe.data.FakeExclusionDao
+import dev.benyamin.lethe.data.FakeFolderDao
 import dev.benyamin.lethe.data.FakePlayEventDao
 import dev.benyamin.lethe.data.FakePlaylistDao
 import dev.benyamin.lethe.data.FakeTrackDao
+import dev.benyamin.lethe.data.library.FolderIndexer
 import dev.benyamin.lethe.data.library.LibraryStorage
+import dev.benyamin.lethe.data.library.TrackDeletion
 import dev.benyamin.lethe.data.trackEntity
+import dev.benyamin.lethe.data.db.entity.ConflictEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
@@ -19,6 +23,8 @@ import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -43,25 +49,26 @@ class SyncEngineTest {
     private val selector = ServerUrlSelector(configs, dataStore, clock)
     private val tracks = FakeTrackDao()
     private val exclusions = FakeExclusionDao()
+    private val storage = object : LibraryStorage {
+        private val root = File("build/tmp/sync-engine-test").apply { mkdirs() }
+
+        override val musicDir: File = root
+        override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
+
+        override fun fileFor(relativePath: String): File =
+            File(root, relativePath).apply {
+                parentFile?.mkdirs()
+                if (!exists()) {
+                    writeBytes(byteArrayOf(0))
+                }
+            }
+
+        override fun artworkFile(hash: String): File = File(artworkDir, hash)
+    }
     private val uploads = UploadQueue(
         trackDao = tracks,
         exclusionDao = exclusions,
-        storage = object : LibraryStorage {
-            private val root = File("build/tmp/sync-engine-test").apply { mkdirs() }
-
-            override val musicDir: File = root
-            override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
-
-            override fun fileFor(relativePath: String): File =
-                File(root, relativePath).apply {
-                    parentFile?.mkdirs()
-                    if (!exists()) {
-                        writeBytes(byteArrayOf(0))
-                    }
-                }
-
-            override fun artworkFile(hash: String): File = File(artworkDir, hash)
-        },
+        storage = storage,
         uploader = BlobUploader { hash, _, _ -> TransferResult.Success(hash, 0) },
     )
     private val playlists = FakePlaylistDao()
@@ -71,6 +78,14 @@ class SyncEngineTest {
     private val stateDao = FakeSyncStateDao()
     private val state = SyncStateRepository(stateDao, clock)
     private val mutations = MutationBuilder(tracks, playlists, events, conflicts, exclusions, json)
+    private val deletion = TrackDeletion(
+        trackDao = tracks,
+        playlistDao = playlists,
+        blobTrashDao = trash,
+        storage = storage,
+        folderIndexer = FolderIndexer(tracks, FakeFolderDao()),
+        clock = clock,
+    )
     private val factory = FakeSyncApiFactory()
     private val engine = SyncEngine(
         apiFactory = factory,
@@ -82,6 +97,7 @@ class SyncEngineTest {
         playEventDao = events,
         conflictDao = conflicts,
         blobTrashDao = trash,
+        trackDeletion = deletion,
         syncState = state,
         mutations = mutations,
         uploads = uploads,
@@ -204,6 +220,93 @@ class SyncEngineTest {
             listOf(EntityType.Track, EntityType.Playlist, EntityType.PlayEvent),
             api.pushes.single().map { mutation -> mutation.entityType },
         )
+    }
+
+    @Test
+    fun remoteTombstoneDeletesTheLocalFile() = runBlocking {
+        val trackId = UUID.randomUUID().toString()
+        val file = storage.fileFor("Root/$trackId.flac")
+        assertTrue(file.exists())
+        tracks.storedById[trackId] = trackEntity(id = trackId, filePath = file.absolutePath)
+            .copy(
+                relativePath = "Root/$trackId.flac",
+                baseRevision = 3,
+                dirty = false,
+                updatedAt = 100,
+            )
+        val api = FakeSyncApi(
+            pullHandler = { _, _ ->
+                PullResponse(
+                    changes = listOf(
+                        Change(
+                            entityType = EntityType.Track,
+                            entityId = trackId,
+                            revision = 4,
+                            deleted = true,
+                        ),
+                    ),
+                    nextCursor = 4,
+                    hasMore = false,
+                )
+            },
+        )
+        factory.apiForUrl = { api }
+
+        assertEquals(SyncResult.Success(pulled = 1, pushed = 0), engine.sync())
+
+        assertFalse(file.exists())
+        val tombstone = tracks.storedById.getValue(trackId)
+        assertEquals(4L, tombstone.baseRevision)
+        assertFalse(tombstone.dirty)
+        assertNotNull(tombstone.deletedAt)
+    }
+
+    @Test
+    fun anUnresolvedConflictKeepsTheFileWhenTheServerTombstonesIt() = runBlocking {
+        val trackId = UUID.randomUUID().toString()
+        val file = storage.fileFor("Root/$trackId.flac")
+        tracks.storedById[trackId] = trackEntity(id = trackId, filePath = file.absolutePath)
+            .copy(
+                relativePath = "Root/$trackId.flac",
+                baseRevision = 3,
+                dirty = true,
+                updatedAt = 100,
+            )
+        conflicts.insert(
+            ConflictEntity(
+                id = UUID.randomUUID().toString(),
+                entityType = "track",
+                entityId = trackId,
+                field = null,
+                mineJson = "{}",
+                serverJson = "null",
+                baseRevision = 3,
+                serverRevision = 4,
+                createdAt = 100,
+            ),
+        )
+        val api = FakeSyncApi(
+            pullHandler = { _, _ ->
+                PullResponse(
+                    changes = listOf(
+                        Change(
+                            entityType = EntityType.Track,
+                            entityId = trackId,
+                            revision = 4,
+                            deleted = true,
+                        ),
+                    ),
+                    nextCursor = 4,
+                    hasMore = false,
+                )
+            },
+        )
+        factory.apiForUrl = { api }
+
+        engine.sync()
+
+        assertTrue(file.exists())
+        assertNull(tracks.storedById.getValue(trackId).deletedAt)
     }
 
     @Test

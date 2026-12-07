@@ -10,7 +10,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.benyamin.lethe.data.db.LetheDatabase
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.BlobHasher
+import dev.benyamin.lethe.data.library.FolderIndexer
 import dev.benyamin.lethe.data.library.LibraryStorage
+import dev.benyamin.lethe.data.library.TrackDeletion
 import dev.benyamin.lethe.data.sync.BlobDownloader
 import dev.benyamin.lethe.data.sync.BlobTransferClient
 import dev.benyamin.lethe.data.sync.BlobUploader
@@ -113,8 +115,8 @@ class TagRewriteSyncTest {
         transfersB = transfers(databaseB, url)
         uploadsA = uploads(databaseA, storageA, transfersA)
         uploadsB = uploads(databaseB, storageB, transfersB)
-        engineA = engine(databaseA, url, uploadsA)
-        engineB = engine(databaseB, url, uploadsB)
+        engineA = engine(databaseA, url, uploadsA, storageA)
+        engineB = engine(databaseB, url, uploadsB, storageB)
     }
 
     @After
@@ -262,6 +264,7 @@ class TagRewriteSyncTest {
         database: LetheDatabase,
         url: String,
         uploads: UploadQueue,
+        storage: LibraryStorage,
     ): SyncEngine {
         val dataStore = RewritePreferencesDataStore()
         val tokens = RewriteTokenStore("device-token")
@@ -290,6 +293,14 @@ class TagRewriteSyncTest {
             playEventDao = database.playEventDao(),
             conflictDao = database.conflictDao(),
             blobTrashDao = database.blobTrashDao(),
+            trackDeletion = TrackDeletion(
+                trackDao = database.trackDao(),
+                playlistDao = database.playlistDao(),
+                blobTrashDao = database.blobTrashDao(),
+                storage = storage,
+                folderIndexer = FolderIndexer(database.trackDao(), database.folderDao()),
+                clock = clock,
+            ),
             syncState = SyncStateRepository(database.syncStateDao(), clock),
             mutations = MutationBuilder(
                 trackDao = database.trackDao(),

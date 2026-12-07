@@ -12,7 +12,9 @@ import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
+import dev.benyamin.lethe.data.library.FolderIndexer
 import dev.benyamin.lethe.data.library.LibraryStorage
+import dev.benyamin.lethe.data.library.TrackDeletion
 import dev.benyamin.lethe.data.sync.BlobUploader
 import dev.benyamin.lethe.data.sync.Change
 import dev.benyamin.lethe.data.sync.EntityType
@@ -275,25 +277,26 @@ class MetadataSyncTest {
             exclusionDao = database.exclusionDao(),
             json = json,
         )
+        val storage = object : LibraryStorage {
+            private val root = File(context.cacheDir, "metadata-sync").apply { mkdirs() }
+
+            override val musicDir: File = root
+            override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
+
+            override fun fileFor(relativePath: String): File =
+                File(root, relativePath).apply {
+                    parentFile?.mkdirs()
+                    if (!exists()) {
+                        writeBytes(byteArrayOf(0))
+                    }
+                }
+
+            override fun artworkFile(hash: String): File = File(artworkDir, hash)
+        }
         val uploads = UploadQueue(
             trackDao = database.trackDao(),
             exclusionDao = database.exclusionDao(),
-            storage = object : LibraryStorage {
-                private val root = File(context.cacheDir, "metadata-sync").apply { mkdirs() }
-
-                override val musicDir: File = root
-                override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
-
-                override fun fileFor(relativePath: String): File =
-                    File(root, relativePath).apply {
-                        parentFile?.mkdirs()
-                        if (!exists()) {
-                            writeBytes(byteArrayOf(0))
-                        }
-                    }
-
-                override fun artworkFile(hash: String): File = File(artworkDir, hash)
-            },
+            storage = storage,
             uploader = BlobUploader { hash, _, _ -> TransferResult.Success(hash, 0) },
         )
         return SyncEngine(
@@ -306,6 +309,14 @@ class MetadataSyncTest {
             playEventDao = database.playEventDao(),
             conflictDao = database.conflictDao(),
             blobTrashDao = database.blobTrashDao(),
+            trackDeletion = TrackDeletion(
+                trackDao = database.trackDao(),
+                playlistDao = database.playlistDao(),
+                blobTrashDao = database.blobTrashDao(),
+                storage = storage,
+                folderIndexer = FolderIndexer(database.trackDao(), database.folderDao()),
+                clock = clock,
+            ),
             syncState = SyncStateRepository(database.syncStateDao(), clock),
             mutations = mutations,
             uploads = uploads,

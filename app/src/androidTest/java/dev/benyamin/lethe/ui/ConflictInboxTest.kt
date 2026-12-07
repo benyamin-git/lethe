@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.ui.conflicts
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,12 +22,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.benyamin.lethe.data.db.LetheDatabase
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
+import dev.benyamin.lethe.data.library.FolderIndexer
+import dev.benyamin.lethe.data.library.LibraryStorage
+import dev.benyamin.lethe.data.library.TrackDeletion
 import dev.benyamin.lethe.data.sync.Change
 import dev.benyamin.lethe.data.sync.ConflictRepository
 import dev.benyamin.lethe.data.sync.ConflictResolver
 import dev.benyamin.lethe.data.sync.EntityType
 import dev.benyamin.lethe.data.sync.HttpSyncApi
 import dev.benyamin.lethe.data.sync.Mutation
+import dev.benyamin.lethe.data.sync.MirrorTrigger
 import dev.benyamin.lethe.data.sync.MutationOp
 import dev.benyamin.lethe.data.sync.MutationPusher
 import dev.benyamin.lethe.data.sync.MutationResult
@@ -43,6 +48,7 @@ import dev.benyamin.lethe.ui.library.LibraryActions
 import dev.benyamin.lethe.ui.library.LibraryUiState
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import dev.benyamin.lethe.util.Clock
+import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -79,6 +85,7 @@ class ConflictInboxTest {
 
     private lateinit var server: MockWebServer
     private lateinit var database: LetheDatabase
+    private lateinit var storage: LibraryStorage
     private lateinit var repository: ConflictRepository
     private lateinit var resolver: ConflictResolver
 
@@ -113,6 +120,18 @@ class ConflictInboxTest {
             ApplicationProvider.getApplicationContext(),
             LetheDatabase::class.java,
         ).allowMainThreadQueries().build()
+        val root = File(
+            ApplicationProvider.getApplicationContext<Context>().cacheDir,
+            "conflict-inbox",
+        ).apply { deleteRecursively(); mkdirs() }
+        storage = object : LibraryStorage {
+            override val musicDir: File = root
+            override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
+
+            override fun fileFor(relativePath: String): File = File(root, relativePath)
+
+            override fun artworkFile(hash: String): File = File(artworkDir, hash)
+        }
 
         repository = ConflictRepository(database.conflictDao(), database.trackDao())
         val api = HttpSyncApi(
@@ -127,6 +146,15 @@ class ConflictInboxTest {
             pusher = MutationPusher { mutations ->
                 PushOutcome.Response(api.push(mutations).results)
             },
+            deletion = TrackDeletion(
+                trackDao = database.trackDao(),
+                playlistDao = database.playlistDao(),
+                blobTrashDao = database.blobTrashDao(),
+                storage = storage,
+                folderIndexer = FolderIndexer(database.trackDao(), database.folderDao()),
+                clock = clock,
+            ),
+            mirror = MirrorTrigger {},
             json = json,
             clock = clock,
         )

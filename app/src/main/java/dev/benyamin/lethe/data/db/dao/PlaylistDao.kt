@@ -87,6 +87,30 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlist_items WHERE playlistId = :playlistId ORDER BY position")
     suspend fun getItems(playlistId: String): List<PlaylistItemEntity>
 
+    @Query(
+        "SELECT DISTINCT pi.playlistId FROM playlist_items pi " +
+            "JOIN playlists p ON p.id = pi.playlistId " +
+            "WHERE pi.trackId = :trackId AND p.deletedAt IS NULL",
+    )
+    suspend fun playlistIdsForTrack(trackId: String): List<String>
+
+    @Query("UPDATE playlists SET updatedAt = :now, dirty = 1 WHERE id IN (:ids)")
+    suspend fun markDirty(ids: List<String>, now: Long)
+
+    @Query("DELETE FROM playlist_items WHERE trackId = :trackId")
+    suspend fun deleteItemsForTrack(trackId: String)
+
+    /** Removing a track bumps every playlist it belonged to, so they sync. */
+    @Transaction
+    suspend fun removeTrackFromPlaylists(trackId: String, now: Long): Int {
+        val ids = playlistIdsForTrack(trackId)
+        deleteItemsForTrack(trackId)
+        if (ids.isNotEmpty()) {
+            markDirty(ids, now)
+        }
+        return ids.size
+    }
+
     @Upsert
     suspend fun upsert(playlist: PlaylistEntity)
 

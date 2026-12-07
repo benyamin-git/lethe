@@ -6,7 +6,6 @@ import dev.benyamin.lethe.data.db.entity.ExclusionEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.sync.MirrorTrigger
 import dev.benyamin.lethe.util.Clock
-import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -93,32 +92,10 @@ class ExclusionRepository @Inject constructor(
         }
         // Insert first so a mirror that runs concurrently already skips it.
         exclusionDao.insert(ExclusionEntity(trackId = track.id, createdAt = now))
-        deleteLocalFiles(track)
+        deleteLocalAudio(storage, track)
         if (track.filePath.isNotBlank()) {
             trackDao.upsert(track.copy(filePath = ""))
         }
         return true
-    }
-
-    private fun deleteLocalFiles(track: TrackEntity) {
-        val modernRoot = runCatching { storage.musicDir.canonicalFile }.getOrNull() ?: return
-        val paths = buildList {
-            if (track.filePath.isNotBlank()) {
-                add(track.filePath)
-            }
-            if (track.relativePath.isNotBlank()) {
-                add(storage.fileFor(track.relativePath).absolutePath)
-            }
-        }
-        for (path in paths.distinct()) {
-            val file = runCatching { File(path).canonicalFile }.getOrNull() ?: continue
-            if (file.path == modernRoot.path || !file.path.startsWith(modernRoot.path + File.separator)) {
-                continue
-            }
-            if (file.isFile) {
-                file.delete()
-            }
-            File(file.path + ".part").takeIf { part -> part.isFile }?.delete()
-        }
     }
 }
