@@ -264,6 +264,10 @@ private class FakeBlobTrashDao : BlobTrashDao {
     override suspend fun delete(hash: String) {
         inserted.removeAll { it.hash == hash }
     }
+
+    override suspend fun deleteAll() {
+        inserted.clear()
+    }
 }
 
 private class TagWriterTestStorage(root: File) : LibraryStorage {

@@ -371,6 +371,10 @@ class MergeManagerTest {
         override suspend fun delete(hash: String) {
             inserted.removeAll { row -> row.hash == hash }
         }
+
+        override suspend fun deleteAll() {
+            inserted.clear()
+        }
     }
 
     private companion object {

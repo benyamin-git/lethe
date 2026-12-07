@@ -274,9 +274,18 @@ fun SettingsScreen(
         item {
             SettingsSection(title = stringResource(R.string.settings_section_data)) {
                 SettingsRow(
+                    title = stringResource(R.string.settings_backup),
+                    subtitle = stringResource(R.string.settings_backup_note),
+                    showDivider = false,
+                    modifier = Modifier.testTag("settings-backup"),
+                    interaction = Modifier.clickable(
+                        role = Role.Button,
+                        onClick = actions.openData,
+                    ),
+                )
+                SettingsRow(
                     title = stringResource(R.string.settings_stats_data),
                     subtitle = stringResource(R.string.settings_stats_data_note),
-                    showDivider = false,
                     modifier = Modifier.testTag("settings-stats-data"),
                     interaction = Modifier.clickable(
                         role = Role.Button,

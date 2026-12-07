@@ -14,8 +14,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.benyamin.lethe.data.backup.ArchiveManifest
+import dev.benyamin.lethe.data.backup.RestorePreview
 import dev.benyamin.lethe.data.library.RescanResult
 import dev.benyamin.lethe.data.settings.NetworkPolicy
+import dev.benyamin.lethe.ui.settings.BackupJobState
+import dev.benyamin.lethe.ui.settings.DataActions
+import dev.benyamin.lethe.ui.settings.DataScreen
+import dev.benyamin.lethe.ui.settings.DataUiState
 import dev.benyamin.lethe.ui.settings.SettingsActions
 import dev.benyamin.lethe.ui.settings.SettingsScreen
 import dev.benyamin.lethe.ui.settings.SettingsSyncState
@@ -178,6 +184,75 @@ class SettingsUiTest {
     }
 
     @Test
+    fun backupRowOpensDataScreen() {
+        var opened = 0
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = SettingsUiState(),
+                    actions = actions(openData = { opened++ }),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-backup"))
+        compose.onNodeWithTag("settings-backup").performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun dataScreenShowsTheWarningAndConfirmsARestore() {
+        var confirmed = 0
+        var cancelled = 0
+        val state = DataUiState(
+            trackCount = 3,
+            playlistCount = 2,
+            playEventCount = 10,
+            backup = BackupJobState(done = true, fileName = "lethe-backup-20261207.zip"),
+            preview = RestorePreview(
+                manifest = ArchiveManifest(
+                    exportedAt = "2026-12-07T10:00:00Z",
+                    appVersion = "0.1.0",
+                    deviceName = "Pixel 9",
+                ),
+                tracks = 3,
+                playlists = 2,
+                playEvents = 10,
+                artwork = 1,
+            ),
+        )
+
+        compose.setContent {
+            LetheTheme {
+                DataScreen(
+                    state = state,
+                    actions = DataActions(
+                        back = {},
+                        export = {},
+                        inspect = {},
+                        confirmRestore = { confirmed++ },
+                        cancelRestore = { cancelled++ },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("data-warning").assertExists()
+        compose.onNodeWithTag("data-restore-preview").assertExists()
+        compose.onNodeWithText("Restore this backup?").assertExists()
+        compose.onNodeWithTag("data-backup-result").assertExists()
+
+        compose.onNodeWithTag("data-restore-confirm").performClick()
+        assertEquals(1, confirmed)
+
+        compose.onNodeWithTag("data-restore-cancel").performClick()
+        assertEquals(1, cancelled)
+    }
+
+    @Test
     fun statsDataScreenShowsBothExportFormats() {
         compose.setContent {
             LetheTheme {
@@ -316,6 +391,7 @@ class SettingsUiTest {
         openStatsData: () -> Unit = {},
         openSync: () -> Unit = {},
         openNetwork: () -> Unit = {},
+        openData: () -> Unit = {},
     ) = SettingsActions(
         setTheme = setTheme,
         setPauseOnHeadphoneDisconnect = setPause,
@@ -327,5 +403,6 @@ class SettingsUiTest {
         openSync = openSync,
         openConflicts = {},
         openNetwork = openNetwork,
+        openData = openData,
     )
 }

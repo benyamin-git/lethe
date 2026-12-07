@@ -60,6 +60,9 @@ import dev.benyamin.lethe.ui.search.SearchActions
 import dev.benyamin.lethe.ui.search.SearchScreen
 import dev.benyamin.lethe.ui.search.SearchTarget
 import dev.benyamin.lethe.ui.search.SearchViewModel
+import dev.benyamin.lethe.ui.settings.DataActions
+import dev.benyamin.lethe.ui.settings.DataScreen
+import dev.benyamin.lethe.ui.settings.DataViewModel
 import dev.benyamin.lethe.ui.settings.LibraryDataScreen
 import dev.benyamin.lethe.ui.settings.LibraryDataViewModel
 import dev.benyamin.lethe.ui.settings.SettingsActions
@@ -371,6 +374,11 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    openData = {
+                        navController.navigate(Destination.Data.route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
                 exportedLogs = exportedLogs,
                 onLogsShareHandled = viewModel::onLogsShareHandled,
@@ -502,6 +510,21 @@ fun LetheNavHost(
                 state = state,
                 onBack = { navController.popBackStack() },
                 onFolderPicked = viewModel::startExport,
+            )
+        }
+        composable(Destination.Data.route) {
+            val viewModel: DataViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            DataScreen(
+                state = state,
+                actions = DataActions(
+                    back = { navController.popBackStack() },
+                    export = viewModel::startExport,
+                    inspect = viewModel::inspect,
+                    confirmRestore = viewModel::confirmRestore,
+                    cancelRestore = viewModel::cancelRestore,
+                ),
             )
         }
         composable(Destination.Onboarding.route) {

@@ -3,6 +3,7 @@ package dev.benyamin.lethe.data.db
 import android.content.Context
 import androidx.room3.Room
 import dagger.Module
+import dev.benyamin.lethe.data.db.dao.ArchiveDao
 import dev.benyamin.lethe.data.db.dao.BlobTrashDao
 import dev.benyamin.lethe.data.db.dao.BlobTransferDao
 import dev.benyamin.lethe.data.db.dao.ConflictDao
@@ -70,6 +71,9 @@ object DatabaseModule {
 
     @Provides
     fun provideBlobTrashDao(database: LetheDatabase): BlobTrashDao = database.blobTrashDao()
+
+    @Provides
+    fun provideArchiveDao(database: LetheDatabase): ArchiveDao = database.archiveDao()
 
     private const val DATABASE_NAME = "lethe.db"
 }

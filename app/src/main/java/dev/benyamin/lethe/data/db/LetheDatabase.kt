@@ -5,6 +5,7 @@ import androidx.room3.RoomDatabase
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.DaoReturnTypeConverters
 import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
+import dev.benyamin.lethe.data.db.dao.ArchiveDao
 import dev.benyamin.lethe.data.db.dao.BlobTrashDao
 import dev.benyamin.lethe.data.db.dao.BlobTransferDao
 import dev.benyamin.lethe.data.db.dao.ConflictDao
@@ -79,4 +80,6 @@ abstract class LetheDatabase : RoomDatabase() {
     abstract fun blobTransferDao(): BlobTransferDao
 
     abstract fun blobTrashDao(): BlobTrashDao
+
+    abstract fun archiveDao(): ArchiveDao
 }

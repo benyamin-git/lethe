@@ -517,4 +517,8 @@ class FakeBlobTrashDao : BlobTrashDao {
     override suspend fun delete(hash: String) {
         rows.remove(hash)
     }
+
+    override suspend fun deleteAll() {
+        rows.clear()
+    }
 }

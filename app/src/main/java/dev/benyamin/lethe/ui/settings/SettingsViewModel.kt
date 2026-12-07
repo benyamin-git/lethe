@@ -61,6 +61,7 @@ data class SettingsActions(
     val openStorage: () -> Unit = {},
     val openExclusions: () -> Unit = {},
     val openNetwork: () -> Unit = {},
+    val openData: () -> Unit = {},
 )
 
 @HiltViewModel

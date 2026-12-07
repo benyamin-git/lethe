@@ -22,4 +22,7 @@ interface BlobTrashDao {
 
     @Query("DELETE FROM blob_trash WHERE hash = :hash")
     suspend fun delete(hash: String)
+
+    @Query("DELETE FROM blob_trash")
+    suspend fun deleteAll()
 }

@@ -216,6 +216,8 @@
     <string name="settings_export_logs_confirm_action">Export</string>
     <string name="settings_export_logs_cancel">Cancel</string>
     <string name="settings_version">Version</string>
+    <string name="settings_backup">App data backup</string>
+    <string name="settings_backup_note">Save metadata, playlists, history and settings to a ZIP</string>
 
     <string name="library_data_title">Export library</string>
     <string name="library_data_body">Copies every track into a folder you choose. Current tags and artwork are written into the copies; your library stays unchanged.</string>
@@ -257,6 +259,33 @@
         <item quantity="one">Exported %1$d day.</item>
         <item quantity="other">Exported %1$d days.</item>
     </plurals>
+
+    <string name="data_title">App data backup</string>
+    <string name="data_body">Writes track metadata, playlists, listening history, settings and artwork into a plain ZIP in a folder you choose. Audio files are not included.</string>
+    <string name="data_warning">This file contains your listening history and is not encrypted. Keep it somewhere you trust.</string>
+    <string name="data_local_note">Sync setup, device identity, downloaded audio and device-local exclusions stay on this device and are not restored.</string>
+    <string name="data_backup_title">Back up</string>
+    <string name="data_backup_summary">Tracks %1$d · Playlists %2$d · Plays %3$d</string>
+    <string name="data_backup_choose">Choose folder</string>
+    <string name="data_backup_preparing">Preparing backup…</string>
+    <string name="data_backup_progress">Saving artwork %1$d of %2$d…</string>
+    <string name="data_backup_result">Saved %1$s</string>
+    <string name="data_backup_failed">Backup failed. Try again.</string>
+    <string name="data_restore_title">Restore</string>
+    <string name="data_restore_body">Choose a Lethe app-data ZIP. You will review its contents before anything changes.</string>
+    <string name="data_restore_choose">Choose backup</string>
+    <string name="data_restore_inspecting">Reading backup…</string>
+    <string name="data_restore_failed">Restore failed. Try again.</string>
+    <string name="data_restore_incompatible">This backup was written by a different version of Lethe and cannot be restored.</string>
+    <string name="data_restore_not_backup">That file is not a Lethe app-data backup.</string>
+    <string name="data_restore_corrupt">That backup is damaged or incomplete.</string>
+    <string name="data_restore_confirm_title">Restore this backup?</string>
+    <string name="data_restore_confirm_body">From %1$s on %2$s\nTracks %3$d · Playlists %4$d · Play events %5$d\n\nThis replaces local metadata, playlists, listening history and settings. Audio files, sync setup and exclusions stay on this device.</string>
+    <string name="data_restore_confirm_action">Restore</string>
+    <string name="data_restore_cancel">Cancel</string>
+    <string name="data_restore_running">Restoring…</string>
+    <string name="data_restore_progress">Restoring artwork %1$d of %2$d…</string>
+    <string name="data_restore_result">Restore complete: tracks %1$d · playlists %2$d</string>
 
     <string name="library_title">Lethe</string>
     <string name="library_offline">Offline</string>
