@@ -40,10 +40,10 @@ an older image at a data directory that a newer image has migrated.
 
 ```sh
 curl -fsS http://127.0.0.1:7412/health
-# {"status":"ok","version":"0.1.0"}
+# {"status":"ok","version":"0.1.1"}
 
 curl -fsS http://127.0.0.1:7412/version
-# {"version":"0.1.0","api":"v1"}
+# {"version":"0.1.1","api":"v1"}
 ```
 
 `/health` is what the container healthcheck calls. The app's About screen shows

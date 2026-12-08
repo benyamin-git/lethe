@@ -72,7 +72,7 @@ export LETHE_KEYSTORE_BASE64="$(base64 -w0 lethe-release.keystore)"
 read -rsp 'Keystore password: ' LETHE_KEYSTORE_PASSWORD; export LETHE_KEYSTORE_PASSWORD
 export LETHE_KEY_ALIAS=lethe
 read -rsp 'Key password: ' LETHE_KEY_PASSWORD; export LETHE_KEY_PASSWORD
-scripts/release.sh v0.1.0
+scripts/release.sh v0.1.1
 ```
 
 The script:
@@ -82,7 +82,7 @@ The script:
    section.
 2. Runs lint, unit tests and `:app:assembleRelease`.
 3. Verifies the APK certificate and that all three TagLib ABIs are present.
-4. Writes `dist/Lethe-v0.1.0.apk` and its `.sha256` file.
+4. Writes `dist/Lethe-v0.1.1.apk` and its `.sha256` file.
 5. Builds the server image for `linux/amd64` and `linux/arm64`.
 
 Pass `--skip-image` to skip the multi-arch Docker build and `--allow-dirty`
@@ -96,8 +96,8 @@ only while testing the script itself.
 3. Tag and push:
 
    ```sh
-   git tag -a v0.1.0 -m "Lethe v0.1.0"
-   git push origin v0.1.0
+   git tag -a v0.1.1 -m "Lethe v0.1.1"
+   git push origin v0.1.1
    ```
 
 The tag starts `.github/workflows/release.yml`:
