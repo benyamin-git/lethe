@@ -1,9 +1,17 @@
+# syntax=docker/dockerfile:1
+
 FROM rust:1.98-bookworm AS builder
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY migrations ./migrations
 COPY src ./src
-RUN cargo build --release --locked
+# Keep the Cargo registry and target directory across builds so retries and CI
+# cache hits do not recompile every dependency. The binary must be copied out
+# of the cache mount because cache mounts are not part of the build layer.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --locked \
+    && cp target/release/lethe-server /usr/local/bin/lethe-server
 
 FROM debian:bookworm-slim AS runtime
 RUN apt-get update \
@@ -14,7 +22,7 @@ RUN apt-get update \
     && mkdir -p /data \
     && chown lethe:lethe /data
 
-COPY --from=builder /src/target/release/lethe-server /usr/local/bin/lethe-server
+COPY --from=builder /usr/local/bin/lethe-server /usr/local/bin/lethe-server
 
 ENV LETHE_BIND=0.0.0.0:8080 \
     LETHE_DATA_DIR=/data

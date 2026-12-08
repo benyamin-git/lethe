@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Android app scaffold with the Quiet Current theme, navigation shell and library database
 - Offline playback, tag editing, playlists, queue and listening statistics
 - Optional self-hosted sync server with metadata, playlist, stats and audio-file sync
+- Signed, minified release builds and a tag-driven workflow that publishes the universal APK and a multi-arch server image
 
 ## [0.1.0] - 2026-12-06
 

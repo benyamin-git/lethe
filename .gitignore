@@ -9,3 +9,7 @@ server/target/
 .idea/
 *.iml
 .DS_Store
+
+dist/
+*.jks
+*.keystore

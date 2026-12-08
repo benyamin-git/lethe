@@ -1,3 +1,5 @@
+import java.io.File
+import java.util.Base64
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,6 +9,36 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
+}
+
+// Release signing is supplied by the environment. CI writes the keystore from
+// LETHE_KEYSTORE_BASE64; local releases may point at a file instead.
+val releaseStorePassword = providers.environmentVariable("LETHE_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("LETHE_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("LETHE_KEY_PASSWORD").orNull
+val releaseKeystoreBase64 = providers.environmentVariable("LETHE_KEYSTORE_BASE64").orNull
+val releaseKeystoreFile = providers.environmentVariable("LETHE_KEYSTORE_FILE").orNull
+val releaseKeystore: File? = when {
+    !releaseKeystoreBase64.isNullOrBlank() -> {
+        val decoded = layout.buildDirectory.file("keystore/lethe-release.keystore").get().asFile
+        decoded.parentFile.mkdirs()
+        decoded.writeBytes(Base64.getMimeDecoder().decode(releaseKeystoreBase64))
+        decoded
+    }
+    !releaseKeystoreFile.isNullOrBlank() -> file(releaseKeystoreFile)
+    else -> null
+}
+val releaseSigningConfigured = releaseKeystore != null &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+val anySigningVariable = releaseKeystore != null ||
+    !releaseStorePassword.isNullOrBlank() ||
+    !releaseKeyAlias.isNullOrBlank() ||
+    !releaseKeyPassword.isNullOrBlank()
+check(!anySigningVariable || releaseSigningConfigured) {
+    "Release signing needs LETHE_KEYSTORE_BASE64 (or LETHE_KEYSTORE_FILE), " +
+        "LETHE_KEYSTORE_PASSWORD, LETHE_KEY_ALIAS and LETHE_KEY_PASSWORD."
 }
 
 android {
@@ -48,6 +80,39 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+}
+
+tasks.matching { it.name == "packageRelease" || it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        check(releaseSigningConfigured) {
+            "Repeatable release builds need signing. Set LETHE_KEYSTORE_BASE64 " +
+                "(or LETHE_KEYSTORE_FILE), LETHE_KEYSTORE_PASSWORD, LETHE_KEY_ALIAS " +
+                "and LETHE_KEY_PASSWORD; see docs/release.md."
+        }
     }
 }
 

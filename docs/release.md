@@ -1,0 +1,144 @@
+# Releasing Lethe
+
+A release has one version across the app, the server, the changelog and the Git
+tag. The tag is `vX.Y.Z`, and every downloadable asset carries it:
+
+- `Lethe-vX.Y.Z.apk` — signed universal APK (arm64-v8a, armeabi-v7a, x86_64)
+- `Lethe-vX.Y.Z.apk.sha256` — checksum produced locally by the release script
+- `ghcr.io/benyamin-git/lethe-server:vX.Y.Z` — multi-arch server image
+
+A tag whose version contains a hyphen (`vX.Y.Z-rc.1`) is published as a
+prerelease and does not move the server image's `latest` tag.
+
+## One-time signing setup
+
+The signing key is the app's identity. Back up the keystore and both passwords
+in a password manager and on an offline medium. If the key is lost, existing
+users must uninstall the app before they can install an update, and their local
+library data is removed with it.
+
+Create a PKCS#12 keystore (use a strong, unique password):
+
+```sh
+keytool -genkeypair -v \
+  -keystore lethe-release.keystore \
+  -storetype PKCS12 \
+  -alias lethe \
+  -keyalg RSA -keysize 4096 -validity 10000 \
+  -dname "CN=Lethe Releases, O=Lethe, C=US"
+```
+
+PKCS#12 uses a single password for the store and the key, so
+`LETHE_KEYSTORE_PASSWORD` and `LETHE_KEY_PASSWORD` hold the same value. Keep
+`lethe-release.keystore` out of the repository; it is covered by the
+`*.keystore` and `*.jks` ignore rules.
+
+### GitHub Actions secrets
+
+Set four repository secrets under **Settings → Secrets and variables → Actions**
+(or with the `gh` CLI):
+
+```sh
+base64 -w0 lethe-release.keystore | gh secret set LETHE_KEYSTORE_BASE64
+gh secret set LETHE_KEYSTORE_PASSWORD   # enter the store password
+gh secret set LETHE_KEY_ALIAS --body lethe
+gh secret set LETHE_KEY_PASSWORD        # enter the key password
+```
+
+`LETHE_KEYSTORE_BASE64` is the whole keystore, base64-encoded without line
+breaks. On macOS, `base64 -i lethe-release.keystore` also works; the Gradle
+build accepts wrapped base64. The workflow decodes it in the Gradle build; the
+decoded file lives under `app/build/keystore/` and is never uploaded.
+
+## Local release check
+
+Run the checks on the commit that will be tagged:
+
+```sh
+export LETHE_KEYSTORE_BASE64="$(base64 -w0 lethe-release.keystore)"
+read -rsp 'Keystore password: ' LETHE_KEYSTORE_PASSWORD; export LETHE_KEYSTORE_PASSWORD
+export LETHE_KEY_ALIAS=lethe
+read -rsp 'Key password: ' LETHE_KEY_PASSWORD; export LETHE_KEY_PASSWORD
+scripts/release.sh v1.0.0
+```
+
+The script:
+
+1. Checks that the version matches `versionName` in `app/build.gradle.kts`, the
+   server `Cargo.toml` and a `CHANGELOG.md` section.
+2. Runs lint, unit tests and `:app:assembleRelease`.
+3. Verifies the APK certificate and that all three TagLib ABIs are present.
+4. Writes `dist/Lethe-v1.0.0.apk` and its `.sha256` file.
+5. Builds the server image for `linux/amd64` and `linux/arm64`.
+
+Pass `--skip-image` to skip the multi-arch Docker build and `--allow-dirty`
+only while testing the script itself.
+
+## Publishing a release
+
+1. Bump the versions and add the changelog section on `main` (see
+   `docs/superpowers/plans/2026-12-05-lethe.md`, Task 7.5).
+2. Run the local release check.
+3. Tag and push:
+
+   ```sh
+   git tag -a v1.0.0 -m "Lethe v1.0.0"
+   git push origin v1.0.0
+   ```
+
+The tag starts `.github/workflows/release.yml`:
+
+- `prepare` reads the version from the tag and rejects a stable tag that does
+  not match `versionName`.
+- `android` builds the minified APK, verifies that it is not debug-signed and
+  that all three ABIs exist, then stages `Lethe-vX.Y.Z.apk`.
+- `server` calls `.github/workflows/server-image.yml` to build and push the
+  multi-arch image. A stable release also moves `latest`.
+- `release` creates the GitHub Release with the changelog section, the APK and
+  the SHA-256 checksum in the notes. The image is referenced by tag.
+
+The release is created only after both builds succeed. Re-running the workflow
+for the same tag updates the release and overwrites its asset.
+
+## Dry run
+
+Use a test tag before the first real release:
+
+```sh
+git tag v0.0.0-test
+git push origin v0.0.0-test
+```
+
+The workflow treats it as a prerelease: it skips the manifest version equality
+check, publishes `Lethe-v0.0.0-test.apk`, pushes
+`ghcr.io/benyamin-git/lethe-server:v0.0.0-test`, and creates a prerelease.
+Inspect the release, the APK certificate and the image manifest. Then delete
+the test release and tag:
+
+```sh
+gh release delete v0.0.0-test --yes --cleanup-tag
+```
+
+You can also run the workflow manually from **Actions → Release → Run
+workflow** and choose the test tag as the ref. The same signing secrets are
+required, so a dry run needs the real keystore secrets.
+
+## Failure recovery
+
+- If a job fails before `release`, fix the cause and re-run the workflow from
+  the Actions page. The image build is cached by BuildKit.
+- If the GitHub Release was created but the asset is wrong, fix and re-run; the
+  existing release and asset are updated.
+- A pushed tag is never reused for different content. Bump the patch version
+  and tag again.
+- To publish by hand when CI is unavailable, run `scripts/release.sh`, create
+  the release in the GitHub UI, upload `dist/Lethe-vX.Y.Z.apk`, and build the
+  image with `docker buildx build --push --platform linux/amd64,linux/arm64
+  --tag ghcr.io/benyamin-git/lethe-server:vX.Y.Z server`.
+
+## Server upgrades
+
+Database migrations are forward-only. Release notes tell users to back up
+before pulling a new image and to restore the pre-upgrade archive into a fresh
+volume if they need to roll back. See
+[`docs/server.md`](server.md#backup-and-restore).

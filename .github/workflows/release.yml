@@ -1,0 +1,197 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Read version from the tag
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "Run this workflow on a v*.*.* tag; for a dry run, choose a test tag as the ref." >&2
+            exit 1
+          fi
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Tag ${tag} does not look like vX.Y.Z." >&2
+            exit 1
+          fi
+          manifest="$(awk -F'"' '/^[[:space:]]*versionName = "/ { print $2; exit }' app/build.gradle.kts)"
+          server_version="$(awk -F'"' '/^version = "/ { print $2; exit }' server/Cargo.toml)"
+          if [[ "${version}" != *-* && "${version}" != "${manifest}" ]]; then
+            echo "Tag ${tag} does not match app versionName ${manifest}." >&2
+            echo "Update the app and server versions before tagging a release." >&2
+            exit 1
+          fi
+          if [[ "${version}" != *-* && "${version}" != "${server_version}" ]]; then
+            echo "Tag ${tag} does not match server version ${server_version}." >&2
+            exit 1
+          fi
+          prerelease=false
+          if [[ "${version}" == *-* ]]; then
+            prerelease=true
+          fi
+          {
+            echo "tag=${tag}"
+            echo "version=${version}"
+            echo "prerelease=${prerelease}"
+          } >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Signed APK
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check signing secrets
+        env:
+          KEYSTORE: ${{ secrets.LETHE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.LETHE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LETHE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LETHE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE}" ] || [ -z "${STORE_PASSWORD}" ] ||
+             [ -z "${KEY_ALIAS}" ] || [ -z "${KEY_PASSWORD}" ]; then
+            echo "Release signing secrets are missing; see docs/release.md." >&2
+            exit 1
+          fi
+      - name: Build signed release APK
+        env:
+          LETHE_KEYSTORE_BASE64: ${{ secrets.LETHE_KEYSTORE_BASE64 }}
+          LETHE_KEYSTORE_PASSWORD: ${{ secrets.LETHE_KEYSTORE_PASSWORD }}
+          LETHE_KEY_ALIAS: ${{ secrets.LETHE_KEY_ALIAS }}
+          LETHE_KEY_PASSWORD: ${{ secrets.LETHE_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assembleRelease
+      - name: Verify signature and native ABIs
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/app-release.apk"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          apksigner="$(find "${sdk}/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          certs="$("${apksigner}" verify --print-certs "${apk}")"
+          printf '%s\n' "${certs}"
+          if grep -qi 'CN=Android Debug' <<<"${certs}"; then
+            echo "Release APK is signed with the debug key." >&2
+            exit 1
+          fi
+          listing="$(unzip -l "${apk}")"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            if ! grep -q "lib/${abi}/libtaglib_jni.so" <<<"${listing}"; then
+              echo "Release APK is missing lib/${abi}/libtaglib_jni.so." >&2
+              exit 1
+            fi
+          done
+          mkdir -p dist
+          cp "${apk}" "dist/Lethe-v${VERSION}.apk"
+          sha256sum "dist/Lethe-v${VERSION}.apk" | tee "dist/Lethe-v${VERSION}.apk.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lethe-apk
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  server:
+    name: Server image
+    needs: prepare
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/server-image.yml
+    with:
+      version: v${{ needs.prepare.outputs.version }}
+      latest: ${{ needs.prepare.outputs.prerelease == 'false' }}
+
+  release:
+    name: Publish GitHub release
+    needs: [prepare, android, server]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: lethe-apk
+          path: dist
+      - name: Build release notes
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="dist/Lethe-v${VERSION}.apk"
+          checksum="$(sha256sum "${apk}" | cut -d' ' -f1)"
+          section="$(awk -v version="${VERSION}" '
+            index($0, "## [" version "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md)"
+          if [ -z "${section}" ]; then
+            section="_No changelog entry for this version._"
+          fi
+          {
+            echo "## Lethe v${VERSION}"
+            echo
+            printf '%s\n' "${section}"
+            echo
+            echo "### Downloads"
+            echo
+            echo "- \`Lethe-v${VERSION}.apk\` — signed universal APK (arm64-v8a, armeabi-v7a, x86_64)"
+            echo "- Server image: \`ghcr.io/benyamin-git/lethe-server:v${VERSION}\` (linux/amd64, linux/arm64)"
+            echo
+            echo "**APK SHA-256:** \`${checksum}\`"
+            echo
+            echo "### Updating the server"
+            echo
+            echo "Back up the volume before upgrading. Database migrations are forward-only, so there is no downgrade path: restore the pre-upgrade archive into a fresh volume instead."
+            echo
+            echo '```sh'
+            echo "docker pull ghcr.io/benyamin-git/lethe-server:v${VERSION}"
+            echo '```'
+            echo
+            echo "Configuration, backup and restore: https://github.com/benyamin-git/lethe/blob/v${VERSION}/docs/server.md"
+          } > release-notes.md
+          cat release-notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Lethe v${{ needs.prepare.outputs.version }}
+          body_path: release-notes.md
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
+          files: |
+            dist/Lethe-*.apk
+            dist/Lethe-*.apk.sha256

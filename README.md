@@ -32,6 +32,12 @@ Download the latest signed universal APK from
 [GitHub Releases](https://github.com/benyamin-git/lethe/releases) and open it on
 your device. Android 10 (API 29) or newer is required.
 
+Release assets carry the version in the filename, for example
+`Lethe-v1.0.0.apk`; older versions and prereleases are on the releases page.
+The build is signed with Lethe's release key and is not debug-signed. The
+release process, including checksums and signing-key backup, is documented in
+[`docs/release.md`](docs/release.md).
+
 The app is distributed as an APK; it is not on Google Play or F-Droid.
 
 ## Server quick start
@@ -53,8 +59,9 @@ and token in the app's sync settings:
 docker exec lethe-server lethe-server token create --name "my phone"
 ```
 
-Configuration, backups and upgrades are documented in
-[`docs/server.md`](docs/server.md).
+Pin a release image with `ghcr.io/benyamin-git/lethe-server:vX.Y.Z`; the matching
+tag is listed in each GitHub release. Configuration, backups and upgrades are
+documented in [`docs/server.md`](docs/server.md).
 
 ## Development
 
@@ -66,6 +73,10 @@ Requirements: JDK 21, Android SDK with API 37.2, NDK 28.2, Rust 1.98 and Docker.
 ./gradlew :app:lintDebug         # Android lint
 cargo test --manifest-path server/Cargo.toml
 ```
+
+`scripts/release.sh vX.Y.Z` runs lint, unit tests, the minified release build,
+signature checks and the server image build. It needs the signing variables
+listed in [`docs/release.md`](docs/release.md).
 
 See [`AGENTS.md`](AGENTS.md) for the repository layout and conventions.
 

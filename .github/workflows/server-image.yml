@@ -2,20 +2,40 @@ name: Server image
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Image tag to publish (for example v1.0.0)"
+        required: true
+        default: latest
+      latest:
+        description: "Also move the latest tag"
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      version:
+        description: "Version tag for the image, including the v prefix"
+        required: true
+        type: string
+      latest:
+        description: "Also tag the image as latest"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: server-image-${{ github.ref }}
-  cancel-in-progress: true
+  group: server-image-${{ inputs.version }}
+  cancel-in-progress: false
 
 jobs:
   image:
     name: Build and push multi-arch image
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v3
@@ -25,13 +45,38 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute tags
+        id: tags
+        env:
+          VERSION: ${{ inputs.version }}
+          LATEST: ${{ inputs.latest }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/benyamin-git/lethe-server"
+          tags="${image}:${VERSION}"
+          if [ "${LATEST}" = "true" ] && [ "${VERSION}" != "latest" ]; then
+            tags="${tags}"$'\n'"${image}:latest"
+          fi
+          {
+            echo "tags<<EOF"
+            printf '%s\n' "${tags}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: server
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ghcr.io/benyamin-git/lethe-server:latest
-            ghcr.io/benyamin-git/lethe-server:sha-${{ github.sha }}
+          tags: ${{ steps.tags.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Job summary
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          {
+            echo "### Published server image"
+            echo '```'
+            printf '%s\n' "${TAGS}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
