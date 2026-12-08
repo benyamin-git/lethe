@@ -51,8 +51,8 @@ android {
         applicationId = "dev.benyamin.lethe"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = libs.versions.appVersionCode.get().toInt()
+        versionName = libs.versions.appVersionName.get()
 
         testInstrumentationRunner = "dev.benyamin.lethe.HiltTestRunner"
 

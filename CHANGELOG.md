@@ -6,18 +6,44 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Added
+## [0.1.0] - 2026-12-08
 
-- Android app scaffold with the Quiet Current theme, navigation shell and library database
-- Offline playback, tag editing, playlists, queue and listening statistics
-- Optional self-hosted sync server with metadata, playlist, stats and audio-file sync
-- Signed, minified release builds and a tag-driven workflow that publishes the universal APK and a multi-arch server image
-- About screen with the app version, connected server version, license summary and source link
-- Architecture overview, third-party license inventory and final Light/Dark/OLED reference screens
-
-## [0.1.0] - 2026-12-06
+First public release.
 
 ### Added
 
-- Gradle root, version catalog and Android application module
-- Repository documentation, security policy and contribution templates
+- Offline-first Android player for MP3, FLAC, M4A, OGG/Opus and WAV, with a
+  fully app-managed library that plays without a network
+- SAF folder import, duplicate detection, manual rescan, missing-file
+  recovery and library export with current tags written
+- Home, Songs, Albums, Artists, Genres, Playlists, Folders and grouped instant
+  search
+- Single-track and bulk metadata editing, plus explicit "Write tags to file"
+  through TagLib for every supported format
+- Playlists with cover mosaics, a full-screen reorderable queue, shuffle and
+  repeat, queue restoration and "save queue as playlist"
+- User-owned listening analytics, a year/all-time dashboard and a five-page
+  shareable Year in Review
+- Optional self-hosted sync of metadata, playlists, listening history and full
+  audio files, with ordered server URLs, conflict review and per-device tokens
+- Full-mirror downloads with storage preflight, per-track/album exclusions,
+  resumable transfers, SHA-256 verification and re-download of missing files
+- App-data backup and restore as a plain ZIP, plus raw play-history and daily
+  aggregate exports
+- Rust Axum server with SQLite, token management, quotas, trash/GC, validated
+  backups, automatic migrations and a multi-arch Docker image
+- Quiet Current design in Light, Dark and OLED, the Old Persian *la* launcher
+  mark, the accessibility floor and an About screen with license notices
+- Minified universal APK signed with a temporary test key, and a tag-driven
+  release workflow
+
+### Known limitations
+
+- Gapless playback is best-effort; sample-accurate gapless is not guaranteed
+- Phones only: no tablet two-pane layout, Android Auto, widgets, Wear OS or TV
+- No custom TLS certificate import or pinning; use a system-trusted certificate
+  (for example Tailscale) or confirm plain HTTP on a trusted LAN
+- No streaming playback, lyrics, equalizer, sleep timer or smart playlists
+- The UI is English-only in this release
+- Release signing uses a temporary test key. A permanent key is planned for a
+  future version; replacing it requires uninstalling this build once

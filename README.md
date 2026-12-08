@@ -34,11 +34,13 @@ Download the latest signed universal APK from
 your device. Android 10 (API 29) or newer is required.
 
 Release assets carry the version in the filename, for example
-`Lethe-v1.0.0.apk`; each APK is published with a `.sha256` checksum and the
+`Lethe-v0.1.0.apk`; each APK is published with a `.sha256` checksum and the
 checksum also appears in the release notes. Older versions and prereleases are
-on the releases page. The build is signed with Lethe's release key and is not
-debug-signed. The release process, including checksums and signing-key backup,
-is documented in [`docs/release.md`](docs/release.md).
+on the releases page. The v0.1.0 build is signed with a temporary test key
+(`CN=Lethe Test`), not the Android debug key. A permanent release key is
+planned; switching to it will require one uninstall. The release process,
+including checksums and signing-key backup, is documented in
+[`docs/release.md`](docs/release.md).
 
 The app is distributed as an APK; it is not on Google Play or F-Droid.
 

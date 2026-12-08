@@ -38,10 +38,10 @@ jobs:
             echo "Tag ${tag} does not look like vX.Y.Z." >&2
             exit 1
           fi
-          manifest="$(awk -F'"' '/^[[:space:]]*versionName = "/ { print $2; exit }' app/build.gradle.kts)"
+          manifest="$(awk -F'"' '/^appVersionName = "/ { print $2; exit }' gradle/libs.versions.toml)"
           server_version="$(awk -F'"' '/^version = "/ { print $2; exit }' server/Cargo.toml)"
           if [[ "${version}" != *-* && "${version}" != "${manifest}" ]]; then
-            echo "Tag ${tag} does not match app versionName ${manifest}." >&2
+            echo "Tag ${tag} does not match appVersionName ${manifest}." >&2
             echo "Update the app and server versions before tagging a release." >&2
             exit 1
           fi

@@ -1,4 +1,6 @@
 [versions]
+appVersionName = "0.1.0"
+appVersionCode = "1"
 agp = "9.5.2"
 kotlin = "2.2.10"
 ksp = "2.2.10-2.0.2"

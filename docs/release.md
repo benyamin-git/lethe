@@ -10,6 +10,19 @@ tag. The tag is `vX.Y.Z`, and every downloadable asset carries it:
 A tag whose version contains a hyphen (`vX.Y.Z-rc.1`) is published as a
 prerelease and does not move the server image's `latest` tag.
 
+## Current signing status
+
+v0.1.0 is signed with a temporary test key (`CN=Lethe Test`). The four CI
+secrets hold that key so the tag-driven pipeline is exercised end to end.
+Before the next public release, replace it with a permanent key generated as
+described below. Android treats a key change as a different app: installing a
+later release over this one requires uninstalling the test-key build, which
+also removes the app-managed library and its database unless they are exported
+or synced first.
+
+TODO: replace the temporary test key with a permanent release key before
+v0.2.0, and keep an offline backup of the permanent keystore and passwords.
+
 ## One-time signing setup
 
 The signing key is the app's identity. Back up the keystore and both passwords
@@ -59,16 +72,17 @@ export LETHE_KEYSTORE_BASE64="$(base64 -w0 lethe-release.keystore)"
 read -rsp 'Keystore password: ' LETHE_KEYSTORE_PASSWORD; export LETHE_KEYSTORE_PASSWORD
 export LETHE_KEY_ALIAS=lethe
 read -rsp 'Key password: ' LETHE_KEY_PASSWORD; export LETHE_KEY_PASSWORD
-scripts/release.sh v1.0.0
+scripts/release.sh v0.1.0
 ```
 
 The script:
 
-1. Checks that the version matches `versionName` in `app/build.gradle.kts`, the
-   server `Cargo.toml` and a `CHANGELOG.md` section.
+1. Checks that the version matches `appVersionName` in
+   `gradle/libs.versions.toml`, the server `Cargo.toml` and a `CHANGELOG.md`
+   section.
 2. Runs lint, unit tests and `:app:assembleRelease`.
 3. Verifies the APK certificate and that all three TagLib ABIs are present.
-4. Writes `dist/Lethe-v1.0.0.apk` and its `.sha256` file.
+4. Writes `dist/Lethe-v0.1.0.apk` and its `.sha256` file.
 5. Builds the server image for `linux/amd64` and `linux/arm64`.
 
 Pass `--skip-image` to skip the multi-arch Docker build and `--allow-dirty`
@@ -82,14 +96,14 @@ only while testing the script itself.
 3. Tag and push:
 
    ```sh
-   git tag -a v1.0.0 -m "Lethe v1.0.0"
-   git push origin v1.0.0
+   git tag -a v0.1.0 -m "Lethe v0.1.0"
+   git push origin v0.1.0
    ```
 
 The tag starts `.github/workflows/release.yml`:
 
 - `prepare` reads the version from the tag and rejects a stable tag that does
-  not match `versionName`.
+  not match `appVersionName`.
 - `android` builds the minified APK, verifies that it is not debug-signed and
   that all three ABIs exist, then stages `Lethe-vX.Y.Z.apk`.
 - `server` calls `.github/workflows/server-image.yml` to build and push the

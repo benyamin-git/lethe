@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Image tag to publish (for example v1.0.0)"
+        description: "Image tag to publish (for example v0.1.0)"
         required: true
         default: latest
       latest:

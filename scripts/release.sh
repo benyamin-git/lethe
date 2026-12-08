@@ -65,7 +65,7 @@ if [ "$allow_dirty" = false ]; then
     fi
 fi
 
-manifest_version="$(awk -F'"' '/^[[:space:]]*versionName = "/ { print $2; exit }' app/build.gradle.kts)"
+manifest_version="$(awk -F'"' '/^appVersionName = "/ { print $2; exit }' gradle/libs.versions.toml)"
 cargo_version="$(awk -F'"' '/^version = "/ { print $2; exit }' server/Cargo.toml)"
 if [ "$version" != "$manifest_version" ]; then
     echo "Version ${version} does not match app versionName ${manifest_version}." >&2
