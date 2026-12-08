@@ -48,7 +48,13 @@ class SyncWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        val notifications = if (inputData.getBoolean(KEY_FOREGROUND, false)) {
+        val foreground = inputData.getBoolean(KEY_FOREGROUND, false)
+        if (!foreground && progressStore.current().running) {
+            // A user-started pass is already in progress; do not reset its
+            // progress or wait behind it with a background worker.
+            return Result.success()
+        }
+        val notifications = if (foreground) {
             SyncNotifications(applicationContext, id)
         } else {
             null

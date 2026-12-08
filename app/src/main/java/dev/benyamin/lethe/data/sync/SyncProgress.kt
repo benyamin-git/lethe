@@ -89,12 +89,18 @@ class SyncProgressStore @Inject constructor(
         decode(preferences).ifInterrupted(clock.now())
     }
 
-    suspend fun start() = update {
-        SyncProgress(
-            running = true,
-            phase = SyncPhase.Pulling,
-            startedAt = clock.now(),
-        )
+    suspend fun start() = update { current ->
+        // A second worker that waits for the engine mutex must not reset the
+        // phase or the byte counts of the pass that is already running.
+        if (current.running) {
+            current
+        } else {
+            SyncProgress(
+                running = true,
+                phase = SyncPhase.Pulling,
+                startedAt = clock.now(),
+            )
+        }
     }
 
     suspend fun current(): SyncProgress = progress.first()
@@ -110,7 +116,7 @@ class SyncProgressStore @Inject constructor(
     }
 
     override suspend fun phase(phase: SyncPhase) = update { current ->
-        current.copy(phase = phase)
+        current.copy(running = true, phase = phase)
     }
 
     override suspend fun upload(
@@ -120,6 +126,7 @@ class SyncProgressStore @Inject constructor(
         bytesTotal: Long,
     ) = update { current ->
         current.copy(
+            running = true,
             filesDone = filesDone,
             filesTotal = filesTotal,
             bytesDone = bytesDone,

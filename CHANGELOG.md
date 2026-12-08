@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A background sync no longer resets the progress of a pass that is already
+  running; a user-started sync keeps its notification and counters
+
 ## [0.1.2] - 2026-12-08
 
 Fixes the issues found on the phone after v0.1.1.
