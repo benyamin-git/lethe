@@ -1,19 +1,26 @@
 package dev.benyamin.lethe.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.benyamin.lethe.data.library.AudioFormat
 import dev.benyamin.lethe.data.library.Track
@@ -23,6 +30,7 @@ import dev.benyamin.lethe.ui.components.MiniPlayer
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingScreen
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
+import dev.benyamin.lethe.ui.nowplaying.SeekBar
 import dev.benyamin.lethe.ui.queue.QueueActions
 import dev.benyamin.lethe.ui.queue.QueueItemUi
 import dev.benyamin.lethe.ui.queue.QueueScreen
@@ -144,8 +152,67 @@ class PlaybackUiTest {
     }
 
     @Test
-    fun miniPlayerHidesWithoutATrack() {
+    fun nowPlayingFitsAShortScreenWithoutScrolling() {
         compose.setContent {
+            LetheTheme {
+                Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
+                    NowPlayingScreen(
+                        state = NowPlayingUiState(
+                            track = track(
+                                id = "t1",
+                                title = "A Very Long Track Title That Wraps Twice",
+                            ),
+                            isPlaying = false,
+                            positionMs = 0L,
+                            durationMs = 240_000L,
+                        ),
+                        actions = NowPlayingActions(
+                            playPause = {},
+                            next = {},
+                            previous = {},
+                            seek = {},
+                            toggleShuffle = {},
+                            cycleRepeat = {},
+                            openQueue = {},
+                            openTags = {},
+                        ),
+                        onClose = {},
+                    )
+                }
+            }
+        }
+
+        val transport = compose.onNodeWithTag("now-playing-play-pause").getBoundsInRoot()
+        val next = compose.onNodeWithTag("now-playing-next").getBoundsInRoot()
+        assertTrue("transport bottom ${transport.bottom}", transport.bottom <= 640.dp)
+        assertTrue("next bottom ${next.bottom}", next.bottom <= 640.dp)
+        compose.onNodeWithTag("now-playing-seek").assertExists()
+    }
+
+    @Test
+    fun seekBarPublishesTheDraggedPosition() {
+        var seeked = -1L
+        compose.setContent {
+            LetheTheme {
+                SeekBar(
+                    positionMs = 10_000L,
+                    durationMs = 100_000L,
+                    enabled = true,
+                    onSeek = { seeked = it },
+                )
+            }
+        }
+
+        compose.onNodeWithTag("now-playing-seek")
+            .performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+                setProgress(50_000f)
+            }
+
+        compose.runOnIdle { assertEquals(50_000L, seeked) }
+    }
+
+    @Test
+    fun miniPlayerHidesWithoutATrack() {        compose.setContent {
             LetheTheme {
                 MiniPlayer(
                     state = NowPlayingUiState(),

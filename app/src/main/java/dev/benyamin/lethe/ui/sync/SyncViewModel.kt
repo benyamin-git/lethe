@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.entity.SyncStateEntity
 import dev.benyamin.lethe.data.settings.TransferBlock
+import dev.benyamin.lethe.data.sync.PendingSyncChanges
 import dev.benyamin.lethe.data.sync.ServerConfig
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.data.sync.ServerStatus
@@ -14,9 +15,10 @@ import dev.benyamin.lethe.data.sync.ServerUrlSelector
 import dev.benyamin.lethe.data.sync.SyncApiFactory
 import dev.benyamin.lethe.data.sync.SyncError
 import dev.benyamin.lethe.data.sync.SyncException
-import dev.benyamin.lethe.data.sync.SyncResult
-import dev.benyamin.lethe.data.sync.SyncRunner
+import dev.benyamin.lethe.data.sync.SyncProgress
+import dev.benyamin.lethe.data.sync.SyncProgressStore
 import dev.benyamin.lethe.data.sync.SyncStateRepository
+import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.TestResult
 import dev.benyamin.lethe.data.sync.TokenStore
 import dev.benyamin.lethe.data.sync.normalizeServerUrl
@@ -43,6 +45,8 @@ data class SyncSetupUiState(
     val authRevoked: Boolean = false,
     val busy: Boolean = false,
     val pendingInsecureHttp: Boolean = false,
+    val progress: SyncProgress = SyncProgress(),
+    val pendingChanges: Int = 0,
 )
 
 data class SyncStatus(
@@ -100,7 +104,9 @@ class SyncViewModel @Inject constructor(
     private val apiFactory: SyncApiFactory,
     private val syncState: SyncStateRepository,
     private val conflictDao: ConflictDao,
-    private val runner: SyncRunner,
+    private val progressStore: SyncProgressStore,
+    pendingChanges: PendingSyncChanges,
+    private val syncTrigger: SyncTrigger,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -126,18 +132,34 @@ class SyncViewModel @Inject constructor(
         val sync: SyncStateEntity?,
         val conflicts: Int,
         val acknowledged: Boolean,
+        val progress: SyncProgress,
+        val pendingChanges: Int,
     )
 
     init {
         viewModelScope.launch {
             combine(
-                configRepository.config,
-                configRepository.authRevoked,
-                syncState.observe(),
-                conflictDao.observeCount(),
-                configRepository.insecureHttpAcknowledged,
-            ) { config, revoked, sync, conflicts, acknowledged ->
-                Snapshot(config, revoked, sync, conflicts, acknowledged)
+                combine(
+                    configRepository.config,
+                    configRepository.authRevoked,
+                    syncState.observe(),
+                    conflictDao.observeCount(),
+                    configRepository.insecureHttpAcknowledged,
+                ) { config, revoked, sync, conflicts, acknowledged ->
+                    Snapshot(
+                        config = config,
+                        revoked = revoked,
+                        sync = sync,
+                        conflicts = conflicts,
+                        acknowledged = acknowledged,
+                        progress = SyncProgress(),
+                        pendingChanges = 0,
+                    )
+                },
+                progressStore.progress,
+                pendingChanges.observe(),
+            ) { snapshot, progress, pending ->
+                snapshot.copy(progress = progress, pendingChanges = pending)
             }.collect { snapshot -> apply(snapshot) }
         }
         viewModelScope.launch {
@@ -317,47 +339,23 @@ class SyncViewModel @Inject constructor(
         if (_state.value.busy || !_state.value.configured) {
             return
         }
-        viewModelScope.launch {
-            _state.update { it.copy(busy = true, error = null) }
-            when (val result = runner.run()) {
-                is SyncResult.Success -> refreshStatus()
-                is SyncResult.Partial -> {
-                    _state.update {
-                        it.copy(
-                            error = when {
-                                result.conflicts > 0 ->
-                                    SyncSetupError.Conflicts(result.conflicts)
-                                result.transfersBlocked != null ->
-                                    SyncSetupError.TransfersBlocked(result.transfersBlocked)
-                                else -> SyncSetupError.SyncFailed
-                            },
-                        )
-                    }
-                    refreshStatus()
-                }
-                is SyncResult.Failure -> {
-                    if (result.error == SyncError.TokenRevoked) {
-                        remoteReachable = false
-                    }
-                    _state.update {
-                        it.copy(error = result.error.toSetupError())
-                    }
-                }
-            }
-            _state.update { it.copy(busy = false) }
-        }
+        _state.update { it.copy(error = null) }
+        syncTrigger.request(foreground = true)
     }
 
     private suspend fun apply(snapshot: Snapshot) {
         httpAcknowledged = snapshot.acknowledged
         conflictCount = snapshot.conflicts
-        lastSyncAt = listOfNotNull(
+        val incomingSyncAt = listOfNotNull(
             snapshot.sync?.lastPullAt,
             snapshot.sync?.lastPushAt,
         ).maxOrNull()
+        val syncCompleted = incomingSyncAt != lastSyncAt
+        lastSyncAt = incomingSyncAt
 
         val config = snapshot.config
-        if (config != appliedConfig) {
+        val configChanged = config != appliedConfig
+        if (configChanged) {
             appliedConfig = config
             if (config != null) {
                 val hasToken = tokenStore.get() != null
@@ -377,13 +375,20 @@ class SyncViewModel @Inject constructor(
             }
         }
 
+        val progress = snapshot.progress
         _state.update {
             it.copy(
                 configured = config != null,
                 authRevoked = snapshot.revoked,
                 status = currentStatus(online = remoteReachable && !snapshot.revoked),
                 insecureHttp = containsInsecureHttp(it.urls.map { url -> url.url }),
+                progress = progress,
+                pendingChanges = snapshot.pendingChanges,
+                busy = progress.running,
             )
+        }
+        if (syncCompleted && !configChanged && config != null) {
+            refreshStatus()
         }
     }
 

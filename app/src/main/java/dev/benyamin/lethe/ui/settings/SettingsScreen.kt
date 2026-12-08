@@ -1,7 +1,15 @@
 package dev.benyamin.lethe.ui.settings
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,10 +37,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import dev.benyamin.lethe.util.FileSize
+import dev.benyamin.lethe.util.definesPermission
 import java.io.File
 
 @Composable
@@ -262,6 +273,10 @@ fun SettingsScreen(
         }
 
         item {
+            PermissionsSection()
+        }
+
+        item {
             SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
                 ThemeMode.entries.forEachIndexed { index, mode ->
                     SettingsChoiceRow(
@@ -316,6 +331,113 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PermissionsSection() {
+    val context = LocalContext.current
+    var refresh by remember { mutableStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+
+    val notificationsGranted = remember(refresh) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+    val localNetworkAvailable = remember {
+        Build.VERSION.SDK_INT >= 37 &&
+            context.packageManager.definesPermission(Manifest.permission.ACCESS_LOCAL_NETWORK)
+    }
+    val localNetworkGranted = remember(refresh) {
+        !localNetworkAvailable ||
+            context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+    val batteryExempt = remember(refresh) {
+        context.getSystemService(PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(context.packageName) == true
+    }
+
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { refresh++ }
+    val localNetworkLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { refresh++ }
+
+    SettingsSection(title = stringResource(R.string.settings_section_permissions)) {
+        SettingsRow(
+            title = stringResource(R.string.settings_permission_notifications),
+            subtitle = stringResource(R.string.settings_permission_notifications_note),
+            showDivider = false,
+            enabled = notificationsGranted,
+            modifier = Modifier.testTag("settings-permission-notifications"),
+            interaction = if (notificationsGranted) {
+                Modifier
+            } else {
+                Modifier.clickable(role = Role.Button) {
+                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
+            trailing = { PermissionValue(granted = notificationsGranted) },
+        )
+        if (localNetworkAvailable) {
+            SettingsRow(
+                title = stringResource(R.string.settings_permission_local_network),
+                subtitle = stringResource(R.string.settings_permission_local_network_note),
+                enabled = localNetworkGranted,
+                modifier = Modifier.testTag("settings-permission-local-network"),
+                interaction = if (localNetworkGranted) {
+                    Modifier
+                } else {
+                    Modifier.clickable(role = Role.Button) {
+                        localNetworkLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                    }
+                },
+                trailing = { PermissionValue(granted = localNetworkGranted) },
+            )
+        }
+        SettingsRow(
+            title = stringResource(R.string.settings_permission_battery),
+            subtitle = stringResource(R.string.settings_permission_battery_note),
+            enabled = batteryExempt,
+            modifier = Modifier.testTag("settings-permission-battery"),
+            interaction = if (batteryExempt) {
+                Modifier
+            } else {
+                Modifier.clickable(role = Role.Button) {
+                    openBatterySettings(context)
+                }
+            },
+            trailing = { PermissionValue(granted = batteryExempt) },
+        )
+    }
+}
+
+@Composable
+private fun PermissionValue(granted: Boolean) {
+    SettingsValue(
+        stringResource(
+            if (granted) {
+                R.string.settings_permission_allowed
+            } else {
+                R.string.settings_permission_allow
+            },
+        ),
+    )
+}
+
+private fun openBatterySettings(context: Context) {
+    val request = Intent(
+        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+        Uri.parse("package:${context.packageName}"),
+    )
+    runCatching { context.startActivity(request) }
+        .onFailure {
+            runCatching {
+                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
+        }
 }
 
 @Composable

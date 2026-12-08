@@ -136,6 +136,19 @@
     <string name="sync_status_storage">Storage</string>
     <string name="sync_status_quota">%1$s / %2$s</string>
     <string name="sync_status_conflicts">Conflicts</string>
+    <string name="sync_status_last_result_partial">The last sync did not finish</string>
+    <string name="sync_status_last_result_failed">The last sync failed</string>
+    <string name="sync_notification_title">Syncing library</string>
+    <string name="sync_channel_name">Sync</string>
+    <string name="sync_channel_description">Library sync progress</string>
+    <string name="sync_phase_pulling">Checking the server</string>
+    <string name="sync_phase_uploading">Uploading audio</string>
+    <string name="sync_phase_pushing">Sending metadata</string>
+    <string name="sync_phase_finishing">Finishing up</string>
+    <plurals name="sync_progress_files">
+        <item quantity="one">%1$d of %2$d file</item>
+        <item quantity="other">%1$d of %2$d files</item>
+    </plurals>
     <string name="sync_section_server">Server</string>
     <string name="sync_server_default">Lethe server</string>
     <string name="sync_server_note">Self-hosted</string>
@@ -206,6 +219,15 @@
         <item quantity="other">%d devices</item>
     </plurals>
     <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_permissions">Permissions</string>
+    <string name="settings_permission_notifications">Notifications</string>
+    <string name="settings_permission_notifications_note">Shows playback controls and sync progress.</string>
+    <string name="settings_permission_local_network">Local network</string>
+    <string name="settings_permission_local_network_note">Android 17 needs this to reach a server on your Wi-Fi.</string>
+    <string name="settings_permission_battery">Battery optimization</string>
+    <string name="settings_permission_battery_note">Keeps long syncs and playback running in the background.</string>
+    <string name="settings_permission_allowed">Allowed</string>
+    <string name="settings_permission_allow">Allow</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
@@ -292,7 +314,6 @@
     <string name="data_restore_result">Restore complete: tracks %1$d · playlists %2$d</string>
 
     <string name="library_title">Lethe</string>
-    <string name="library_offline">Offline</string>
     <string name="library_tab_home">Home</string>
     <string name="library_tab_songs">Songs</string>
     <string name="library_tab_albums">Albums</string>

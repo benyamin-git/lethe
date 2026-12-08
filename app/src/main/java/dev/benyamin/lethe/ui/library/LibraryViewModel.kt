@@ -22,6 +22,8 @@ import dev.benyamin.lethe.data.settings.LibraryViewPreferences
 import dev.benyamin.lethe.data.sync.ConflictRepository
 import dev.benyamin.lethe.data.sync.MirrorManager
 import dev.benyamin.lethe.data.sync.MirrorStatus
+import dev.benyamin.lethe.data.sync.SyncProgress
+import dev.benyamin.lethe.data.sync.SyncProgressStore
 import dev.benyamin.lethe.data.stats.StatsRepository
 import dev.benyamin.lethe.data.stats.fallbackContinueAlbums
 import dev.benyamin.lethe.navigation.LibraryTab
@@ -50,6 +52,7 @@ data class HomeUiState(
     val recentlyAdded: List<Track> = emptyList(),
     val conflictCount: Int = 0,
     val storage: MirrorStatus = MirrorStatus(),
+    val sync: SyncProgress = SyncProgress(),
 )
 
 data class LibraryUiState(
@@ -94,6 +97,7 @@ class LibraryViewModel @Inject constructor(
     conflictRepository: ConflictRepository,
     trackDao: TrackDao,
     private val mirrorManager: MirrorManager,
+    private val progressStore: SyncProgressStore,
     private val exclusions: ExclusionRepository,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -144,7 +148,8 @@ class LibraryViewModel @Inject constructor(
     private val recentAndStorage = combine(
         libraryRepository.recentlyAdded(RECENT_LIMIT),
         mirrorManager.status,
-    ) { tracks, storage -> RecentAndStorage(tracks, storage) }
+        progressStore.progress,
+    ) { tracks, storage, sync -> RecentAndStorage(tracks, storage, sync) }
 
     val state: StateFlow<LibraryUiState> = combine(
         selectedTab,
@@ -167,6 +172,7 @@ class LibraryViewModel @Inject constructor(
                 recentlyAdded = recent.tracks,
                 conflictCount = cols.conflicts,
                 storage = recent.storage,
+                sync = recent.sync,
             ),
             songCount = cols.count,
             songSort = sortFilter.first,
@@ -235,6 +241,7 @@ class LibraryViewModel @Inject constructor(
     private data class RecentAndStorage(
         val tracks: List<Track>,
         val storage: MirrorStatus,
+        val sync: SyncProgress,
     )
 
     private companion object {

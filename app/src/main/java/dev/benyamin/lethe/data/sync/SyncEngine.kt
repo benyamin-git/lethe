@@ -48,15 +48,6 @@ fun interface MutationPusher {
 }
 
 /**
- * One foreground sync invocation for the setup screen. The worker and the
- * screen share the engine, so this seam also keeps UI tests independent of the
- * whole database stack.
- */
-fun interface SyncRunner {
-    suspend fun run(): SyncResult
-}
-
-/**
  * Pulls server changes, applies them without overwriting local edits, then
  * pushes dirty rows in idempotent batches. Conflicts are recorded in the
  * inbox and never block the rest of the batch.
@@ -84,7 +75,8 @@ class SyncEngine @Inject constructor(
 
     private val mutex = Mutex()
 
-    suspend fun sync(): SyncResult = mutex.withLock { syncLocked() }
+    suspend fun sync(progress: SyncProgressSink = SyncProgressSink.None): SyncResult =
+        mutex.withLock { syncLocked(progress) }
 
     /**
      * Pushes a hand-built batch (conflict resolutions) through the same URL
@@ -130,7 +122,7 @@ class SyncEngine @Inject constructor(
         return PushOutcome.Failure(SyncError.Offline)
     }
 
-    private suspend fun syncLocked(): SyncResult {
+    private suspend fun syncLocked(progress: SyncProgressSink): SyncResult {
         val config = configRepository.config.first() ?: return SyncResult.Success(0, 0)
         if (config.urls.isEmpty()) {
             return fail(SyncError.Offline, "No server URL is configured")
@@ -139,12 +131,13 @@ class SyncEngine @Inject constructor(
             return tokenRevoked()
         }
         syncState.setServerId(config.id)
+        progress.phase(SyncPhase.Pulling)
 
         var url = selector.current()
         val attempted = mutableSetOf<String>()
         while (url != null && attempted.add(url)) {
             try {
-                val result = syncAgainst(apiFactory.create(url))
+                val result = syncAgainst(apiFactory.create(url), progress)
                 selector.markSuccess(url)
                 if (result.shouldMirror()) {
                     mirror.request()
@@ -165,7 +158,10 @@ class SyncEngine @Inject constructor(
 
     private fun SyncResult.shouldMirror(): Boolean = this !is SyncResult.Failure
 
-    private suspend fun syncAgainst(api: SyncApi): SyncResult {
+    private suspend fun syncAgainst(
+        api: SyncApi,
+        progress: SyncProgressSink,
+    ): SyncResult {
         var pulled = 0
         var cursor = syncState.snapshot().cursor
         while (true) {
@@ -182,8 +178,22 @@ class SyncEngine @Inject constructor(
             }
         }
 
+        progress.phase(SyncPhase.Uploading)
         val transferBlock = transferGate.blockReason()
-        val drained = uploads.drain(allowTransfers = transferBlock == null)
+        var filesTotal = 0
+        var bytesTotal = 0L
+        val drained = uploads.drain(
+            allowTransfers = transferBlock == null,
+            onStart = { files, bytes ->
+                filesTotal = files
+                bytesTotal = bytes
+                progress.upload(0, files, 0L, bytes)
+            },
+            onProgress = { filesDone, bytesDone ->
+                progress.upload(filesDone, filesTotal, bytesDone, bytesTotal)
+            },
+        )
+        progress.phase(SyncPhase.Pushing)
         var pushed = 0
         var conflicts = 0
         var pushError: String? = null

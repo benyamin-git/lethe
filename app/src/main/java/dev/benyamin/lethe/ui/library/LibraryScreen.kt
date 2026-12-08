@@ -1,8 +1,6 @@
 package dev.benyamin.lethe.ui.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -84,7 +82,6 @@ fun LibraryScreen(
                         .padding(start = 10.dp)
                         .semantics { heading() },
                 )
-                OfflineChip()
             }
 
             LibraryTabBar(selected = state.selectedTab, onSelect = actions.selectTab)
@@ -151,33 +148,6 @@ fun LibraryScreen(
                 actions.createPlaylist(name, description, actions.openPlaylist)
             },
             onDismiss = { creatingPlaylist = false },
-        )
-    }
-}
-
-@Composable
-private fun OfflineChip() {
-    val colors = LocalLetheColors.current
-    val shape = RoundedCornerShape(8.dp)
-
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .border(1.dp, colors.outlineVariant, shape)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(6.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(colors.textSecondary),
-        )
-        Text(
-            text = stringResource(R.string.library_offline),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textSecondary,
         )
     }
 }

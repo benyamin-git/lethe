@@ -102,7 +102,11 @@ class UploadQueue @Inject constructor(
      * hash is returned as blocked so the caller can hold back that track
      * mutation; the track itself stays dirty and is retried on the next pass.
      */
-    suspend fun drain(allowTransfers: Boolean = true): UploadDrainResult = mutex.withLock {
+    suspend fun drain(
+        allowTransfers: Boolean = true,
+        onStart: suspend (files: Int, bytes: Long) -> Unit = { _, _ -> },
+        onProgress: suspend (filesDone: Int, bytesDone: Long) -> Unit = { _, _ -> },
+    ): UploadDrainResult = mutex.withLock {
         val requestedIds = requested.value
         requested.value = emptyList()
         val order = requestedIds.withIndex().associate { (index, id) -> id to index }
@@ -140,6 +144,9 @@ class UploadQueue @Inject constructor(
             .filter { item -> item.kind == BlobKind.Audio }
             .map { item -> item.hash }
             .toSet()
+        val uploadable = pending.values.filter { item -> item.file != null }
+        val totalBytes = uploadable.sumOf { item -> item.file?.length() ?: 0L }
+        onStart(uploadable.size, totalBytes)
         if (!allowTransfers) {
             // The network policy is blocking byte movement. Keep every audio
             // row dirty and tell the caller which tracks must not be pushed
@@ -150,6 +157,8 @@ class UploadQueue @Inject constructor(
         val uploaded = mutableSetOf<String>()
         val blocked = mutableSetOf<String>()
         var stopped = false
+        var filesDone = 0
+        var bytesDone = 0L
         for (item in pending.values) {
             if (stopped) {
                 if (item.kind == BlobKind.Audio) {
@@ -165,7 +174,10 @@ class UploadQueue @Inject constructor(
                 continue
             }
             when (val result = uploader.upload(item.hash, file) { _, _ -> }) {
-                is TransferResult.Success -> uploaded += item.hash
+                is TransferResult.Success -> {
+                    uploaded += item.hash
+                    bytesDone += file.length()
+                }
                 is TransferResult.Failure -> {
                     if (item.kind == BlobKind.Audio) {
                         blocked += item.hash
@@ -174,6 +186,8 @@ class UploadQueue @Inject constructor(
                         result.error == SyncError.TokenRevoked
                 }
             }
+            filesDone++
+            onProgress(filesDone, bytesDone)
         }
         UploadDrainResult(uploaded = uploaded, blocked = blocked)
     }

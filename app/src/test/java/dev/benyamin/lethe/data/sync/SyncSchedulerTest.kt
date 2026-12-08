@@ -3,6 +3,7 @@ package dev.benyamin.lethe.data.sync
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import dev.benyamin.lethe.work.SyncWorker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +33,24 @@ class SyncSchedulerTest {
         assertEquals(
             NetworkType.CONNECTED,
             scheduler.networkConstraints().requiredNetworkType,
+        )
+    }
+
+    @Test
+    fun userStartedSyncRunsInTheForeground() {
+        val enqueuer = RecordingSyncWorkEnqueuer()
+        val scheduler = SyncScheduler(enqueuer, RecordingConnectivityObserver())
+
+        scheduler.syncNow(foreground = true)
+
+        assertEquals(1, enqueuer.now.size)
+        assertTrue(
+            SyncWorker.inputData(foreground = true)
+                .getBoolean(SyncWorker.KEY_FOREGROUND, false),
+        )
+        assertTrue(
+            !SyncWorker.inputData(foreground = false)
+                .getBoolean(SyncWorker.KEY_FOREGROUND, false),
         )
     }
 

@@ -37,7 +37,7 @@ class QueueViewModel @Inject constructor(
 ) : ViewModel() {
 
     val state: StateFlow<QueueUiState> = combine(
-        queueRepository.observeEntries(),
+        queueRepository.observePlaybackEntries(),
         playbackController.state(),
     ) { entries, playback ->
         val items = entries.map { entry ->
@@ -89,7 +89,11 @@ class QueueViewModel @Inject constructor(
      * keeps those repeats.
      */
     suspend fun saveAsPlaylist(name: String, description: String): String {
-        val entries = queueRepository.entries()
+        val entries = if (state.value.shuffle) {
+            queueRepository.playbackEntries()
+        } else {
+            queueRepository.entries()
+        }
         val playlistId = playlistRepository.create(name.trim(), description.trim())
         val trackIds = QueuePlaylistMapper.trackIds(entries)
         if (trackIds.isNotEmpty()) {

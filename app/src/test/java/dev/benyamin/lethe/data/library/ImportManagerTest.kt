@@ -291,7 +291,7 @@ class ImportManagerTest {
         folderIndexer = FolderIndexer(trackDao, folderDao),
         rescanScheduler = RescanScheduler { rescans++ },
         uploadQueue = uploadQueue,
-        syncTrigger = SyncTrigger { syncRequests++ },
+        syncTrigger = SyncTrigger { _ -> syncRequests++ },
     )
 }
 

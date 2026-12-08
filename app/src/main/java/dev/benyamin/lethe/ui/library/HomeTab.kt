@@ -39,6 +39,7 @@ import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.SongRow
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.components.formatTotalDuration
+import dev.benyamin.lethe.ui.sync.SyncProgressCard
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -100,6 +101,15 @@ fun HomeTab(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
+                )
+            }
+        }
+
+        if (home.sync.running) {
+            item {
+                SyncProgressCard(
+                    progress = home.sync,
+                    modifier = Modifier.padding(top = 12.dp),
                 )
             }
         }

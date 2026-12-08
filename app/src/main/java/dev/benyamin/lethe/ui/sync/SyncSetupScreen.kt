@@ -63,6 +63,7 @@ import dev.benyamin.lethe.ui.settings.SettingsRow
 import dev.benyamin.lethe.ui.settings.SettingsSection
 import dev.benyamin.lethe.ui.settings.SettingsValue
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.util.definesPermission
 
 private enum class SyncDialog { None, ServerName, DeviceName, Token, Url, InsecureHttp }
 
@@ -230,6 +231,12 @@ fun SyncSetupScreen(
                 SyncStatusCard(state = state)
             }
 
+            if (state.progress.running) {
+                item {
+                    SyncProgressCard(state.progress)
+                }
+            }
+
             item {
                 SettingsSection(title = stringResource(R.string.sync_section_server)) {
                     SettingsRow(
@@ -379,13 +386,21 @@ fun SyncSetupScreen(
 @Composable
 private fun SyncHeaderChip(state: SyncSetupUiState) {
     val colors = LocalLetheColors.current
-    val status = state.status
-    val (text, color) = when {
-        state.authRevoked -> stringResource(R.string.sync_status_reconnect) to colors.loss
-        !state.configured -> stringResource(R.string.sync_status_not_connected) to
+    val kind = syncStatusKind(
+        configured = state.configured,
+        authRevoked = state.authRevoked,
+        online = state.status?.online == true,
+        progress = state.progress,
+        pendingChanges = state.pendingChanges,
+    )
+    val (text, color) = when (kind) {
+        SyncStatusKind.Reconnect -> stringResource(R.string.sync_status_reconnect) to colors.loss
+        SyncStatusKind.NotConnected -> stringResource(R.string.sync_status_not_connected) to
             colors.textSecondary
-        status?.online == true -> stringResource(R.string.sync_status_synced) to colors.profit
-        else -> stringResource(R.string.sync_status_offline) to colors.warning
+        SyncStatusKind.Syncing -> stringResource(R.string.sync_syncing) to colors.primary
+        SyncStatusKind.Synced -> stringResource(R.string.sync_status_synced) to colors.profit
+        SyncStatusKind.Online -> stringResource(R.string.sync_status_online) to colors.profit
+        SyncStatusKind.Offline -> stringResource(R.string.sync_status_offline) to colors.warning
     }
     SyncChip(
         text = text,
@@ -654,11 +669,3 @@ private fun SyncSetupError.message(): String = when (this) {
     SyncSetupError.SaveFailed -> stringResource(R.string.sync_error_save)
     SyncSetupError.SyncFailed -> stringResource(R.string.sync_error_sync_failed)
 }
-
-private fun PackageManager.definesPermission(permission: String): Boolean =
-    try {
-        getPermissionInfo(permission, 0)
-        true
-    } catch (_: PackageManager.NameNotFoundException) {
-        false
-    }

@@ -45,6 +45,12 @@ class QueueRepository @Inject constructor(
     fun observeEntries(): Flow<List<QueueEntry>> =
         queueDao.observeItems().map { items -> resolveEntries(items) }
 
+    /** Entries in play order, including the active shuffle order. */
+    fun observePlaybackEntries(): Flow<List<QueueEntry>> =
+        queueDao.observeItems().map { items ->
+            resolveEntries(items.sortedBy { item -> item.shufflePosition })
+        }
+
     /** Removes one queue entry and closes the gap in the play order. */
     suspend fun removeItem(itemId: String) {
         queueDao.deleteItem(itemId)
@@ -53,20 +59,30 @@ class QueueRepository @Inject constructor(
 
     /**
      * Moves the entry at [fromIndex] so it ends up at [toIndex], then rewrites
-     * every position so playback and the queue stay in the same order.
+     * the relevant positions. [shuffle] selects the play order; the untouched
+     * original order still comes back when shuffle is turned off.
      */
-    suspend fun moveItem(fromIndex: Int, toIndex: Int) {
-        val items = queueDao.getItems().toMutableList()
+    suspend fun moveItem(fromIndex: Int, toIndex: Int, shuffle: Boolean = false): Boolean {
+        val items = if (shuffle) {
+            queueDao.getItems().sortedBy { item -> item.shufflePosition }
+        } else {
+            queueDao.getItems()
+        }.toMutableList()
         if (fromIndex !in items.indices || toIndex !in items.indices || fromIndex == toIndex) {
-            return
+            return false
         }
         val moved = items.removeAt(fromIndex)
         items.add(toIndex, moved)
         queueDao.updatePositions(
             items.mapIndexed { index, item ->
-                item.copy(originalPosition = index, shufflePosition = index)
+                if (shuffle) {
+                    item.copy(shufflePosition = index)
+                } else {
+                    item.copy(originalPosition = index, shufflePosition = index)
+                }
             },
         )
+        return true
     }
 
     suspend fun clear() = queueDao.clear()
@@ -117,17 +133,34 @@ class QueueRepository @Inject constructor(
     suspend fun playbackEntries(): List<QueueEntry> =
         resolveEntries(queueDao.getItems().sortedBy { item -> item.shufflePosition })
 
+    /** Closes gaps in both the original and the play order after a removal. */
     private suspend fun renumber() {
         val items = queueDao.getItems()
-        val renumbered = items.mapIndexed { index, item ->
-            if (item.originalPosition == index && item.shufflePosition == index) {
+        val original = items
+            .sortedBy { item -> item.originalPosition }
+            .mapIndexed { index, item -> item.id to index }
+            .toMap()
+        val playOrder = items
+            .sortedBy { item -> item.shufflePosition }
+            .mapIndexed { index, item -> item.id to index }
+            .toMap()
+        val changed = items.mapNotNull { item ->
+            val originalPosition = original.getValue(item.id)
+            val shufflePosition = playOrder.getValue(item.id)
+            if (
+                item.originalPosition == originalPosition &&
+                item.shufflePosition == shufflePosition
+            ) {
                 null
             } else {
-                item.copy(originalPosition = index, shufflePosition = index)
+                item.copy(
+                    originalPosition = originalPosition,
+                    shufflePosition = shufflePosition,
+                )
             }
-        }.filterNotNull()
-        if (renumbered.isNotEmpty()) {
-            queueDao.updatePositions(renumbered)
+        }
+        if (changed.isNotEmpty()) {
+            queueDao.updatePositions(changed)
         }
     }
 

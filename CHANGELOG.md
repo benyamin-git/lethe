@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-08
+
+Fixes the issues found on the phone after v0.1.1.
+
+### Added
+
+- Settings → Permissions with notification, Android 17 local-network and
+  battery-optimization rows, the current status and an action per row
+- Live sync progress on Home and in Sync settings (phase, files, bytes and
+  the last result), persisted across app restarts
+- Long syncs started from the app or an import run as a foreground job, so
+  closing the screen no longer cancels a first upload
+
+### Fixed
+
+- Now Playing fits a phone screen again: the artwork shrinks to leave room
+  for the title, seek bar and transport controls
+- Dragging the Now Playing timeline moves the thumb and seeks to the chosen
+  position instead of snapping back
+- Reordering the queue while shuffle is on no longer restarts the current
+  track; the queue shows and edits the shuffle order
+- Removing a queue item keeps the shuffle order instead of resetting it
+- The static "Offline" chip is gone from the library header
+- The sync chip says Synced only after a successful pass with no pending
+  changes; a reachable server alone shows Online
+
 ## [0.1.1] - 2026-12-08
 
 Patch release for Android 17.

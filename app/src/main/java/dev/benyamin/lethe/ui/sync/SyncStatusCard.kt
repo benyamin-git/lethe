@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.data.sync.SyncOutcome
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.FileSize
@@ -114,18 +115,23 @@ fun SyncStatusCard(
                     color = colors.textSecondary,
                     modifier = Modifier.testTag("sync-status-subtitle"),
                 )
-            }
-            if (state.configured && !state.authRevoked) {
-                Spacer(modifier = Modifier.width(8.dp))
-                SyncChip(
-                    text = if (status.online) {
-                        stringResource(R.string.sync_status_online)
-                    } else {
-                        stringResource(R.string.sync_status_offline)
-                    },
-                    color = if (status.online) colors.profit else colors.warning,
-                    modifier = Modifier.testTag("sync-status-chip"),
-                )
+                if (state.configured && !state.authRevoked) {
+                    when (state.progress.outcome) {
+                        SyncOutcome.Partial -> Text(
+                            text = stringResource(R.string.sync_status_last_result_partial),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.warning,
+                            modifier = Modifier.testTag("sync-last-result"),
+                        )
+                        SyncOutcome.Failure -> Text(
+                            text = stringResource(R.string.sync_status_last_result_failed),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.loss,
+                            modifier = Modifier.testTag("sync-last-result"),
+                        )
+                        SyncOutcome.None, SyncOutcome.Success -> Unit
+                    }
+                }
             }
         }
 

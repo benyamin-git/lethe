@@ -18,11 +18,12 @@ import dev.benyamin.lethe.data.db.dao.SyncStateDao
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
 import dev.benyamin.lethe.data.db.entity.SyncStateEntity
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
+import dev.benyamin.lethe.data.sync.PendingSyncChanges
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.data.sync.ServerUrlSelector
-import dev.benyamin.lethe.data.sync.SyncResult
-import dev.benyamin.lethe.data.sync.SyncRunner
+import dev.benyamin.lethe.data.sync.SyncProgressStore
 import dev.benyamin.lethe.data.sync.SyncStateRepository
+import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.TokenStore
 import dev.benyamin.lethe.data.settings.TransferBlock
 import dev.benyamin.lethe.ui.sync.SyncSetupActions
@@ -35,6 +36,7 @@ import dev.benyamin.lethe.util.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import mockwebserver3.Dispatcher
@@ -105,7 +107,9 @@ class SyncSetupTest {
             apiFactory = HttpSyncApiFactory(OkHttpClient(), json),
             syncState = SyncStateRepository(TestSyncStateDao(), clock),
             conflictDao = TestConflictDao(),
-            runner = SyncRunner { SyncResult.Success(0, 0) },
+            progressStore = SyncProgressStore(dataStore, json, clock),
+            pendingChanges = PendingSyncChanges { flowOf(0) },
+            syncTrigger = SyncTrigger { _ -> },
         )
     }
 

@@ -334,24 +334,20 @@ class PlaybackController @Inject constructor(
     fun moveQueueItem(fromIndex: Int, toIndex: Int) {
         scope.launch {
             val connected = controller
-            val snapshot = snapshot(connected)
-            queueRepository.moveItem(fromIndex, toIndex)
-            if (connected == null) {
+            val moved = queueRepository.moveItem(
+                fromIndex = fromIndex,
+                toIndex = toIndex,
+                shuffle = stateFlow.value.shuffle,
+            )
+            if (!moved || connected == null) {
                 return@launch
             }
-
-            if (stateFlow.value.shuffle) {
-                rebuild(
-                    connected = connected,
-                    entries = activeEntries(),
-                    currentItemId = snapshot.queueItemId,
-                    positionMs = snapshot.positionMs,
-                    playing = snapshot.playing,
-                )
-            } else if (
+            if (
                 fromIndex in 0 until connected.mediaItemCount &&
                 toIndex in 0 until connected.mediaItemCount
             ) {
+                // Moving the existing media item keeps the current track and
+                // its position untouched, unlike rebuilding the item list.
                 connected.moveMediaItem(fromIndex, toIndex)
                 updateState(connected)
             }

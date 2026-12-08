@@ -129,13 +129,13 @@ fun NowPlayingScreen(
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-                // Full-width art in portrait, but leave room for the controls in
-                // landscape and other short viewports.
-                val artworkSize = if (maxHeight > maxWidth) {
-                    maxWidth
-                } else {
-                    minOf(maxWidth, maxHeight * 0.5f)
-                }
+                // Leave room for the title, seek bar and transport controls so
+                // the whole screen fits on a phone. Scrolling stays a fallback
+                // for unusually short viewports or very large font scales.
+                val artworkSize = minOf(
+                    (maxWidth - 32.dp).coerceAtLeast(96.dp),
+                    (maxHeight - 416.dp).coerceAtLeast(96.dp),
+                )
 
                 Column(
                     modifier = Modifier
@@ -236,7 +236,11 @@ fun SeekBar(
     Column(modifier = modifier.fillMaxWidth()) {
         Slider(
             state = sliderState,
-            onValueChange = { dragging = true },
+            onValueChange = { value ->
+                dragging = true
+                // The SliderState overload does not move the thumb on its own.
+                sliderState.value = value
+            },
             onValueChangeFinished = {
                 dragging = false
                 onSeek(sliderState.value.toLong())
@@ -283,7 +287,7 @@ fun SeekBar(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = formatTime(positionMs),
+                text = formatTime(if (dragging) sliderState.value.toLong() else positionMs),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textSecondary,
             )

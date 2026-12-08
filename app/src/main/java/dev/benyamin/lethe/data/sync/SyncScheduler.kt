@@ -22,7 +22,11 @@ import javax.inject.Singleton
 
 /** Requests a metadata sync from code that should not depend on WorkManager details. */
 fun interface SyncTrigger {
-    fun request()
+    /**
+     * [foreground] keeps a user-started sync alive after the screen closes by
+     * running it as a foreground worker with a progress notification.
+     */
+    fun request(foreground: Boolean)
 }
 
 /** The WorkManager surface used by [SyncScheduler], kept small for testing. */
@@ -113,11 +117,11 @@ class SyncScheduler @Inject constructor(
         )
     }
 
-    fun syncNow() {
+    fun syncNow(foreground: Boolean = false) {
         enqueuer.enqueueNow(
             NOW_WORK_NAME,
             ExistingWorkPolicy.KEEP,
-            nowRequest(),
+            nowRequest(foreground),
         )
     }
 
@@ -130,10 +134,11 @@ class SyncScheduler @Inject constructor(
             .setConstraints(networkConstraints())
             .build()
 
-    internal fun nowRequest(): OneTimeWorkRequest =
+    internal fun nowRequest(foreground: Boolean = false): OneTimeWorkRequest =
         OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(networkConstraints())
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            .setInputData(SyncWorker.inputData(foreground))
             .build()
 
     internal fun networkConstraints(): Constraints = Constraints.Builder()

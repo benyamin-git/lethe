@@ -33,7 +33,7 @@ class TagWriteWorker @AssistedInject constructor(
         return when (tagWriter.write(trackId)) {
             is TagWriteResult.Success -> {
                 uploadQueue.enqueue(trackId)
-                syncTrigger.request()
+                syncTrigger.request(foreground = false)
                 Result.success()
             }
             is TagWriteResult.Failure -> Result.failure()

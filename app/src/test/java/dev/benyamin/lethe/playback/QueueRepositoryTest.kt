@@ -124,6 +124,47 @@ class QueueRepositoryTest {
     }
 
     @Test
+    fun moveItemUnderShuffleKeepsTheOriginalOrder() = runBlocking {
+        queueRepository.replace(listOf("b", "a", "c"))
+        setPlayOrder(listOf("c", "a", "b"))
+
+        queueRepository.moveItem(fromIndex = 0, toIndex = 2, shuffle = true)
+
+        assertEquals(
+            listOf("a", "b", "c"),
+            queueRepository.playbackEntries().map { entry -> entry.track.id },
+        )
+        assertEquals(
+            listOf("b", "a", "c"),
+            queueRepository.entries().map { entry -> entry.track.id },
+        )
+        assertEquals(
+            mapOf("b" to 0, "a" to 1, "c" to 2),
+            queueRepository.entries().associate { entry ->
+                entry.track.id to entry.item.originalPosition
+            },
+        )
+    }
+
+    @Test
+    fun removeItemUnderShuffleClosesBothOrders() = runBlocking {
+        queueRepository.replace(listOf("a", "b", "c"))
+        setPlayOrder(listOf("c", "b", "a"))
+        val removed = queueRepository.entries().first { entry -> entry.track.id == "a" }
+
+        queueRepository.removeItem(removed.item.id)
+
+        assertEquals(
+            listOf("c", "b"),
+            queueRepository.playbackEntries().map { entry -> entry.track.id },
+        )
+        assertEquals(
+            listOf("b", "c"),
+            queueRepository.entries().map { entry -> entry.track.id },
+        )
+    }
+
+    @Test
     fun clearRemovesEveryEntry() = runBlocking {
         queueRepository.replace(listOf("a", "b", "c"))
 
@@ -157,8 +198,16 @@ class QueueRepositoryTest {
         assertNull(playerStateRepository.restore())
     }
 
-    private fun trackEntity(id: String) = TrackEntity(
-        id = id,
+    private suspend fun setPlayOrder(order: List<String>) {
+        val items = queueDao.getItems().associateBy { item -> item.trackId }
+        queueDao.upsertAll(
+            order.mapIndexed { index, id ->
+                items.getValue(id).copy(shufflePosition = index)
+            },
+        )
+    }
+
+    private fun trackEntity(id: String) = TrackEntity(        id = id,
         title = "Title $id",
         artist = "Artist",
         album = "Album",

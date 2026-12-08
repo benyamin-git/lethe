@@ -80,7 +80,8 @@ class ImportManager @Inject constructor(
         folderIndexer.rebuild()
         rescanScheduler.enqueue()
         if (imported > 0) {
-            syncTrigger.request()
+            // Imports start from the UI; keep the first big upload alive.
+            syncTrigger.request(foreground = true)
         }
 
         ImportResult(imported = imported, skipped = skipped, failed = failures)

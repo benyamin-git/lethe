@@ -22,10 +22,11 @@ import dev.benyamin.lethe.data.sync.KeystoreTokenStore
 import dev.benyamin.lethe.data.sync.MirrorGate
 import dev.benyamin.lethe.data.sync.MirrorTrigger
 import dev.benyamin.lethe.data.sync.MutationPusher
+import dev.benyamin.lethe.data.sync.PendingSyncChanges
+import dev.benyamin.lethe.data.sync.RoomPendingSyncChanges
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.data.sync.SyncApiFactory
 import dev.benyamin.lethe.data.sync.SyncEngine
-import dev.benyamin.lethe.data.sync.SyncRunner
 import dev.benyamin.lethe.data.sync.SyncScheduler
 import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.SyncWorkEnqueuer
@@ -116,11 +117,7 @@ object SyncModule {
     @Provides
     @Singleton
     fun provideSyncTrigger(scheduler: SyncScheduler): SyncTrigger =
-        SyncTrigger { scheduler.syncNow() }
-
-    @Provides
-    @Singleton
-    fun provideSyncRunner(engine: SyncEngine): SyncRunner = SyncRunner { engine.sync() }
+        SyncTrigger { foreground -> scheduler.syncNow(foreground) }
 
     @Provides
     @Singleton
@@ -145,4 +142,8 @@ abstract class SyncBindingModule {
     abstract fun bindConnectivityObserver(
         observer: AndroidConnectivitySyncObserver,
     ): ConnectivitySyncObserver
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingSyncChanges(changes: RoomPendingSyncChanges): PendingSyncChanges
 }
