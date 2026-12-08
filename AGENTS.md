@@ -54,7 +54,7 @@ Instrumented tests need an emulator: `./gradlew :app:connectedDebugAndroidTest`.
 A full release check is `bash scripts/release.sh vX.Y.Z`; it needs the signing
 variables from `docs/release.md` and is described there step by step.
 
-Current signing: v0.1.1 uses the temporary test key documented in
+Current signing: v0.1.2 uses the temporary test key documented in
 `docs/release.md` (`CN=Lethe Test`). TODO before the next public release:
 generate a permanent key, replace the four CI secrets and bump the version;
 switching keys requires uninstalling the test-key build once.
@@ -68,9 +68,17 @@ switching keys requires uninstalling the test-key build once.
 - Rust: `cargo fmt`, clippy with warnings denied, no `unwrap` in request paths.
 - Android 17 (API 37) gates sockets to the local network behind the dangerous
   `ACCESS_LOCAL_NETWORK` permission. It is declared in the manifest and
-  requested in `SyncSetupScreen` before Test, Save and Sync Now; without it any
-  LAN server is unreachable, even over HTTPS, though the same URL loads in a
-  browser. Internet and VPN/tailnet destinations are exempt.
+  requested in `SyncSetupScreen` before Test, Save and Sync Now and from
+  Settings → Permissions; without it any LAN server is unreachable, even over
+  HTTPS, though the same URL loads in a browser. Internet and VPN/tailnet
+  destinations are exempt.
+- Reordering the queue while shuffle is on must move the existing media item
+  through `MediaController.moveMediaItem` and update only its shuffle position;
+  rebuilding the player queue restarts the current track.
+- A user-started sync runs as a foreground WorkManager job and writes its phase
+  and counters to the `sync` DataStore. A background worker must not reset a
+  pass that is already running, and a running pass with no update for 30
+  minutes is marked interrupted so the UI cannot stick on Syncing.
 - Conventional commits, one logical change per commit.
 - Versions come from `gradle/libs.versions.toml` and `server/Cargo.toml`.
   Release artifacts carry the tag: `Lethe-vX.Y.Z.apk`,

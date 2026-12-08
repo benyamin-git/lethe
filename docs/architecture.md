@@ -40,12 +40,17 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   the vendored TagLib JNI bridge.
 - `data/sync/` is the client: one configured server with ordered URLs, a
   Keystore-backed device token, revision-based pulls/pushes, conflict records,
-  a full-mirror download queue and resumable blob transfers.
+  a full-mirror download queue and resumable blob transfers. The current pass
+  writes its phase, file and byte counters to the `sync` DataStore so progress
+  survives the app being closed.
 - `playback/` wraps Media3 ExoPlayer and a `MediaSessionService`; the queue,
-  position, shuffle and repeat state survive process death.
+  position, shuffle and repeat state survive process death. The queue screen
+  shows the active shuffle order, and a reorder moves the media item instead of
+  rebuilding playback.
 - `data/backup/` writes the user-triggered app-data ZIP. Audio, sync setup,
   device identity and device-local exclusions are deliberately not included.
-- `work/` schedules periodic sync and mirror work through WorkManager.
+- `work/` schedules periodic sync and mirror work through WorkManager, and runs
+  user-started syncs as a foreground job with a progress notification.
 
 There is no analytics, telemetry or crash-reporting dependency, and no network
 call happens until the user configures a server.
