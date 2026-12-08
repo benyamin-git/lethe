@@ -1,5 +1,13 @@
 package dev.benyamin.lethe.ui.sync
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +46,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -65,6 +74,36 @@ fun SyncSetupScreen(
 ) {
     val colors = LocalLetheColors.current
     var dialog by remember { mutableStateOf(SyncDialog.None) }
+    val context = LocalContext.current
+    var pendingNetworkAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var localNetworkDenied by remember { mutableStateOf(false) }
+    val localNetworkLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!granted) {
+            localNetworkDenied = true
+        }
+        pendingNetworkAction?.invoke()
+        pendingNetworkAction = null
+    }
+
+    fun withLocalNetworkAccess(action: () -> Unit) {
+        val needsPermission = Build.VERSION.SDK_INT >= 37 &&
+            requiresLocalNetworkPermission(
+                sdkInt = Build.VERSION.SDK_INT,
+                granted = context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) ==
+                    PackageManager.PERMISSION_GRANTED,
+                defined = context.packageManager.definesPermission(
+                    Manifest.permission.ACCESS_LOCAL_NETWORK,
+                ),
+            )
+        if (!needsPermission) {
+            action()
+            return
+        }
+        pendingNetworkAction = action
+        localNetworkLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+    }
 
     if (dialog == SyncDialog.ServerName) {
         SyncNameDialog(
@@ -135,6 +174,34 @@ fun SyncSetupScreen(
                 }
             },
             modifier = Modifier.testTag("sync-http-dialog"),
+        )
+    }
+    if (localNetworkDenied) {
+        AlertDialog(
+            onDismissRequest = { localNetworkDenied = false },
+            title = { Text(stringResource(R.string.sync_local_network_title)) },
+            text = { Text(stringResource(R.string.sync_local_network_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        localNetworkDenied = false
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null),
+                            ),
+                        )
+                    },
+                    modifier = Modifier.testTag("sync-local-network-settings"),
+                ) {
+                    Text(stringResource(R.string.sync_open_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { localNetworkDenied = false }) {
+                    Text(stringResource(R.string.sync_cancel))
+                }
+            },
         )
     }
 
@@ -283,7 +350,14 @@ fun SyncSetupScreen(
             }
 
             item {
-                SyncActions(state = state, actions = actions)
+                SyncActions(
+                    state = state,
+                    actions = actions.copy(
+                        testConnection = { withLocalNetworkAccess(actions.testConnection) },
+                        save = { withLocalNetworkAccess(actions.save) },
+                        syncNow = { withLocalNetworkAccess(actions.syncNow) },
+                    ),
+                )
             }
 
             state.error?.let { error ->
@@ -580,3 +654,11 @@ private fun SyncSetupError.message(): String = when (this) {
     SyncSetupError.SaveFailed -> stringResource(R.string.sync_error_save)
     SyncSetupError.SyncFailed -> stringResource(R.string.sync_error_sync_failed)
 }
+
+private fun PackageManager.definesPermission(permission: String): Boolean =
+    try {
+        getPermissionInfo(permission, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }

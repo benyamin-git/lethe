@@ -193,6 +193,9 @@
     <string name="sync_error_http">The server returned an error (%1$d).</string>
     <string name="sync_error_invalid_response">The server sent an unexpected response.</string>
     <string name="sync_error_sync_failed">Sync couldn\'t finish. Try again.</string>
+    <string name="sync_local_network_title">Allow local network access</string>
+    <string name="sync_local_network_body">Android 17 blocks apps from reaching devices on your Wi-Fi until you allow local network access. Allow it to use a server on this network. Tailscale and HTTPS servers keep working without it.</string>
+    <string name="sync_open_settings">Open settings</string>
     <string name="sync_error_save">Couldn\'t save these settings.</string>
     <plurals name="sync_error_conflicts">
         <item quantity="one">%d conflict needs review.</item>

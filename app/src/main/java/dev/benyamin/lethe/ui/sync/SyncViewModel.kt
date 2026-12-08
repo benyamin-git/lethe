@@ -480,3 +480,10 @@ internal fun requiresInsecureHttpConfirmation(
     urls: List<String>,
     acknowledged: Boolean,
 ): Boolean = !acknowledged && containsInsecureHttp(urls)
+
+/** Android 17 gates local-network sockets behind a runtime permission. */
+internal fun requiresLocalNetworkPermission(
+    sdkInt: Int,
+    granted: Boolean,
+    defined: Boolean,
+): Boolean = sdkInt >= 37 && defined && !granted

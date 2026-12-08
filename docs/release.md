@@ -12,7 +12,7 @@ prerelease and does not move the server image's `latest` tag.
 
 ## Current signing status
 
-v0.1.0 is signed with a temporary test key (`CN=Lethe Test`). The four CI
+v0.1.1 is signed with a temporary test key (`CN=Lethe Test`). The four CI
 secrets hold that key so the tag-driven pipeline is exercised end to end.
 Before the next public release, replace it with a permanent key generated as
 described below. Android treats a key change as a different app: installing a

@@ -36,7 +36,7 @@ your device. Android 10 (API 29) or newer is required.
 Release assets carry the version in the filename, for example
 `Lethe-v0.1.0.apk`; each APK is published with a `.sha256` checksum and the
 checksum also appears in the release notes. Older versions and prereleases are
-on the releases page. The v0.1.0 build is signed with a temporary test key
+on the releases page. Current builds are signed with a temporary test key
 (`CN=Lethe Test`), not the Android debug key. A permanent release key is
 planned; switching to it will require one uninstall. The release process,
 including checksums and signing-key backup, is documented in

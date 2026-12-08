@@ -32,6 +32,22 @@ class SyncSetupRulesTest {
     }
 
     @Test
+    fun localNetworkPermissionIsRequiredOnlyWhenAndroid17BlocksIt() {
+        assertTrue(
+            requiresLocalNetworkPermission(sdkInt = 37, granted = false, defined = true),
+        )
+        assertFalse(
+            requiresLocalNetworkPermission(sdkInt = 37, granted = true, defined = true),
+        )
+        assertFalse(
+            requiresLocalNetworkPermission(sdkInt = 37, granted = false, defined = false),
+        )
+        assertFalse(
+            requiresLocalNetworkPermission(sdkInt = 36, granted = false, defined = true),
+        )
+    }
+
+    @Test
     fun lanUrlsAreAcceptedAndDangerousPartsAreRejected() {
         assertEquals(
             "http://192.168.1.100:7412",

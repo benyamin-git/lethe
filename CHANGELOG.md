@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-08
+
+Patch release for Android 17.
+
+### Fixed
+
+- Sync setup on Android 17: Lethe now declares and requests the new local
+  network permission before testing, saving or syncing a server, so a server
+  on the same Wi-Fi is reachable again
+
+### Changed
+
+- The server is unchanged; the v0.1.1 image is the same code as v0.1.0
+
 ## [0.1.0] - 2026-12-08
 
 First public release.
