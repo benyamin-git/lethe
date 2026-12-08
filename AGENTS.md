@@ -56,7 +56,7 @@ TV is not touched:
 A full release check is `bash scripts/release.sh vX.Y.Z`; it needs the signing
 variables from `docs/release.md` and is described there step by step.
 
-Current signing: v0.1.2 uses the temporary test key documented in
+Current signing: v0.1.3 uses the temporary test key documented in
 `docs/release.md` (`CN=Lethe Test`). TODO before the next public release:
 generate a permanent key, replace the four CI secrets and bump the version;
 switching keys requires uninstalling the test-key build once.

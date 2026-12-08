@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-08
+
+### Changed
+
+- New launcher icon, themed monochrome layer and splash glyph: the brush-inked
+  Lethe swirl in white on the dark ground
+
 ### Fixed
 
 - A background sync no longer resets the progress of a pass that is already
