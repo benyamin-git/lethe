@@ -20,11 +20,12 @@ There is no account, no telemetry and no cloud you do not control.
 
 | Home | Now Playing | Stats | Year in Review |
 | --- | --- | --- | --- |
-| ![Home](docs/mockups/shots/01-home-dark.png) | ![Now Playing](docs/mockups/shots/04-now-playing-dark.png) | ![Stats](docs/mockups/shots/08-stats-dark.png) | ![Year in Review](docs/mockups/shots/09-year-review-dark.png) |
+| ![Home](docs/screenshots/01-home-dark.png) | ![Now Playing](docs/screenshots/04-now-playing-dark.png) | ![Stats](docs/screenshots/08-stats-dark.png) | ![Year in Review](docs/screenshots/09-year-review-dark.png) |
 
 All ten states in Light, Dark and OLED are under
-[`docs/mockups/shots/`](docs/mockups/shots/). The approved UI decisions are in
-[`docs/mockups/decisions.md`](docs/mockups/decisions.md).
+[`docs/screenshots/`](docs/screenshots/), with the state-by-state index in
+[`docs/screenshots/README.md`](docs/screenshots/README.md). The approved UI
+decisions are in [`docs/mockups/decisions.md`](docs/mockups/decisions.md).
 
 ## Install
 
@@ -33,10 +34,11 @@ Download the latest signed universal APK from
 your device. Android 10 (API 29) or newer is required.
 
 Release assets carry the version in the filename, for example
-`Lethe-v1.0.0.apk`; older versions and prereleases are on the releases page.
-The build is signed with Lethe's release key and is not debug-signed. The
-release process, including checksums and signing-key backup, is documented in
-[`docs/release.md`](docs/release.md).
+`Lethe-v1.0.0.apk`; each APK is published with a `.sha256` checksum and the
+checksum also appears in the release notes. Older versions and prereleases are
+on the releases page. The build is signed with Lethe's release key and is not
+debug-signed. The release process, including checksums and signing-key backup,
+is documented in [`docs/release.md`](docs/release.md).
 
 The app is distributed as an APK; it is not on Google Play or F-Droid.
 
@@ -78,7 +80,9 @@ cargo test --manifest-path server/Cargo.toml
 signature checks and the server image build. It needs the signing variables
 listed in [`docs/release.md`](docs/release.md).
 
-See [`AGENTS.md`](AGENTS.md) for the repository layout and conventions.
+See [`AGENTS.md`](AGENTS.md) for the repository layout and conventions, and
+[`docs/architecture.md`](docs/architecture.md) for how the app, playback,
+storage and sync fit together.
 
 ## Your data
 
@@ -90,4 +94,5 @@ or crash-reporting SDK. App-data backup is a plain ZIP that you choose to export
 ## License
 
 MIT. See [`LICENSE`](LICENSE). Third-party notices and license texts are in
-[`NOTICE`](NOTICE) and `third_party/`.
+[`NOTICE`](NOTICE) and `third_party/`; the complete dependency inventory is in
+[`docs/licenses.md`](docs/licenses.md).

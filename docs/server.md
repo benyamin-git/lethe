@@ -36,6 +36,21 @@ To pin a specific build, change the image tag in `server/docker-compose.yml` or
 run the same service with `LETHE_IMAGE`/your own compose override. Do not point
 an older image at a data directory that a newer image has migrated.
 
+### First run check
+
+```sh
+curl -fsS http://127.0.0.1:7412/health
+# {"status":"ok","version":"0.1.0"}
+
+curl -fsS http://127.0.0.1:7412/version
+# {"version":"0.1.0","api":"v1"}
+```
+
+`/health` is what the container healthcheck calls. The app's About screen shows
+the same server version, read from `/version`, once a server is connected. The
+first start creates the database, applies the migrations and writes
+`meta.server_id`; the volume must stay writable by uid/gid `10001`.
+
 ## Configuration
 
 | Variable | Default | Purpose |

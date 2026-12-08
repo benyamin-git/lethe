@@ -23,6 +23,7 @@ import okhttp3.Response
 
 interface SyncApi {
     suspend fun status(): ServerStatus
+    suspend fun version(): ServerVersion
     suspend fun pull(cursor: Long, limit: Int): PullResponse
     suspend fun push(mutations: List<Mutation>): PushResponse
 }
@@ -61,6 +62,9 @@ class HttpSyncApi(
 
     override suspend fun status(): ServerStatus =
         decode(execute(request(endpoint("api/v1/status")).get().build()))
+
+    override suspend fun version(): ServerVersion =
+        decode(execute(request(endpoint("version")).get().build()))
 
     override suspend fun pull(cursor: Long, limit: Int): PullResponse {
         val url = endpoint("api/v1/sync").newBuilder()

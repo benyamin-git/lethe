@@ -73,6 +73,26 @@ class SettingsUiTest {
     }
 
     @Test
+    fun aboutRowOpensTheAboutScreen() {
+        var opened = false
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = SettingsUiState(),
+                    actions = actions(openAbout = { opened = true }),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-about"))
+        compose.onNodeWithTag("settings-about").performClick()
+
+        assertEquals(true, opened)
+    }
+
+    @Test
     fun playbackSwitchesForwardNewValues() {
         var state by mutableStateOf(SettingsUiState())
 
@@ -392,6 +412,7 @@ class SettingsUiTest {
         openSync: () -> Unit = {},
         openNetwork: () -> Unit = {},
         openData: () -> Unit = {},
+        openAbout: () -> Unit = {},
     ) = SettingsActions(
         setTheme = setTheme,
         setPauseOnHeadphoneDisconnect = setPause,
@@ -404,5 +425,6 @@ class SettingsUiTest {
         openConflicts = {},
         openNetwork = openNetwork,
         openData = openData,
+        openAbout = openAbout,
     )
 }

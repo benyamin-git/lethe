@@ -76,6 +76,23 @@ class SyncApiTest {
     }
 
     @Test
+    fun versionReadsTheServerVersionWithoutAnApiPrefix() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .body("""{"version":"0.1.0","api":"v1"}""")
+                .build(),
+        )
+
+        val version = api().version()
+
+        assertEquals("0.1.0", version.version)
+        assertEquals("v1", version.api)
+
+        val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+        assertEquals("/lethe/version", request.url.encodedPath)
+    }
+
+    @Test
     fun pullParsesTracksPlaylistsAndPlayEvents() = runBlocking {
         server.enqueue(
             MockResponse.Builder()

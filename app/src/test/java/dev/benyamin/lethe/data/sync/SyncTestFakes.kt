@@ -112,6 +112,7 @@ class FakeSyncApi(
             revision = 0,
         )
     },
+    var versionHandler: suspend () -> ServerVersion = { ServerVersion("0.0.0", "v1") },
     var pullHandler: suspend (Long, Int) -> PullResponse = { cursor, _ ->
         PullResponse(emptyList(), cursor, false)
     },
@@ -122,6 +123,8 @@ class FakeSyncApi(
     val pushes = mutableListOf<List<Mutation>>()
 
     override suspend fun status(): ServerStatus = statusHandler()
+
+    override suspend fun version(): ServerVersion = versionHandler()
 
     override suspend fun pull(cursor: Long, limit: Int): PullResponse {
         pulls += cursor to limit

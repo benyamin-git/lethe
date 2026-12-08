@@ -306,7 +306,11 @@ fun SettingsScreen(
                     ),
                 )
                 SettingsRow(
-                    title = stringResource(R.string.settings_version),
+                    title = stringResource(R.string.settings_about),
+                    subtitle = stringResource(R.string.settings_about_note),
+                    modifier = Modifier
+                        .testTag("settings-about")
+                        .clickable(role = Role.Button, onClick = actions.openAbout),
                     trailing = { SettingsValue(state.version) },
                 )
             }

@@ -15,6 +15,13 @@ data class ServerStatus(
     val revision: Long,
 )
 
+/** Response for `GET /version`, which does not require a device token. */
+@Serializable
+data class ServerVersion(
+    val version: String,
+    val api: String? = null,
+)
+
 @Serializable
 enum class EntityType {
     @SerialName("track")

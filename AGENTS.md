@@ -19,12 +19,24 @@ Rust with Axum and SQLite.
 app/            Android application (Kotlin, Compose, Room, Media3)
 server/         Rust sync server (Axum, SQLx, SQLite)
 third_party/    Vendored TagLib source
-docs/           Spec, plan, mockups and server documentation
+docs/           Spec, plan, architecture, server, release and license docs
 scripts/        CI helper scripts
 ```
 
 The design spec is `docs/superpowers/specs/2026-12-05-lethe-design.md`; the
 implementation plan is `docs/superpowers/plans/2026-12-05-lethe.md`.
+
+## Docs
+
+- `docs/architecture.md` — app, playback, storage and sync structure
+- `docs/server.md` — server configuration, TLS, tokens, backup and upgrades
+- `docs/release.md` — signing keys, local release checks and CI publishing
+- `docs/licenses.md` — complete third-party dependency and license inventory
+- `docs/accessibility.md` — the accessibility floor and verification results
+- `docs/screenshots/` — final Light/Dark/OLED reference screens
+
+Keep README links and these files in sync when commands, ports, dependencies or
+release assets change.
 
 ## Commands
 
@@ -35,9 +47,12 @@ implementation plan is `docs/superpowers/plans/2026-12-05-lethe.md`.
 cargo fmt --check --manifest-path server/Cargo.toml
 cargo clippy --manifest-path server/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path server/Cargo.toml
+actionlint .github/workflows/release.yml .github/workflows/server-image.yml
 ```
 
 Instrumented tests need an emulator: `./gradlew :app:connectedDebugAndroidTest`.
+A full release check is `bash scripts/release.sh vX.Y.Z`; it needs the signing
+variables from `docs/release.md` and is described there step by step.
 
 ## Conventions
 

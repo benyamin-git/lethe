@@ -66,6 +66,8 @@ import dev.benyamin.lethe.ui.search.SearchActions
 import dev.benyamin.lethe.ui.search.SearchScreen
 import dev.benyamin.lethe.ui.search.SearchTarget
 import dev.benyamin.lethe.ui.search.SearchViewModel
+import dev.benyamin.lethe.ui.settings.AboutScreen
+import dev.benyamin.lethe.ui.settings.AboutViewModel
 import dev.benyamin.lethe.ui.settings.DataActions
 import dev.benyamin.lethe.ui.settings.DataScreen
 import dev.benyamin.lethe.ui.settings.DataViewModel
@@ -398,9 +400,23 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    openAbout = {
+                        navController.navigate(Destination.About.route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
                 exportedLogs = exportedLogs,
                 onLogsShareHandled = viewModel::onLogsShareHandled,
+            )
+        }
+        composable(Destination.About.route) {
+            val viewModel: AboutViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            AboutScreen(
+                state = state,
+                onBack = { navController.popBackStack() },
             )
         }
         composable(Destination.Storage.route) {

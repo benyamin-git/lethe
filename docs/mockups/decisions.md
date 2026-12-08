@@ -26,4 +26,8 @@
 
 **Post-approval revision (2026-12-05):** Full file sync was added to v1 after the mockup approval. The Sync screen copy and Last sync rows were updated to state that audio files sync through the server and every device keeps the full library locally; a Sync conflicts row was added. Screenshots for `10-sync-*` were regenerated. The layout and design direction are unchanged.
 
+**Final reference set (2026-12-08):** The 30 state screenshots are copied to
+`docs/screenshots/` as the final Light/Dark/OLED reference for the release. The
+design source and regeneration script remain in this directory.
+
 **Icon (2026-12-06):** Old Persian la sign `𐎾` (U+103BE) from Noto Sans Old Persian, in the Quill-family monochrome treatment: white glyph on a near-black tile (`#0a0a0b`), adaptive monochrome layer, and a blue in-app mark (`#7daeec` tile with `#00284a` glyph). Splash centers the glyph on the themed background with no tile. Sheet: `docs/mockups/icon.html`; shot: `shots/lethe-icon-sheet.png`.

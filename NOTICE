@@ -27,3 +27,41 @@ conversion for TagLib.
 
 - Source: https://github.com/nemtrif/utfcpp
 - License: `third_party/taglib/3rdparty/utfcpp/LICENSE`
+
+## JetBrains Mono
+
+Copyright 2020 The JetBrains Mono Project Authors
+(https://github.com/JetBrains/JetBrainsMono).
+
+JetBrains Mono is distributed under the SIL Open Font License, Version 1.1.
+The subset bundled in the app is `app/src/main/res/font/jetbrains_mono.ttf`.
+The license text is available at https://scripts.sil.org/OFL.
+
+## Noto Sans Old Persian
+
+Copyright 2022 The Noto Project Authors
+(https://github.com/notofonts/old-persian).
+
+Noto Sans Old Persian is distributed under the SIL Open Font License, Version
+1.1. It is used to derive the Old Persian *la* glyph path for the launcher
+mark. The complete license text is
+`docs/mockups/assets/fonts/NotoSansOldPersian-OFL.txt`.
+
+## Android and Kotlin dependencies
+
+The APK includes AndroidX, Jetpack Compose, Material3, Media3, Room, Hilt,
+WorkManager, Paging, DataStore, Navigation, Kotlin, KotlinX Coroutines,
+KotlinX Serialization, OkHttp and Coil. Those components are licensed under
+Apache-2.0. JUnit 4, used only by the tests, is licensed under EPL-1.0.
+
+## Rust dependencies
+
+The server links Axum, SQLx, Tokio, Tower-HTTP, Serde, Clap, tracing,
+tracing-subscriber, sha2, subtle (BSD-3-Clause), rand, base64, tar, flate2,
+fs2, tempfile, time, uuid and their transitive dependencies. Together they
+offer MIT, Apache-2.0, BSD-3-Clause, Unicode-3.0, Zlib, 0BSD, BSL-1.0 and
+Unlicense terms, alone or in combination.
+
+The complete, versioned inventory — every Android/Kotlin direct dependency and
+every crate in `server/Cargo.lock`, with its exact SPDX license expression — is
+part of this notice at `docs/licenses.md`.

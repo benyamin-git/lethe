@@ -25,7 +25,21 @@ handling, path traversal in file sync, tag-write safety, backup archives,
 brute-force protection or data loss are especially relevant.
 
 The app deliberately contains no telemetry, analytics or crash-reporting SDK.
-Unexpected network traffic is a security bug.
+Unexpected network traffic is a security bug. Release APKs are signed with a
+release key that is never stored in the repository, and every release asset is
+published with a SHA-256 checksum. The server image is built from the tagged
+source and published to GHCR.
+
+## Data handling
+
+- The library, playlists, listening history and settings stay on the device
+  until the user configures a sync server.
+- Sync tokens are stored in the Android Keystore-backed store on the client and
+  only as SHA-256 hashes on the server.
+- The app-data backup is a plain, unencrypted ZIP that the user explicitly
+  exports; the UI says so before writing it.
+- Logs never include tokens, authorization headers or request bodies. Debug
+  logs are exported only when the user chooses to share them.
 
 ## Disclosure
 

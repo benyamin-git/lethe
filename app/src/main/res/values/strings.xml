@@ -215,7 +215,8 @@
     <string name="settings_export_logs_confirm_body">Lethe will create a local copy of its debug log and open the share sheet. Nothing is sent unless you choose a destination.</string>
     <string name="settings_export_logs_confirm_action">Export</string>
     <string name="settings_export_logs_cancel">Cancel</string>
-    <string name="settings_version">Version</string>
+    <string name="settings_about">About Lethe</string>
+    <string name="settings_about_note">Version, licenses and source code</string>
     <string name="settings_backup">App data backup</string>
     <string name="settings_backup_note">Save metadata, playlists, history and settings to a ZIP</string>
 
@@ -687,4 +688,47 @@
         <item quantity="one">%1$d track</item>
         <item quantity="other">%1$d tracks</item>
     </plurals>
+
+    <string name="about_title">About</string>
+    <string name="about_app_name">Lethe</string>
+    <string name="about_tagline">Offline-first music, owned by you.</string>
+    <string name="about_section_app">This build</string>
+    <string name="about_version">Version</string>
+    <string name="about_version_note">Installed app build</string>
+    <string name="about_version_value">%1$s (%2$d)</string>
+    <string name="about_section_server">Sync server</string>
+    <string name="about_server_none">No server connected</string>
+    <string name="about_server_none_note">Sync is optional. Nothing leaves this device until you connect a server you own.</string>
+    <string name="about_server_connected">Configured</string>
+    <string name="about_server_version">Server version</string>
+    <string name="about_server_version_value">%1$s</string>
+    <string name="about_server_checking">Checking…</string>
+    <string name="about_server_unavailable">Unavailable</string>
+    <string name="about_section_privacy">Privacy</string>
+    <string name="about_privacy_body">No accounts, no telemetry and no crash reporting. Your library, playlists and listening history stay on this device unless you connect a server you own.</string>
+    <string name="about_section_source">Source</string>
+    <string name="about_source">Source code</string>
+    <string name="about_source_note">Code, issues and releases on GitHub</string>
+    <string name="about_source_action">GitHub</string>
+    <string name="about_section_legal">Legal</string>
+    <string name="about_app_license">App license</string>
+    <string name="about_license_mit">MIT</string>
+    <string name="about_third_party">Third-party licenses</string>
+    <string name="about_third_party_note">Fonts, native libraries and open-source dependencies</string>
+    <string name="about_licenses_view">View</string>
+    <string name="about_licenses_title">Licenses</string>
+    <string name="about_licenses_full">Full notices</string>
+    <string name="about_licenses_close">Close</string>
+    <string-array name="about_license_entries">
+        <item>Lethe — MIT License</item>
+        <item>TagLib 2.3.2 — LGPL-2.1 or MPL-1.1</item>
+        <item>utfcpp — Boost Software License 1.0</item>
+        <item>JetBrains Mono — SIL Open Font License 1.1</item>
+        <item>Noto Sans Old Persian — SIL Open Font License 1.1</item>
+        <item>AndroidX, Jetpack Compose, Media3, Room, Hilt and WorkManager — Apache-2.0</item>
+        <item>Kotlin, KotlinX Coroutines and KotlinX Serialization — Apache-2.0</item>
+        <item>OkHttp, Coil and Paging — Apache-2.0</item>
+        <item>JUnit 4 — Eclipse Public License 1.0</item>
+        <item>Rust dependencies — MIT, Apache-2.0 and other permissive licenses; see NOTICE</item>
+    </string-array>
 </resources>
