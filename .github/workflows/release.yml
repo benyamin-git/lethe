@@ -115,7 +115,7 @@ jobs:
           done
           mkdir -p dist
           cp "${apk}" "dist/Lethe-v${VERSION}.apk"
-          sha256sum "dist/Lethe-v${VERSION}.apk" | tee "dist/Lethe-v${VERSION}.apk.sha256"
+          (cd dist && sha256sum "Lethe-v${VERSION}.apk") | tee "dist/Lethe-v${VERSION}.apk.sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: lethe-apk

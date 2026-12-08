@@ -128,7 +128,7 @@ echo "==> Stage the release assets"
 mkdir -p dist
 staged="dist/Lethe-v${version}.apk"
 cp "$apk" "$staged"
-sha256sum "$staged" > "${staged}.sha256"
+(cd dist && sha256sum "Lethe-v${version}.apk") > "${staged}.sha256"
 checksum="$(cut -d' ' -f1 "${staged}.sha256")"
 
 if [ "$skip_image" = false ]; then
