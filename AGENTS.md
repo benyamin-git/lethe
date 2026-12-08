@@ -50,7 +50,9 @@ cargo test --manifest-path server/Cargo.toml
 actionlint .github/workflows/release.yml .github/workflows/server-image.yml
 ```
 
-Instrumented tests need an emulator: `./gradlew :app:connectedDebugAndroidTest`.
+Instrumented tests need an emulator, and the target must be pinned so the LAN
+TV is not touched:
+`ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest`.
 A full release check is `bash scripts/release.sh vX.Y.Z`; it needs the signing
 variables from `docs/release.md` and is described there step by step.
 
