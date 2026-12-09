@@ -81,6 +81,11 @@ switching keys requires uninstalling the test-key build once.
   and counters to the `sync` DataStore. A background worker must not reset a
   pass that is already running, and a running pass with no update for 30
   minutes is marked interrupted so the UI cannot stick on Syncing.
+- Launcher and splash art are vector drawables. AAPT2 silently replaces an
+  over-long `pathData` (tens of KB) with the literal `STRING_TOO_LARGE`, which
+  only fails when the system loads the drawable, and lint does not catch it.
+  Keep traced paths simplified (the current mark is about 8 KB) and leave the
+  `res/*.xml` check in the release workflow alone.
 - Conventional commits, one logical change per commit.
 - Versions come from `gradle/libs.versions.toml` and `server/Cargo.toml`.
   Release artifacts carry the tag: `Lethe-vX.Y.Z.apk`,

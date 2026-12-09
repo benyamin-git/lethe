@@ -105,8 +105,10 @@ The tag starts `.github/workflows/release.yml`:
 
 - `prepare` reads the version from the tag and rejects a stable tag that does
   not match `appVersionName`.
-- `android` builds the minified APK, verifies that it is not debug-signed and
-  that all three ABIs exist, then stages `Lethe-vX.Y.Z.apk`.
+- `android` builds the minified APK, verifies that it is not debug-signed,
+  that all three ABIs exist and that no resource was replaced by AAPT2's
+  `STRING_TOO_LARGE` (an over-long vector path), then stages
+  `Lethe-vX.Y.Z.apk`.
 - `server` calls `.github/workflows/server-image.yml` to build and push the
   multi-arch image. A stable release also moves `latest`.
 - `release` creates the GitHub Release with the changelog section, the APK and
