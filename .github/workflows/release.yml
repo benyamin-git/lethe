@@ -113,6 +113,10 @@ jobs:
               exit 1
             fi
           done
+          if unzip -p "${apk}" 'res/*.xml' | grep -aq 'STRING_TOO_LARGE'; then
+            echo "A resource value was replaced by STRING_TOO_LARGE; a vector path is too long." >&2
+            exit 1
+          fi
           mkdir -p dist
           cp "${apk}" "dist/Lethe-v${VERSION}.apk"
           (cd dist && sha256sum "Lethe-v${VERSION}.apk") | tee "dist/Lethe-v${VERSION}.apk.sha256"
