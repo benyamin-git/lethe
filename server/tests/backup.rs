@@ -239,7 +239,7 @@ async fn backup_and_restore_round_trip_database_and_blobs() {
     let summary = backup::backup(state.config.as_ref(), &archive)
         .await
         .expect("backup");
-    assert_eq!(summary.schema_version, 1);
+    assert_eq!(summary.schema_version, 2);
     assert_eq!(summary.blob_count, 1);
     assert_eq!(summary.path, archive);
 
@@ -256,7 +256,7 @@ async fn backup_and_restore_round_trip_database_and_blobs() {
 
     let manifest = read_manifest(&archive);
     assert_eq!(manifest.format_version, backup::BACKUP_FORMAT_VERSION);
-    assert_eq!(manifest.schema_version, 1);
+    assert_eq!(manifest.schema_version, 2);
     assert_eq!(manifest.blob_count, 1);
     assert_eq!(manifest.server_version, env!("CARGO_PKG_VERSION"));
     assert!(!manifest.created_at.is_empty());
@@ -266,7 +266,7 @@ async fn backup_and_restore_round_trip_database_and_blobs() {
     let restored = backup::restore_to(&target, &archive, false)
         .await
         .expect("restore");
-    assert_eq!(restored.schema_version, 1);
+    assert_eq!(restored.schema_version, 2);
     assert_eq!(restored.blob_count, 1);
 
     let restored_state = AppState::new(config_for(&target))
@@ -368,7 +368,7 @@ async fn doctor_reports_a_missing_referenced_blob_and_exits_non_zero() {
     std::fs::remove_file(state.blobs.path_for(&seeded.hash)).expect("remove blob");
 
     let report = gc::doctor(state.config.as_ref()).await.expect("doctor");
-    assert_eq!(report.schema_version, Some(1));
+    assert_eq!(report.schema_version, Some(2));
     assert_eq!(report.referenced_blobs, 1);
     assert_eq!(report.missing_blobs, vec![seeded.hash.clone()]);
     assert!(!report.healthy);

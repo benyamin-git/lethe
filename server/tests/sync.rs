@@ -106,6 +106,7 @@ fn track_payload(title: &str) -> Value {
         "file_size": 12_345,
         "blob_hash": null,
         "artwork_hash": null,
+        "favourite": false,
     })
 }
 
@@ -199,6 +200,59 @@ async fn device_a_pushes_track_and_device_b_pulls_it() {
             .await
             .expect("last pull");
     assert_eq!(last_pull, Some(1));
+}
+
+#[tokio::test]
+async fn favourite_round_trips_and_old_payloads_still_apply() {
+    let (state, _dir, token_a, token_b, _device_b) = fixture().await;
+    let track_id = Uuid::new_v4();
+    let mut payload = track_payload("Favourite Song");
+    payload["favourite"] = json!(true);
+
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-favourite",
+            "entity_type": "track",
+            "entity_id": track_id.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": payload,
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["status"], "applied");
+
+    let (status, page) = pull(&state, &token_b, 0, 500).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page["changes"][0]["track"]["favourite"], true);
+
+    // An app build from before schema 2 omits the field entirely.
+    let older_track = Uuid::new_v4();
+    let mut older_payload = track_payload("Old Client");
+    older_payload
+        .as_object_mut()
+        .expect("object")
+        .remove("favourite");
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-older",
+            "entity_type": "track",
+            "entity_id": older_track.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": older_payload,
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["status"], "applied");
+
+    let (status, page) = pull(&state, &token_b, 1, 500).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page["changes"][0]["track"]["favourite"], false);
 }
 
 #[tokio::test]
@@ -662,6 +716,7 @@ async fn merge_folds_metadata_audio_history_and_playlists_into_the_survivor() {
     let mut survivor_payload = track_payload("Survivor");
     survivor_payload["blob_hash"] = json!(survivor_blob);
     survivor_payload["file_size"] = json!(1_000);
+    survivor_payload["favourite"] = json!(true);
     let body = push(
         &state,
         &token_a,
@@ -732,6 +787,7 @@ async fn merge_folds_metadata_audio_history_and_playlists_into_the_survivor() {
     let mut resolved = track_payload("Loser");
     resolved["blob_hash"] = json!(loser_blob);
     resolved["file_size"] = json!(2_000);
+    resolved["favourite"] = json!(true);
     let mutation_id = "merge-tracks";
     let body = push(
         &state,
@@ -810,6 +866,7 @@ async fn merge_folds_metadata_audio_history_and_playlists_into_the_survivor() {
     assert_eq!(changes[0]["entity_id"], survivor_id.to_string());
     assert_eq!(changes[0]["revision"], 4);
     assert_eq!(changes[0]["track"]["title"], "Loser");
+    assert_eq!(changes[0]["track"]["favourite"], true);
     assert_eq!(changes[1]["entity_type"], "track");
     assert_eq!(changes[1]["entity_id"], loser_id.to_string());
     assert_eq!(changes[1]["revision"], 5);

@@ -220,7 +220,7 @@ async fn migration_refuses_a_newer_schema() {
             error,
             DbError::NewerSchema {
                 found: 999,
-                supported: 1
+                supported: 2
             }
         ),
         "unexpected error: {error}"

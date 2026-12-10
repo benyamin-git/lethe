@@ -35,7 +35,8 @@ const PULL_SQL: &str = r#"
 const TRACK_SELECT: &str = r#"
     SELECT id, title, artist, album, album_artist, year, track_no, disc_no, genre,
            composer, comment, duration_ms, format, sample_rate, channels, bit_rate,
-           relative_path, file_size, blob_hash, artwork_hash, revision, deleted_at
+           relative_path, file_size, blob_hash, artwork_hash, favourite, revision,
+           deleted_at
     FROM tracks WHERE id = ?
 "#;
 
@@ -251,7 +252,7 @@ async fn upsert_track(
                  year = ?, track_no = ?, disc_no = ?, genre = ?, composer = ?, comment = ?, \
                  duration_ms = ?, format = ?, sample_rate = ?, channels = ?, bit_rate = ?, \
                  relative_path = ?, file_size = ?, blob_hash = ?, artwork_hash = ?, \
-                 updated_at = ?, revision = ? WHERE id = ?",
+                 favourite = ?, updated_at = ?, revision = ? WHERE id = ?",
             )
             .bind(&payload.title)
             .bind(&payload.artist)
@@ -272,6 +273,7 @@ async fn upsert_track(
             .bind(payload.file_size)
             .bind(&payload.blob_hash)
             .bind(&payload.artwork_hash)
+            .bind(payload.favourite)
             .bind(&now)
             .bind(revision)
             .bind(&mutation.entity_id)
@@ -532,7 +534,7 @@ async fn merge_track(db: &Db, trash_days: u64, mutation: &Mutation) -> Result<Ou
          year = ?, track_no = ?, disc_no = ?, genre = ?, composer = ?, comment = ?, \
          duration_ms = ?, format = ?, sample_rate = ?, channels = ?, bit_rate = ?, \
          relative_path = ?, file_size = ?, blob_hash = ?, artwork_hash = ?, \
-         updated_at = ?, revision = ? WHERE id = ?",
+         favourite = ?, updated_at = ?, revision = ? WHERE id = ?",
     )
     .bind(&payload.track.title)
     .bind(&payload.track.artist)
@@ -553,6 +555,7 @@ async fn merge_track(db: &Db, trash_days: u64, mutation: &Mutation) -> Result<Ou
     .bind(payload.track.file_size)
     .bind(&payload.track.blob_hash)
     .bind(&payload.track.artwork_hash)
+    .bind(payload.track.favourite)
     .bind(&now)
     .bind(revision)
     .bind(&mutation.entity_id)
@@ -910,8 +913,9 @@ async fn insert_track(
     sqlx::query(
         "INSERT INTO tracks (id, title, artist, album, album_artist, year, track_no, disc_no, \
          genre, composer, comment, duration_ms, format, sample_rate, channels, bit_rate, \
-         relative_path, file_size, blob_hash, artwork_hash, created_at, updated_at, revision) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         relative_path, file_size, blob_hash, artwork_hash, favourite, created_at, updated_at, \
+         revision) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(entity_id)
     .bind(&payload.title)
@@ -933,6 +937,7 @@ async fn insert_track(
     .bind(payload.file_size)
     .bind(&payload.blob_hash)
     .bind(&payload.artwork_hash)
+    .bind(payload.favourite)
     .bind(now)
     .bind(now)
     .bind(revision)
@@ -1183,6 +1188,7 @@ struct TrackRow {
     file_size: i64,
     blob_hash: Option<String>,
     artwork_hash: Option<String>,
+    favourite: bool,
     revision: i64,
     deleted_at: Option<String>,
 }
@@ -1210,6 +1216,7 @@ impl TrackRow {
             file_size: self.file_size,
             blob_hash: self.blob_hash,
             artwork_hash: self.artwork_hash,
+            favourite: self.favourite,
         };
         Change::track(
             self.id,

@@ -69,6 +69,8 @@ pub struct TrackPayload {
     pub file_size: i64,
     pub blob_hash: Option<String>,
     pub artwork_hash: Option<String>,
+    #[serde(default)]
+    pub favourite: bool,
 }
 
 /// Resolved survivor fields plus the identity of the record being folded into

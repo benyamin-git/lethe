@@ -11,7 +11,7 @@ use crate::models::now_rfc3339;
 
 /// Schema version this binary understands. A database at a higher version is
 /// refused instead of being opened by an older binary.
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 
