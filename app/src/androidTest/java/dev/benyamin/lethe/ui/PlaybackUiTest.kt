@@ -107,8 +107,33 @@ class PlaybackUiTest {
         compose.onNodeWithTag("now-playing-shuffle").assertIsSelected()
         compose.onNodeWithTag("now-playing-in-order").assertIsNotSelected()
 
+        val initialRepeatState = compose.onNodeWithTag("now-playing-repeat")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.StateDescription]
+        assertEquals("Repeat off", initialRepeatState)
+        compose.onNodeWithText("Repeat").assertExists()
+        compose.onNodeWithTag("now-playing-share").assertDoesNotExist()
+
         compose.onNodeWithTag("now-playing-repeat").performClick()
-        compose.onNodeWithText("Repeat all").assertExists()
+        val allRepeatState = compose.onNodeWithTag("now-playing-repeat")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.StateDescription]
+        assertEquals("Repeat all", allRepeatState)
+        compose.onNodeWithText("Repeat").assertExists()
+
+        compose.onNodeWithTag("now-playing-repeat").performClick()
+        val oneRepeatState = compose.onNodeWithTag("now-playing-repeat")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.StateDescription]
+        assertEquals("Repeat one", oneRepeatState)
+        compose.onNodeWithText("Repeat").assertExists()
+
+        compose.onNodeWithTag("now-playing-repeat").performClick()
+        val offRepeatState = compose.onNodeWithTag("now-playing-repeat")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.StateDescription]
+        assertEquals("Repeat off", offRepeatState)
+        compose.onNodeWithText("Repeat").assertExists()
 
         compose.onNodeWithTag("now-playing-queue").performClick()
         assertTrue(queueOpened)

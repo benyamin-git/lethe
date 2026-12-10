@@ -20,11 +20,11 @@
     <string name="now_playing_in_order">In order</string>
     <string name="now_playing_shuffle">Shuffle</string>
     <string name="now_playing_repeat">Repeat</string>
+    <string name="now_playing_repeat_off">Repeat off</string>
     <string name="now_playing_repeat_all">Repeat all</string>
     <string name="now_playing_repeat_one">Repeat one</string>
     <string name="now_playing_queue">Queue</string>
     <string name="now_playing_tags">Tags</string>
-    <string name="now_playing_share">Share</string>
 
     <string name="queue_title">Queue</string>
     <string name="queue_now_playing">Now playing</string>

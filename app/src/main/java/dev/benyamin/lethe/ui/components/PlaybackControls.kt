@@ -25,11 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -200,14 +203,29 @@ fun SecondaryPlaybackActions(
     onOpenTags: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = LocalLetheColors.current
+    val repeatIcon = when (repeat) {
+        RepeatMode.Off -> R.drawable.ic_repeat_off
+        RepeatMode.All -> R.drawable.ic_repeat_all
+        RepeatMode.One -> R.drawable.ic_repeat_one
+    }
+
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         SecondaryAction(
-            icon = painterResource(R.drawable.ic_repeat),
-            label = repeatLabel(repeat),
+            icon = painterResource(repeatIcon),
+            label = stringResource(R.string.now_playing_repeat),
             onClick = onCycleRepeat,
+            tint = if (repeat == RepeatMode.Off) colors.textSecondary else colors.onSurface,
+            stateDescription = stringResource(
+                when (repeat) {
+                    RepeatMode.Off -> R.string.now_playing_repeat_off
+                    RepeatMode.All -> R.string.now_playing_repeat_all
+                    RepeatMode.One -> R.string.now_playing_repeat_one
+                },
+            ),
             modifier = Modifier.testTag("now-playing-repeat"),
         )
         SecondaryAction(
@@ -222,12 +240,6 @@ fun SecondaryPlaybackActions(
             onClick = onOpenTags,
             modifier = Modifier.testTag("now-playing-tags"),
         )
-        SecondaryAction(
-            icon = painterResource(R.drawable.ic_share),
-            label = stringResource(R.string.now_playing_share),
-            onClick = {},
-            enabled = false,
-        )
     }
 }
 
@@ -238,8 +250,12 @@ private fun SecondaryAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    tint: Color? = null,
+    stateDescription: String? = null,
 ) {
     val colors = LocalLetheColors.current
+    val contentColor = tint ?: colors.textSecondary
+    val description = stateDescription
 
     Column(
         modifier = modifier
@@ -248,32 +264,32 @@ private fun SecondaryAction(
             .alpha(if (enabled) 1f else 0.38f)
             .clip(RoundedCornerShape(8.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .then(
+                if (description != null) {
+                    Modifier.semantics { this.stateDescription = description }
+                } else {
+                    Modifier
+                },
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
             painter = icon,
             contentDescription = null,
-            tint = colors.textSecondary,
+            tint = contentColor,
             modifier = Modifier.size(20.dp),
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = colors.textSecondary,
+            color = contentColor,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun repeatLabel(repeat: RepeatMode): String = when (repeat) {
-    RepeatMode.Off -> stringResource(R.string.now_playing_repeat)
-    RepeatMode.All -> stringResource(R.string.now_playing_repeat_all)
-    RepeatMode.One -> stringResource(R.string.now_playing_repeat_one)
 }
 
 fun formatTime(positionMs: Long): String {
