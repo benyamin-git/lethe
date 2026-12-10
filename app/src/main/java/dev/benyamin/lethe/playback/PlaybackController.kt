@@ -85,6 +85,21 @@ data class PlayerUiState(
     val repeat: RepeatMode = RepeatMode.Off,
 )
 
+internal fun shouldReprepareForNotification(
+    connected: Boolean,
+    playbackState: Int,
+    mediaItemCount: Int,
+    hasCurrentItem: Boolean,
+    hasError: Boolean,
+): Boolean = connected &&
+    playbackState == Player.STATE_IDLE &&
+    mediaItemCount > 0 &&
+    hasCurrentItem &&
+    !hasError
+
+internal fun needsPrepareBeforePlay(playbackState: Int): Boolean =
+    playbackState == Player.STATE_IDLE
+
 @Singleton
 class PlaybackController @Inject constructor(
     @ApplicationContext context: Context,
@@ -139,6 +154,7 @@ class PlaybackController @Inject constructor(
             object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityResumed(activity: Activity) {
                     currentActivity = WeakReference(activity)
+                    scope.launch { maybeReprepareNotification() }
                 }
 
                 override fun onActivityPaused(activity: Activity) {
@@ -239,6 +255,24 @@ class PlaybackController @Inject constructor(
         }
     }
 
+    /**
+     * Media3 leaves the playlist and position intact when the player is idle,
+     * so preparing again re-posts a dismissed notification without audio.
+     */
+    private fun maybeReprepareNotification() {
+        val connected = controller ?: return
+        val shouldPrepare = shouldReprepareForNotification(
+            connected = true,
+            playbackState = connected.playbackState,
+            mediaItemCount = connected.mediaItemCount,
+            hasCurrentItem = connected.currentMediaItem != null,
+            hasError = connected.playerError != null,
+        )
+        if (shouldPrepare) {
+            connected.prepare()
+        }
+    }
+
     fun togglePlayPause() {
         scope.launch {
             val connected = controller ?: return@launch
@@ -246,6 +280,9 @@ class PlaybackController @Inject constructor(
                 connected.pause()
             } else {
                 requestNotificationPermissionIfNeeded()
+                if (needsPrepareBeforePlay(connected.playbackState)) {
+                    connected.prepare()
+                }
                 connected.play()
             }
         }
