@@ -342,6 +342,33 @@ private class FakeTrackDao : TrackDao {
 
     override fun observeRecentlyAdded(limit: Int): Flow<List<TrackRecord>> = flowOf(emptyList())
 
+    override fun observeFavourites(): Flow<List<TrackRecord>> = flowOf(
+        tracks.values
+            .filter { track -> track.favourite && track.deletedAt == null }
+            .sortedBy { track -> track.title.lowercase() }
+            .map { track ->
+                TrackRecord(
+                    track = track,
+                    isExcluded = false,
+                    isMissing = track.filePath.isBlank(),
+                )
+            },
+    )
+
+    override fun observeFavouriteCount(): Flow<Int> = flowOf(
+        tracks.values.count { track -> track.favourite && track.deletedAt == null },
+    )
+
+    override suspend fun setFavourite(id: String, favourite: Boolean, updatedAt: Long) {
+        tracks[id]?.takeIf { track -> track.deletedAt == null }?.let { track ->
+            tracks[id] = track.copy(
+                favourite = favourite,
+                updatedAt = updatedAt,
+                dirty = true,
+            )
+        }
+    }
+
     override fun observeCount(): Flow<Int> = flowOf(tracks.size)
 
     override fun observeLibrarySize(): Flow<Long> =
