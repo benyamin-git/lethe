@@ -22,8 +22,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -42,10 +50,21 @@ import dev.benyamin.lethe.ui.theme.LocalLetheColors
 fun SearchScreen(
     state: SearchUiState,
     actions: SearchActions,
+    onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLetheColors.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusRequester = remember { FocusRequester() }
+    var focusRequested by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!focusRequested) {
+            focusRequested = true
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+    }
 
     Column(
         modifier = modifier
@@ -53,20 +72,40 @@ fun SearchScreen(
             .background(colors.background)
             .testTag("search-screen"),
     ) {
-        Text(
-            text = stringResource(R.string.search_title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = colors.onSurface,
+        Row(
             modifier = Modifier
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
-                .semantics { heading() },
-        )
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.testTag("search-back"),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_back),
+                    contentDescription = stringResource(R.string.detail_back),
+                    tint = colors.onSurface,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Text(
+                text = stringResource(R.string.search_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp)
+                    .semantics { heading() },
+            )
+        }
         OutlinedTextField(
             value = state.query,
             onValueChange = actions.onQueryChanged,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
+                .focusRequester(focusRequester)
                 .testTag("search-field"),
             placeholder = {
                 Text(

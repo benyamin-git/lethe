@@ -314,6 +314,7 @@ fun LetheNavHost(
                     },
                     toggleFavourite = onToggleFavourite,
                 ),
+                onBack = { navController.popBackStack() },
             )
         }
         composable(Destination.Stats.route) {

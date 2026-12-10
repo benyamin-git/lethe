@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
@@ -82,6 +85,17 @@ fun LibraryScreen(
                         .padding(start = 10.dp)
                         .semantics { heading() },
                 )
+                IconButton(
+                    onClick = actions.openSearch,
+                    modifier = Modifier.testTag("library-search"),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_nav_search),
+                        contentDescription = stringResource(R.string.nav_search),
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
 
             LibraryTabBar(selected = state.selectedTab, onSelect = actions.selectTab)

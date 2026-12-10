@@ -43,8 +43,10 @@ class NavigationTest {
 
         compose.onNodeWithTag("library-screen").assertExists()
 
-        compose.onNodeWithTag("nav-search").performClick()
+        compose.onNodeWithTag("library-search").performClick()
         compose.onNodeWithTag("search-screen").assertExists()
+        compose.onNodeWithTag("search-back").performClick()
+        compose.onNodeWithTag("library-screen").assertExists()
 
         compose.onNodeWithTag("nav-stats").performClick()
         compose.onNodeWithTag("stats-screen").assertExists()

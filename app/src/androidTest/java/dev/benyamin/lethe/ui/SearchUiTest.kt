@@ -1,5 +1,7 @@
 package dev.benyamin.lethe.ui
 
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -50,7 +52,7 @@ class SearchUiTest {
     fun typingShowsGroupedResultsAndSubmittedQueriesPersistUntilCleared() {
         compose.setContent { LetheRoot() }
 
-        compose.onNodeWithTag("nav-search").performClick()
+        compose.onNodeWithTag("library-search").performClick()
         compose.onNodeWithTag("search-screen").assertExists()
         compose.onNodeWithText("Search your library").assertExists()
 
@@ -95,6 +97,34 @@ class SearchUiTest {
             compose.onAllNodesWithTag("recent-search-glass").fetchSemanticsNodes().isEmpty()
         }
         compose.onNodeWithText("Search your library").assertExists()
+    }
+
+    @Test
+    fun searchFieldIsFocusedOnFirstOpenButNotAfterReturningFromAResult() {
+        compose.setContent { LetheRoot() }
+
+        compose.onNodeWithTag("library-search").performClick()
+        compose.onNodeWithTag("search-screen").assertExists()
+        compose.onNodeWithTag("search-field").assertIsFocused()
+
+        compose.onNodeWithTag("search-field").performTextInput("glass")
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("search-results").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("search-results")
+            .performScrollToNode(hasTestTag("search-album-Glass Artist|Glass Harbor"))
+        compose.onNodeWithTag("search-album-Glass Artist|Glass Harbor").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("album-screen").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        compose.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("search-screen").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("search-field").assertIsNotFocused()
     }
 
     private fun seedLibrary() = runBlocking {

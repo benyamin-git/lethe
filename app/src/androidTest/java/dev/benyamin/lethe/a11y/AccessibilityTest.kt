@@ -443,6 +443,7 @@ class AccessibilityTest {
                         clearRecent = {},
                         openResult = {},
                     ),
+                    onBack = {},
                 )
             }
         }
