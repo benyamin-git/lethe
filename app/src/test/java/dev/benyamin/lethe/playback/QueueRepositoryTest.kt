@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.mapIndexed
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -104,18 +104,19 @@ class QueueRepositoryTest {
             coroutineScope {
                 val collecting = async(Dispatchers.Unconfined) {
                     queueRepository.observeEntries()
-                        .mapIndexed { index, entries ->
-                            if (index == 0) {
+                        .onEach {
+                            if (!firstSeen.isCompleted) {
                                 firstSeen.complete(Unit)
                             }
-                            entries.single().track.favourite
                         }
                         .take(2)
                         .toList()
                 }
                 firstSeen.await()
                 trackDao.setFavourite("a", true, 42L)
-                collecting.await()
+                collecting.await().map { entries ->
+                    entries.single().track.favourite
+                }
             }
         }
 
