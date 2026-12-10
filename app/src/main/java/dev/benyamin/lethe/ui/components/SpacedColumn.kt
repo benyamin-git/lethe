@@ -26,9 +26,12 @@ internal fun sectionGapPx(
  * A vertical stack that spreads its children across the viewport with a gap
  * clamped between [minGap] and [maxGap]. When the content is taller than the
  * viewport the stack reports its natural height and the parent scrolls.
+ *
+ * Only use it for a small, fixed set of children: every child is measured with
+ * unbounded height, so lazy or very tall content belongs in a `LazyColumn`.
  */
 @Composable
-fun SpacedColumn(
+internal fun SpacedColumn(
     viewportHeight: Dp,
     minGap: Dp,
     maxGap: Dp,
