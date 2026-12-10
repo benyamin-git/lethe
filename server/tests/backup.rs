@@ -324,6 +324,34 @@ async fn corrupt_and_traversal_archives_are_rejected() {
     assert!(!parent.path().join("escape.txt").exists());
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn restore_works_when_the_parent_directory_is_read_only() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let (state, dir, _token) = fixture().await;
+    let archive = dir.path().join("backup.tar.gz");
+    backup::backup(state.config.as_ref(), &archive)
+        .await
+        .expect("backup");
+
+    let root = tempfile::tempdir().expect("root");
+    let target = root.path().join("data");
+    std::fs::create_dir(&target).expect("empty target");
+    let original = std::fs::metadata(root.path())
+        .expect("metadata")
+        .permissions();
+    std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o555))
+        .expect("read-only root");
+
+    let result = backup::restore_to(&target, &archive, false).await;
+
+    std::fs::set_permissions(root.path(), original).expect("restore permissions");
+    let restored = result.expect("restore with a read-only parent");
+    assert_eq!(restored.schema_version, 2);
+    assert!(target.join("lethe.db").exists());
+}
+
 #[tokio::test]
 async fn non_empty_target_requires_force() {
     let (state, dir, _token) = fixture().await;

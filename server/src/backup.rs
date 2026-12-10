@@ -217,11 +217,32 @@ pub async fn restore_to(
     from: &Path,
     force: bool,
 ) -> Result<RestoreSummary, BackupError> {
-    let parent = data_dir.parent().unwrap_or_else(|| Path::new("."));
-    fs::create_dir_all(parent)?;
+    let created_target = !data_dir.exists();
+    fs::create_dir_all(data_dir)?;
+    let result = restore_into(data_dir, from, force).await;
+    if result.is_err() && created_target {
+        // Leave the filesystem as we found it when the archive is rejected.
+        let _ = fs::remove_dir(data_dir);
+    }
+    result
+}
+
+async fn restore_into(
+    data_dir: &Path,
+    from: &Path,
+    force: bool,
+) -> Result<RestoreSummary, BackupError> {
+    let non_empty = fs::read_dir(data_dir)?.next().is_some();
+    if non_empty && !force {
+        return Err(BackupError::TargetNotEmpty(data_dir.to_path_buf()));
+    }
+
+    // The staging tree must be on the same filesystem as the target: the data
+    // directory is commonly a mount point, and its parent may be a different
+    // filesystem or read-only (for example /data inside the container image).
     let staging = tempfile::Builder::new()
         .prefix(".lethe-restore-")
-        .tempdir_in(parent)?;
+        .tempdir_in(data_dir)?;
 
     let file = File::open(from)?;
     let decoder = GzDecoder::new(file);
@@ -312,11 +333,6 @@ pub async fn restore_to(
     }
     drop(restored);
 
-    fs::create_dir_all(data_dir)?;
-    let non_empty = fs::read_dir(data_dir)?.next().is_some();
-    if non_empty && !force {
-        return Err(BackupError::TargetNotEmpty(data_dir.to_path_buf()));
-    }
     if force {
         for name in [
             "lethe.db",
