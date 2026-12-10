@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -153,7 +153,7 @@ class PlaybackUiTest {
     }
 
     @Test
-    fun nowPlayingFitsAShortScreenWithoutScrolling() {
+    fun nowPlayingScrollsToReachEveryControlOnAShortScreen() {
         compose.setContent {
             LetheTheme {
                 Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
@@ -183,11 +183,21 @@ class PlaybackUiTest {
             }
         }
 
-        val transport = compose.onNodeWithTag("now-playing-play-pause").getBoundsInRoot()
-        val next = compose.onNodeWithTag("now-playing-next").getBoundsInRoot()
-        assertTrue("transport bottom ${transport.bottom}", transport.bottom <= 640.dp)
-        assertTrue("next bottom ${next.bottom}", next.bottom <= 640.dp)
-        compose.onNodeWithTag("now-playing-seek").assertExists()
+        val nextBefore = compose.onNodeWithTag("now-playing-next").getUnclippedBoundsInRoot()
+        assertTrue("next before ${nextBefore.bottom}", nextBefore.bottom > 640.dp)
+
+        listOf(
+            "now-playing-seek",
+            "now-playing-shuffle",
+            "now-playing-play-pause",
+            "now-playing-next",
+        ).forEach { tag ->
+            compose.onNodeWithTag(tag).performScrollTo()
+            compose.onNodeWithTag(tag).assertExists()
+        }
+
+        val nextAfter = compose.onNodeWithTag("now-playing-next").getUnclippedBoundsInRoot()
+        assertTrue("next after ${nextAfter.bottom}", nextAfter.bottom <= 640.dp)
     }
 
     @Test

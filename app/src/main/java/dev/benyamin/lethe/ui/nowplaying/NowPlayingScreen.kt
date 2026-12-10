@@ -48,6 +48,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.Artwork
 import dev.benyamin.lethe.ui.components.PlaybackModeSelector
 import dev.benyamin.lethe.ui.components.SecondaryPlaybackActions
+import dev.benyamin.lethe.ui.components.SpacedColumn
 import dev.benyamin.lethe.ui.components.TransportControls
 import dev.benyamin.lethe.ui.components.formatTime
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
@@ -129,29 +130,28 @@ fun NowPlayingScreen(
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-                // Leave room for the title, seek bar and transport controls so
-                // the whole screen fits on a phone. Scrolling stays a fallback
-                // for unusually short viewports or very large font scales.
-                val artworkSize = minOf(
-                    (maxWidth - 32.dp).coerceAtLeast(96.dp),
-                    (maxHeight - 416.dp).coerceAtLeast(96.dp),
-                )
+                val artworkSize = (maxWidth - 32.dp).coerceAtLeast(96.dp)
 
-                Column(
+                SpacedColumn(
+                    viewportHeight = maxHeight,
+                    minGap = 12.dp,
+                    maxGap = 32.dp,
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    Artwork(
-                        artworkHash = track.artworkHash,
-                        title = track.title,
-                        artist = track.artist,
-                        modifier = Modifier
-                            .size(artworkSize)
-                            .align(Alignment.CenterHorizontally),
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Artwork(
+                            artworkHash = track.artworkHash,
+                            title = track.title,
+                            artist = track.artist,
+                            modifier = Modifier.size(artworkSize),
+                        )
+                    }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(
