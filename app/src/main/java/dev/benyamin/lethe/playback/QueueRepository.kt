@@ -10,7 +10,7 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlin.random.Random
 
 data class QueueEntry(
@@ -43,13 +43,31 @@ class QueueRepository @Inject constructor(
     suspend fun entries(): List<QueueEntry> = resolveEntries(queueDao.getItems())
 
     fun observeEntries(): Flow<List<QueueEntry>> =
-        queueDao.observeItems().map { items -> resolveEntries(items) }
+        observeResolvedEntries(sortByShufflePosition = false)
 
     /** Entries in play order, including the active shuffle order. */
     fun observePlaybackEntries(): Flow<List<QueueEntry>> =
-        queueDao.observeItems().map { items ->
-            resolveEntries(items.sortedBy { item -> item.shufflePosition })
+        observeResolvedEntries(sortByShufflePosition = true)
+
+    /**
+     * Room invalidates a query per table, so a flow that only reads
+     * `queue_items` never re-emits after a heart tap. Folding the favourite ids
+     * in keeps the resolved [QueueEntry.track] flag live on Now Playing and in
+     * the queue.
+     */
+    private fun observeResolvedEntries(
+        sortByShufflePosition: Boolean,
+    ): Flow<List<QueueEntry>> = combine(
+        queueDao.observeItems(),
+        trackDao.observeFavouriteIds(),
+    ) { items, _ ->
+        val ordered = if (sortByShufflePosition) {
+            items.sortedBy { item -> item.shufflePosition }
+        } else {
+            items
         }
+        resolveEntries(ordered)
+    }
 
     /** Removes one queue entry and closes the gap in the play order. */
     suspend fun removeItem(itemId: String) {
