@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,9 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.testTagimport androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,6 +29,7 @@ import androidx.paging.PagingData
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.navigation.LibraryTab
+import dev.benyamin.lethe.ui.components.LetheMark
 import dev.benyamin.lethe.ui.components.SelectionBar
 import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
@@ -64,19 +62,7 @@ fun LibraryScreen(
                     .testTag("library-header"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colors.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "L",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.onPrimary,
-                    )
-                }
+                LetheMark(modifier = Modifier.size(32.dp))
                 Text(
                     text = stringResource(R.string.library_title),
                     style = MaterialTheme.typography.headlineMedium,

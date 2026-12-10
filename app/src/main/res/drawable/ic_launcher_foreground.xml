@@ -3,11 +3,15 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+<!-- The transform draws the traced mark at 80% of its previous size and
+     re-centres it. The translation is derived from the path bounds
+     (108..1144 by 111..1114), not the viewport; recompute both values if the
+     path data changes. -->
     <group
-        android:scaleX="0.0675676"
-        android:scaleY="0.0675676"
-        android:translateX="11.70270"
-        android:translateY="12.61486">
+        android:scaleX="0.05405408"
+        android:scaleY="0.05405408"
+        android:translateX="20.16214"
+        android:translateY="20.89188">
         <path
             android:fillColor="#FFFFFFFF"
             android:fillType="evenOdd"
