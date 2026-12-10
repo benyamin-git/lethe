@@ -9,9 +9,11 @@ There is no account, no telemetry and no cloud you do not control.
 ## Features
 
 - Offline playback of MP3, FLAC, M4A, OGG/Opus and WAV from an app-managed library
-- Library views for songs, albums, artists, genres, folders, playlists and search
+- Library views for songs, albums, artists, genres, folders, playlists,
+  favourites and search
 - Single-track and bulk metadata editing, plus an explicit "write tags to file"
-- Full-screen reorderable queue with in-order and shuffle modes
+- Full-screen reorderable queue as a bottom-navigation tab, with in-order and
+  shuffle modes and a mini player on detail screens
 - Listening analytics owned by you, with a five-page Year in Review
 - Optional self-hosted sync: metadata, playlists, stats and full audio files
 - Light, Dark and OLED themes with the Quiet Current design language

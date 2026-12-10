@@ -33,8 +33,9 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
 - `ui/` holds Compose screens and their Hilt ViewModels; `navigation/` maps
   routes to screens. UI state is immutable and every user-visible string lives
   in `res/values/strings.xml`.
-- `data/db/` contains Room entities, DAOs and migrations. The library is the
-  source of truth for metadata, playlists, listening history and sync state.
+- `data/db/` contains Room entities, DAOs and migrations at Room schema version
+  5. The library is the source of truth for metadata, playlists, listening
+  history, favourites and sync state.
 - `data/library/` imports SAF folders into app-managed storage, rescans missing
   files and owns the exclusion list. `data/tags/` reads and writes tags through
   the vendored TagLib JNI bridge.
@@ -42,11 +43,14 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   Keystore-backed device token, revision-based pulls/pushes, conflict records,
   a full-mirror download queue and resumable blob transfers. The current pass
   writes its phase, file and byte counters to the `sync` DataStore so progress
-  survives the app being closed.
+  survives the app being closed. The track payload carries the favourite flag,
+  so it follows the same revision rules and appears in the conflict inbox.
 - `playback/` wraps Media3 ExoPlayer and a `MediaSessionService`; the queue,
-  position, shuffle and repeat state survive process death. The queue screen
-  shows the active shuffle order, and a reorder moves the media item instead of
-  rebuilding playback.
+  position, shuffle and repeat state survive process death. Queue is a
+  bottom-navigation destination, and the mini player appears on detail routes,
+  settings and search but not on Now Playing, Queue, the tag editor or
+  onboarding. The queue screen shows the active shuffle order, and a reorder
+  moves the media item instead of rebuilding playback.
 - `data/backup/` writes the user-triggered app-data ZIP. Audio, sync setup,
   device identity and device-local exclusions are deliberately not included.
 - `work/` schedules periodic sync and mirror work through WorkManager, and runs
@@ -60,7 +64,7 @@ call happens until the user configures a server.
 - `routes/` exposes `/health`, `/version` and the token-protected `/api/v1`
   endpoints. `auth.rs` hashes bearer tokens and enforces the per-IP failure
   limiter; tokens are never logged.
-- `db.rs` and `migrations/` own the SQLite schema (schema version 1). Writes
+- `db.rs` and `migrations/` own the SQLite schema (schema version 2). Writes
   advance a global revision; clients pull changes after their cursor and push
   mutations with a base revision so conflicts can be detected.
 - `blobs.rs` stores audio and artwork by SHA-256. Uploads are chunked and

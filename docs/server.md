@@ -222,3 +222,14 @@ Migrations are forward-only. A newer server upgrades the schema automatically;
 after that, an older image may refuse to start or may corrupt data. There is no
 downgrade path: restore the pre-upgrade archive into a fresh volume if you must
 roll back. Read the release notes before crossing a schema version.
+
+Schema 2 adds the favourite flag. Upgrade the server before installing an app
+build that writes favourites: an older server ignores the field, so a later
+pull can clear a heart. Back up before this upgrade — migrations are
+forward-only, and an older server binary cannot open a schema-2 database, so
+rolling back means restoring the archive into a fresh volume.
+
+The app database is forward-only too. v0.1.3 cannot open the schema-5 database
+written by this version, so rolling back the app requires a build that
+understands v5 or clearing app data, which removes the local library. Export an
+app-data ZIP before upgrading.

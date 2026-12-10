@@ -93,8 +93,10 @@ only while testing the script itself.
 
 1. Bump the versions and add the changelog section on `main` (see
    `docs/superpowers/plans/2026-12-05-lethe.md`, Task 7.5).
-2. Run the local release check.
-3. Tag and push:
+2. Capture fresh reference screenshots for Home, Now Playing, Queue and
+   Favourites, and update `docs/screenshots/` if the UI changed.
+3. Run the local release check.
+4. Tag and push:
 
    ```sh
    git tag -a v0.1.3 -m "Lethe v0.1.3"
