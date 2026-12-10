@@ -12,7 +12,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import dev.benyamin.lethe.data.library.AudioFormat
+import dev.benyamin.lethe.data.library.Track
+import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.LetheRoot
+import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +57,29 @@ class NavigationTest {
     }
 
     @Test
+    fun miniPlayerShowsOnDetailRoutesAndHidesOnNowPlaying() {
+        compose.setContent {
+            LetheRoot(
+                playbackState = NowPlayingUiState(
+                    track = track("t1", "Nightfall"),
+                    isPlaying = true,
+                ),
+            )
+        }
+
+        compose.onNodeWithTag("mini-player").assertExists()
+
+        compose.onNodeWithTag("nav-settings").performClick()
+        compose.onNodeWithTag("settings-screen").assertExists()
+        compose.onNodeWithTag("mini-player").assertExists()
+
+        compose.onNodeWithTag("nav-library").performClick()
+        compose.onNodeWithTag("mini-player-open").performClick()
+        compose.onNodeWithTag("now-playing-screen").assertExists()
+        compose.onNodeWithTag("mini-player").assertDoesNotExist()
+    }
+
+    @Test
     fun wideWindowKeepsOnePaneCappedAt640Dp() {
         compose.setContent {
             Box(
@@ -67,4 +94,31 @@ class NavigationTest {
         compose.onNodeWithTag("lethe-content").assertWidthIsEqualTo(640.dp)
         compose.onNodeWithTag("library-screen").assertExists()
     }
+
+    private fun track(id: String, title: String) = Track(
+        id = id,
+        title = title,
+        artist = "Aria Dial",
+        album = "Glass Harbor",
+        albumArtist = "Aria Dial",
+        year = 2026,
+        trackNo = 1,
+        discNo = 1,
+        genre = "Dream Pop",
+        composer = null,
+        comment = null,
+        durationMs = 222_000L,
+        format = AudioFormat.Flac,
+        sampleRate = 44_100,
+        channels = 2,
+        bitRate = 900_000,
+        relativePath = "$title.flac",
+        filePath = "/tmp/$title.flac",
+        fileSize = 1L,
+        blobHash = id.padStart(64, '0'),
+        artworkHash = null,
+        addedAt = 1L,
+        lastPlayedAt = null,
+        availability = TrackAvailability.Downloaded,
+    )
 }

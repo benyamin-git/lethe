@@ -45,7 +45,7 @@
     <string name="queue_clear_cancel">Cancel</string>
 
     <string name="mini_player_open">Open now playing</string>
-    <string name="mini_player_queue">Open queue</string>
+    <string name="mini_player_stop">Stop playback</string>
 
     <string name="onboarding_step">Step %1$d of 3</string>
     <string name="onboarding_back">Back</string>

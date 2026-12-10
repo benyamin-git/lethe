@@ -74,6 +74,7 @@ fun LetheApp() {
             playbackState = playbackState,
             onPlayPause = playbackViewModel::togglePlayPause,
             onToggleFavourite = playbackViewModel::setFavourite,
+            onStopPlayback = playbackViewModel::clearQueue,
             themeMode = settingsState.theme,
             conflictCount = settingsState.sync.conflictCount,
             startDestination = start,
@@ -91,6 +92,7 @@ fun LetheRoot(
     playbackState: NowPlayingUiState = NowPlayingUiState(),
     onPlayPause: () -> Unit = {},
     onToggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
+    onStopPlayback: () -> Unit = {},
     themeMode: ThemeMode = ThemeMode.System,
     conflictCount: Int = 0,
     startDestination: String = Destination.Library.route,
@@ -128,6 +130,7 @@ fun LetheRoot(
     LetheTheme(mode = themeMode) {
         LetheScaffold(
             navController = navController,
+            miniPlayerVisible = playbackState.track != null,
             selectionActive = bulkState.selection.active,
             conflictCount = conflictCount,
             miniPlayer = {
@@ -140,11 +143,7 @@ fun LetheRoot(
                             }
                         },
                         onPlayPause = onPlayPause,
-                        onOpenQueue = {
-                            navController.navigate(Destination.Queue.route) {
-                                launchSingleTop = true
-                            }
-                        },
+                        onClose = onStopPlayback,
                     )
                 }
             },

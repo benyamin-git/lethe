@@ -112,6 +112,10 @@ class NowPlayingViewModel @Inject constructor(
         playbackController.dismissUnavailable()
     }
 
+    fun clearQueue() {
+        playbackController.clearQueue()
+    }
+
     fun downloadUnavailableTrack() {
         val trackId = unavailable.value?.trackId ?: return
         viewModelScope.launch {

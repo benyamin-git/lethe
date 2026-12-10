@@ -120,7 +120,7 @@ class PlaybackUiTest {
     fun miniPlayerShowsTrackAndForwardsActions() {
         var opened = 0
         var played = 0
-        var queueOpened = 0
+        var closed = 0
 
         compose.setContent {
             LetheTheme {
@@ -133,7 +133,7 @@ class PlaybackUiTest {
                     ),
                     onOpen = { opened++ },
                     onPlayPause = { played++ },
-                    onOpenQueue = { queueOpened++ },
+                    onClose = { closed++ },
                 )
             }
         }
@@ -147,8 +147,9 @@ class PlaybackUiTest {
         compose.onNodeWithTag("mini-player-play-pause").performClick()
         assertEquals(1, played)
 
-        compose.onNodeWithTag("mini-player-queue").performClick()
-        assertEquals(1, queueOpened)
+        compose.onNodeWithTag("mini-player-queue").assertDoesNotExist()
+        compose.onNodeWithTag("mini-player-stop").performClick()
+        assertEquals(1, closed)
     }
 
     @Test
@@ -212,13 +213,14 @@ class PlaybackUiTest {
     }
 
     @Test
-    fun miniPlayerHidesWithoutATrack() {        compose.setContent {
+    fun miniPlayerHidesWithoutATrack() {
+        compose.setContent {
             LetheTheme {
                 MiniPlayer(
                     state = NowPlayingUiState(),
                     onOpen = {},
                     onPlayPause = {},
-                    onOpenQueue = {},
+                    onClose = {},
                 )
             }
         }

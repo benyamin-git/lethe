@@ -20,41 +20,79 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
+import dev.benyamin.lethe.navigation.Destination
+import dev.benyamin.lethe.navigation.TAG_EDITOR_ROUTE
 import dev.benyamin.lethe.navigation.topLevelDestinations
 import dev.benyamin.lethe.ui.components.BottomNav
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+
+private val routesWithoutMiniPlayer = setOf(
+    Destination.NowPlaying.route,
+    Destination.Queue.route,
+    TAG_EDITOR_ROUTE,
+    Destination.Onboarding.route,
+)
+
+internal fun shouldShowMiniPlayer(
+    route: String?,
+    selectionActive: Boolean,
+    hasTrack: Boolean,
+): Boolean = route != null &&
+    hasTrack &&
+    !selectionActive &&
+    route !in routesWithoutMiniPlayer
+
+internal fun shouldShowBottomNav(
+    route: String?,
+    selectionActive: Boolean,
+): Boolean = route != null &&
+    !selectionActive &&
+    topLevelDestinations.any { destination -> destination.route == route }
 
 @Composable
 fun LetheScaffold(
     navController: NavHostController,
     miniPlayer: @Composable () -> Unit = {},
+    miniPlayerVisible: Boolean = false,
     selectionActive: Boolean = false,
     conflictCount: Int = 0,
     content: @Composable () -> Unit,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = !selectionActive &&
-        topLevelDestinations.any { it.route == currentRoute }
+    val showNav = shouldShowBottomNav(currentRoute, selectionActive)
+    val showCard = shouldShowMiniPlayer(currentRoute, selectionActive, miniPlayerVisible)
     val colors = LocalLetheColors.current
 
     Scaffold(
         containerColor = colors.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (showBottomBar) {
+            if (showCard || showNav) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    miniPlayer()
-                    BottomNav(
-                        currentRoute = currentRoute,
-                        conflictCount = conflictCount,
-                    ) { destination ->
-                        navController.navigate(destination.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+                    if (showCard) {
+                        Box(
+                            modifier = if (showNav) {
+                                Modifier
+                            } else {
+                                Modifier.navigationBarsPadding()
+                            },
+                        ) {
+                            miniPlayer()
+                        }
+                    }
+                    if (showNav) {
+                        BottomNav(
+                            currentRoute = currentRoute,
+                            conflictCount = conflictCount,
+                        ) { destination ->
+                            navController.navigate(destination.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
                         }
                     }
                 }
@@ -66,7 +104,9 @@ fun LetheScaffold(
                 .fillMaxSize()
                 .padding(padding)
                 .statusBarsPadding()
-                .then(if (showBottomBar) Modifier else Modifier.navigationBarsPadding()),
+                .then(
+                    if (showCard || showNav) Modifier else Modifier.navigationBarsPadding(),
+                ),
             contentAlignment = Alignment.TopCenter,
         ) {
             Box(

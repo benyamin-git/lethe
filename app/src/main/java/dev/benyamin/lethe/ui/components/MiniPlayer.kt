@@ -32,7 +32,7 @@ fun MiniPlayer(
     state: NowPlayingUiState,
     onOpen: () -> Unit,
     onPlayPause: () -> Unit,
-    onOpenQueue: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val track = state.track ?: return
@@ -121,14 +121,14 @@ fun MiniPlayer(
                 )
             }
             IconButton(
-                onClick = onOpenQueue,
+                onClick = onClose,
                 modifier = Modifier
                     .padding(end = 4.dp)
-                    .testTag("mini-player-queue"),
+                    .testTag("mini-player-stop"),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_queue),
-                    contentDescription = stringResource(R.string.mini_player_queue),
+                    painter = painterResource(R.drawable.ic_close),
+                    contentDescription = stringResource(R.string.mini_player_stop),
                     tint = colors.onSurface,
                     modifier = Modifier.size(22.dp),
                 )
