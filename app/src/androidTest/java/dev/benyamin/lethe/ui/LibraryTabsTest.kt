@@ -36,6 +36,7 @@ import dev.benyamin.lethe.ui.theme.LetheTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,6 +82,19 @@ class LibraryTabsTest {
 
     @Test
     fun tabsSwitchAndRenderSeededContent() {
+        assertEquals(
+            listOf(
+                "Home",
+                "Songs",
+                "Favourites",
+                "Albums",
+                "Artists",
+                "Genres",
+                "Playlists",
+                "Folders",
+            ),
+            LibraryTab.entries.map { tab -> tab.name },
+        )
         var state by mutableStateOf(seededState())
         compose.setContent {
             LetheTheme {
@@ -134,6 +148,9 @@ class LibraryTabsTest {
             compose.onAllNodesWithText("No songs yet").fetchSemanticsNodes().isNotEmpty()
         }
 
+        selectTab(LibraryTab.Favourites)
+        compose.onNodeWithText("No favourites yet").assertExists()
+        compose.onNodeWithText("Tap the heart on any song to add it here.").assertExists()
         selectTab(LibraryTab.Albums)
         compose.onNodeWithText("No albums yet").assertExists()
         selectTab(LibraryTab.Artists)
@@ -174,6 +191,56 @@ class LibraryTabsTest {
 
         assertEquals(listOf("song-1", "song-2"), playedIds)
         assertEquals(1, playedIndex)
+    }
+
+    @Test
+    fun favouritesTabShowsRowsAndForwardsPlayActions() {
+        var state by mutableStateOf(
+            seededState(tab = LibraryTab.Favourites).copy(
+                favourites = emptyList(),
+                favouriteCount = 0,
+            ),
+        )
+        var playedIds: List<String>? = null
+        var playedIndex = -1
+        var playAll = false
+        var shuffleAll = false
+        compose.setContent {
+            LetheTheme {
+                LibraryScreen(
+                    state = state,
+                    songs = emptySongs(),
+                    actions = actions(
+                        playSong = { ids, index ->
+                            playedIds = ids
+                            playedIndex = index
+                        },
+                        playFavourites = { shuffle ->
+                            if (shuffle) {
+                                shuffleAll = true
+                            } else {
+                                playAll = true
+                            }
+                        },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithText("No favourites yet").assertExists()
+
+        state = state.copy(favourites = listOf(secondSong, song), favouriteCount = 2)
+        compose.onNodeWithTag("song-row-song-2").assertExists()
+        compose.onNodeWithTag("song-row-song-1").assertExists()
+
+        compose.onNodeWithTag("song-row-song-2").performClick()
+        assertEquals(listOf("song-2", "song-1"), playedIds)
+        assertEquals(0, playedIndex)
+
+        compose.onNodeWithTag("detail-play").performClick()
+        compose.onNodeWithTag("detail-shuffle").performClick()
+        assertTrue(playAll)
+        assertTrue(shuffleAll)
     }
 
     @Test
@@ -237,11 +304,13 @@ class LibraryTabsTest {
     private fun actions(
         selectTab: (LibraryTab) -> Unit = {},
         playSong: (List<String>, Int) -> Unit = { _, _ -> },
+        playFavourites: (Boolean) -> Unit = {},
         setSongSort: (SongSort) -> Unit = {},
         setSongFilter: (SongFilter) -> Unit = {},
     ) = LibraryActions(
         selectTab = selectTab,
         playSong = playSong,
+        playFavourites = playFavourites,
         openAlbum = {},
         openArtist = {},
         openGenre = {},

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -148,6 +149,31 @@ class FavouritesUiTest {
         val row = awaitFavourite()
         assertTrue(row.favourite)
         assertTrue(row.dirty)
+    }
+
+    @Test
+    fun favouritesTabListsTheTrackAndRemovingTheHeartEmptiesIt() {
+        runBlocking { libraryRepository.setFavourite(TRACK_ID, true) }
+        compose.setContent {
+            LetheRoot(onToggleFavourite = playbackViewModel::setFavourite)
+        }
+
+        compose.onNodeWithTag("library-tab-favourites")
+            .performScrollTo()
+            .performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("song-row-$TRACK_ID")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        compose.onNodeWithTag("favourite-$TRACK_ID").performClick()
+
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("No favourites yet")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        assertFalse(runBlocking { database.trackDao().getById(TRACK_ID)!!.favourite })
     }
 
     @Test

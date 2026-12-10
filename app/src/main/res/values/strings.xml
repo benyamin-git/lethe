@@ -318,6 +318,7 @@
     <string name="library_title">Lethe</string>
     <string name="library_tab_home">Home</string>
     <string name="library_tab_songs">Songs</string>
+    <string name="library_tab_favourites">Favourites</string>
     <string name="library_tab_albums">Albums</string>
     <string name="library_tab_artists">Artists</string>
     <string name="library_tab_genres">Genres</string>
@@ -377,6 +378,10 @@
     <string name="library_empty_recent">Nothing here yet</string>
     <string name="library_empty_songs">No songs yet</string>
     <string name="library_empty_songs_body">Import a folder to bring your music in.</string>
+    <string name="favourites_empty_title">No favourites yet</string>
+    <string name="favourites_empty_body">Tap the heart on any song to add it here.</string>
+    <string name="favourites_play_all">Play all</string>
+    <string name="favourites_see_all">See all</string>
     <string name="library_empty_albums">No albums yet</string>
     <string name="library_empty_artists">No artists yet</string>
     <string name="library_empty_genres">No genres yet</string>

@@ -130,6 +130,7 @@ fun LetheNavHost(
                 actions = LibraryActions(
                     selectTab = viewModel::selectTab,
                     playSong = viewModel::playSong,
+                    playFavourites = viewModel::playFavourites,
                     openAlbum = { key ->
                         navController.navigate(Destination.Album(key).route) {
                             launchSingleTop = true

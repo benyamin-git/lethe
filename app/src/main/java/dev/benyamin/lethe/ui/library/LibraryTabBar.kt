@@ -73,6 +73,7 @@ fun LibraryTabBar(
 private fun LibraryTab.labelRes(): Int = when (this) {
     LibraryTab.Home -> R.string.library_tab_home
     LibraryTab.Songs -> R.string.library_tab_songs
+    LibraryTab.Favourites -> R.string.library_tab_favourites
     LibraryTab.Albums -> R.string.library_tab_albums
     LibraryTab.Artists -> R.string.library_tab_artists
     LibraryTab.Genres -> R.string.library_tab_genres

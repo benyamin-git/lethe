@@ -59,6 +59,8 @@ data class LibraryUiState(
     val selectedTab: LibraryTab = LibraryTab.Home,
     val home: HomeUiState = HomeUiState(),
     val songCount: Int = 0,
+    val favourites: List<Track> = emptyList(),
+    val favouriteCount: Int = 0,
     val songSort: SongSort = SongSort.Title,
     val songFilter: SongFilter = SongFilter(),
     val albums: List<AlbumSummary> = emptyList(),
@@ -71,6 +73,7 @@ data class LibraryUiState(
 data class LibraryActions(
     val selectTab: (LibraryTab) -> Unit,
     val playSong: (ids: List<String>, startIndex: Int) -> Unit,
+    val playFavourites: (shuffle: Boolean) -> Unit = {},
     val openAlbum: (String) -> Unit,
     val openArtist: (String) -> Unit,
     val openGenre: (String) -> Unit,
@@ -152,15 +155,27 @@ class LibraryViewModel @Inject constructor(
         progressStore.progress,
     ) { tracks, storage, sync -> RecentAndStorage(tracks, storage, sync) }
 
+    private val favouritesState = combine(
+        libraryRepository.favourites(),
+        libraryRepository.favouriteCount(),
+    ) { favourites, count -> FavouritesState(favourites, count) }
+
+    private val tabAndSummaries = combine(selectedTab, summaries) { tab, sums ->
+        tab to sums
+    }
+
+    private val sortAndFilter = combine(
+        preferences.songSort,
+        preferences.songFilter,
+    ) { sort, filter -> sort to filter }
+
     val state: StateFlow<LibraryUiState> = combine(
-        selectedTab,
-        summaries,
+        tabAndSummaries,
         collections,
         recentAndStorage,
-        combine(preferences.songSort, preferences.songFilter) { sort, filter ->
-            sort to filter
-        },
-    ) { tab, sums, cols, recent, sortFilter ->
+        sortAndFilter,
+        favouritesState,
+    ) { (tab, sums), cols, recent, sortFilter, favourites ->
         LibraryUiState(
             selectedTab = tab,
             home = HomeUiState(
@@ -176,6 +191,8 @@ class LibraryViewModel @Inject constructor(
                 sync = recent.sync,
             ),
             songCount = cols.count,
+            favourites = favourites.tracks,
+            favouriteCount = favourites.count,
             songSort = sortFilter.first,
             songFilter = sortFilter.second,
             albums = sums.albums,
@@ -204,6 +221,14 @@ class LibraryViewModel @Inject constructor(
 
     fun playSong(ids: List<String>, startIndex: Int) {
         playbackController.playTracks(ids, startIndex)
+    }
+
+    fun playFavourites(shuffle: Boolean) {
+        val ids = state.value.favourites.map { track -> track.id }
+        if (ids.isEmpty()) {
+            return
+        }
+        playbackController.playTracks(ids, 0, shuffle)
     }
 
     fun createPlaylist(name: String, description: String, onCreated: (String) -> Unit) {
@@ -243,6 +268,11 @@ class LibraryViewModel @Inject constructor(
         val tracks: List<Track>,
         val storage: MirrorStatus,
         val sync: SyncProgress,
+    )
+
+    private data class FavouritesState(
+        val tracks: List<Track>,
+        val count: Int,
     )
 
     private companion object {

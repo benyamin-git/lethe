@@ -102,7 +102,7 @@ sealed interface Destination {
     }
 }
 
-enum class LibraryTab { Home, Songs, Albums, Artists, Genres, Playlists, Folders }
+enum class LibraryTab { Home, Songs, Favourites, Albums, Artists, Genres, Playlists, Folders }
 
 const val ALBUM_ROUTE = "album/{key}"
 const val ARTIST_ROUTE = "artist/{name}"

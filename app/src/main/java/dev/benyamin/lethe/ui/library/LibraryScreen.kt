@@ -104,6 +104,12 @@ fun LibraryScreen(
                     selection = selection,
                     selectionActions = selectionActions,
                 )
+                LibraryTab.Favourites -> FavouritesTab(
+                    state = state,
+                    actions = actions,
+                    selection = selection,
+                    selectionActions = selectionActions,
+                )
                 LibraryTab.Albums -> AlbumsTab(
                     albums = state.albums,
                     onOpen = actions.openAlbum,
@@ -128,7 +134,11 @@ fun LibraryScreen(
             }
         }
 
-        if (selection.active && state.selectedTab == LibraryTab.Songs) {
+        if (
+            selection.active &&
+            (state.selectedTab == LibraryTab.Songs ||
+                state.selectedTab == LibraryTab.Favourites)
+        ) {
             SelectionBar(
                 onEditTags = selectionActions.editTags,
                 onDelete = selectionActions.requestDelete,
