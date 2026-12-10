@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.benyamin.lethe.data.library.AudioFormat
@@ -218,6 +219,12 @@ class PlaybackUiTest {
             .performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
                 setProgress(50_000f)
             }
+
+        val rangeInfo = compose.onNodeWithTag("now-playing-seek")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.ProgressBarRangeInfo]
+        assertEquals(0f, rangeInfo.range.start, 0.001f)
+        assertEquals(100_000f, rangeInfo.range.end, 0.001f)
 
         compose.runOnIdle { assertEquals(50_000L, seeked) }
     }
