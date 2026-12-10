@@ -75,6 +75,7 @@ class ConflictResolverTest {
         fileSize = 1_000,
         blobHash = "local-blob",
         artworkHash = "local-art",
+        favourite = true,
     )
 
     private val server = mine.copy(
@@ -86,6 +87,7 @@ class ConflictResolverTest {
         fileSize = 2_000,
         blobHash = "server-blob",
         artworkHash = "server-art",
+        favourite = false,
     )
 
     @Test
@@ -101,6 +103,7 @@ class ConflictResolverTest {
                     mapOf(
                         "artist" to FieldChoice.Server,
                         "blobHash" to FieldChoice.Server,
+                        "favourite" to FieldChoice.Server,
                     ),
                 ),
             )
@@ -114,11 +117,13 @@ class ConflictResolverTest {
             assertEquals("Server Artist", payload.artist)
             assertEquals("server-blob", payload.blobHash)
             assertEquals(200_000L, payload.durationMs)
+            assertFalse(payload.favourite)
 
             val stored = tracks.storedById.getValue(TRACK_ID)
             assertEquals("Local Title", stored.title)
             assertEquals("server-blob", stored.downloadHash)
             assertEquals("blob-track-1", stored.blobHash)
+            assertFalse(stored.favourite)
             assertEquals(10L, stored.baseRevision)
             assertTrue(conflicts.rows.isEmpty())
         }

@@ -322,20 +322,34 @@ private fun ConflictFieldRow(
         )
         ChoiceRow(
             label = stringResource(R.string.conflicts_mine),
-            value = mine ?: none,
+            value = mine?.let { value -> fieldValue(field, value) } ?: none,
             selected = selected == FieldChoice.Mine,
             onClick = { onChoose(FieldChoice.Mine) },
             modifier = Modifier.testTag("conflict-mine-$field"),
         )
         ChoiceRow(
             label = stringResource(R.string.conflicts_server),
-            value = server ?: none,
+            value = server?.let { value -> fieldValue(field, value) } ?: none,
             selected = selected == FieldChoice.Server,
             onClick = { onChoose(FieldChoice.Server) },
             modifier = Modifier.testTag("conflict-server-$field"),
         )
     }
 }
+
+@Composable
+private fun fieldValue(field: String, value: String): String =
+    if (field == "favourite") {
+        stringResource(
+            if (value == "true") {
+                R.string.conflicts_value_yes
+            } else {
+                R.string.conflicts_value_no
+            },
+        )
+    } else {
+        value
+    }
 
 @Composable
 private fun PlaylistOrderChoice(
@@ -464,6 +478,7 @@ private fun fieldLabel(field: String): String = stringResource(
         "composer" -> R.string.conflicts_field_composer
         "comment" -> R.string.conflicts_field_comment
         "artworkHash" -> R.string.conflicts_field_artwork
+        "favourite" -> R.string.conflicts_field_favourite
         "blobHash" -> R.string.conflicts_field_audio
         "name" -> R.string.conflicts_field_name
         "description" -> R.string.conflicts_field_description

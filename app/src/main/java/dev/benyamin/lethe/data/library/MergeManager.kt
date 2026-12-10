@@ -208,5 +208,6 @@ class MergeManager @Inject constructor(
         fileSize = fileSize,
         blobHash = blobHash,
         artworkHash = artworkHash,
+        favourite = favourite,
     )
 }

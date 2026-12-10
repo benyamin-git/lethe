@@ -131,6 +131,7 @@ class ConflictResolver @Inject constructor(
             } else {
                 mine.artworkHash
             },
+            favourite = if ("favourite".serverChosen()) server.favourite else mine.favourite,
         )
         if ("blobHash".serverChosen()) {
             target = target.copy(

@@ -604,6 +604,9 @@
     <string name="conflicts_field_composer">Composer</string>
     <string name="conflicts_field_comment">Comment</string>
     <string name="conflicts_field_artwork">Artwork</string>
+    <string name="conflicts_field_favourite">Favourite</string>
+    <string name="conflicts_value_yes">Yes</string>
+    <string name="conflicts_value_no">No</string>
     <string name="conflicts_field_audio">Audio file</string>
     <string name="conflicts_field_name">Playlist name</string>
     <string name="conflicts_field_description">Description</string>

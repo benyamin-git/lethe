@@ -78,6 +78,7 @@ data class TrackPayload(
     @SerialName("file_size") val fileSize: Long,
     @SerialName("blob_hash") val blobHash: String? = null,
     @SerialName("artwork_hash") val artworkHash: String? = null,
+    @SerialName("favourite") val favourite: Boolean = false,
 )
 
 @Serializable

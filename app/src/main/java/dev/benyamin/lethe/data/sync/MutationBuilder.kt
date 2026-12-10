@@ -147,6 +147,7 @@ class MutationBuilder @Inject constructor(
         fileSize = track.fileSize,
         blobHash = track.blobHash,
         artworkHash = track.artworkHash,
+        favourite = track.favourite,
     )
 
     suspend fun playlistPayload(playlist: PlaylistEntity): PlaylistPayload = PlaylistPayload(

@@ -339,6 +339,57 @@ class SyncEngineTest {
     }
 
     @Test
+    fun favouriteIsPushedAndAppliedFromTheServer() = runBlocking {
+        val localId = UUID.randomUUID().toString()
+        tracks.storedById[localId] = trackEntity(id = localId, title = "Local Favourite")
+            .copy(updatedAt = 100, baseRevision = 0, favourite = true)
+        val remoteId = UUID.randomUUID().toString()
+        val remotePayload = mutations.trackPayload(
+            trackEntity(id = remoteId, title = "Remote Favourite").copy(
+                blobHash = "c".repeat(64),
+                dirty = false,
+                favourite = true,
+            ),
+        )
+        val api = FakeSyncApi(
+            pullHandler = { _, _ ->
+                PullResponse(
+                    changes = listOf(
+                        Change(
+                            entityType = EntityType.Track,
+                            entityId = remoteId,
+                            revision = 5,
+                            track = remotePayload,
+                        ),
+                    ),
+                    nextCursor = 5,
+                    hasMore = false,
+                )
+            },
+        )
+        api.pushHandler = { batch ->
+            PushResponse(
+                batch.map { mutation ->
+                    MutationResult(
+                        mutationId = mutation.mutationId,
+                        status = MutationStatus.Applied,
+                        revision = 6,
+                    )
+                },
+            )
+        }
+        factory.apiForUrl = { api }
+
+        assertEquals(SyncResult.Success(pulled = 1, pushed = 1), engine.sync())
+
+        val pushed = json.decodeFromJsonElement<TrackPayload>(
+            api.pushes.single().single().payload!!,
+        )
+        assertTrue(pushed.favourite)
+        assertTrue(tracks.storedById.getValue(remoteId).favourite)
+    }
+
+    @Test
     fun conflictIsStoredAndTheLocalRowStaysDirty() = runBlocking {
         val localId = UUID.randomUUID().toString()
         tracks.storedById[localId] = trackEntity(id = localId, title = "Local")

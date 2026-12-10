@@ -95,6 +95,7 @@ class ConflictRepository @Inject constructor(
         add("composer", mine.composer, server.composer)
         add("comment", mine.comment, server.comment)
         add("artworkHash", mine.artworkHash?.take(HASH_PREFIX), server.artworkHash?.take(HASH_PREFIX))
+        add("favourite", mine.favourite.toString(), server.favourite.toString())
         if (mine.blobHash != server.blobHash) {
             fields += FieldConflictUi("blobHash", audioLabel(mine), audioLabel(server))
         }

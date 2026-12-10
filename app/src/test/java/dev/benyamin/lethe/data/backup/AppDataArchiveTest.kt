@@ -50,6 +50,7 @@ class AppDataArchiveTest {
             baseRevision = 4L,
             dirty = false,
             updatedAt = 1_500L,
+            favourite = true,
         )
         val tombstone = trackEntity(id = "track-2", filePath = "").copy(
             deletedAt = 1_700L,
@@ -126,6 +127,7 @@ class AppDataArchiveTest {
         assertEquals(1, result.artwork)
 
         assertEquals(listOf(track, tombstone), target.tracks)
+        assertTrue(target.tracks.first { restored -> restored.id == "track-1" }.favourite)
         assertEquals(listOf(playlist), target.playlists)
         assertEquals(items.sortedBy { item -> item.position }, target.items)
         assertEquals(listOf(event), target.events)
@@ -161,7 +163,7 @@ class AppDataArchiveTest {
     fun incompatibleVersionIsRejectedBeforeAnythingChanges() = runBlocking {
         val bytes = zipOf(
             mapOf(
-                "manifest.json" to manifestJson(version = 2),
+                "manifest.json" to manifestJson(version = 3),
             ),
         )
         val target = FakeArchiveStore().apply {
@@ -174,6 +176,43 @@ class AppDataArchiveTest {
         assertEquals(RestoreResult.Rejected(RestoreRejection.Version), result)
         assertEquals(0, target.replaceCount)
         assertEquals(listOf("existing"), target.tracks.map { track -> track.id })
+    }
+
+    @Test
+    fun aVersionOneArchiveImportsTracksWithoutFavourite() = runBlocking {
+        val tracksJson = """
+            [{
+              "id": "old",
+              "title": "Old Song",
+              "artist": "Artist",
+              "album": "Album",
+              "albumArtist": "Artist",
+              "durationMs": 1000,
+              "format": "mp3",
+              "relativePath": "Root/old.mp3",
+              "fileSize": 1,
+              "importedAt": 1,
+              "addedAt": 1,
+              "updatedAt": 1,
+              "dirty": false
+            }]
+        """.trimIndent().encodeToByteArray()
+        val bytes = zipOf(
+            mapOf(
+                "manifest.json" to manifestJson(version = 1),
+                "tracks.json" to tracksJson,
+                "playlists.json" to "[]".encodeToByteArray(),
+                "play_events.json" to "[]".encodeToByteArray(),
+                "settings.json" to "[]".encodeToByteArray(),
+            ),
+        )
+        val target = FakeArchiveStore()
+
+        val result = AppDataArchive(target, clock)
+            .importFrom({ ByteArrayInputStream(bytes) })
+
+        assertTrue(result is RestoreResult.Success)
+        assertFalse(target.tracks.single().favourite)
     }
 
     @Test

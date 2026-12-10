@@ -252,7 +252,7 @@ class AppDataArchive @Inject constructor(
         if (manifest.format != APP_DATA_FORMAT) {
             throw ArchiveRejected(RestoreRejection.Format)
         }
-        if (manifest.version != APP_DATA_VERSION) {
+        if (manifest.version !in 1..APP_DATA_VERSION) {
             throw ArchiveRejected(RestoreRejection.Version)
         }
 
