@@ -1,6 +1,12 @@
 package dev.benyamin.lethe.ui
 
+import dev.benyamin.lethe.navigation.ALBUM_ROUTE
+import dev.benyamin.lethe.navigation.ARTIST_ROUTE
+import dev.benyamin.lethe.navigation.CONFLICT_DETAIL_ROUTE
 import dev.benyamin.lethe.navigation.Destination
+import dev.benyamin.lethe.navigation.FOLDER_ROUTE
+import dev.benyamin.lethe.navigation.GENRE_ROUTE
+import dev.benyamin.lethe.navigation.PLAYLIST_ROUTE
 import dev.benyamin.lethe.navigation.TAG_EDITOR_ROUTE
 import dev.benyamin.lethe.navigation.topLevelDestinations
 import org.junit.Assert.assertFalse
@@ -9,16 +15,22 @@ import org.junit.Test
 
 class ScaffoldVisibilityTest {
 
-    private val detailRoutes = listOf(
-        Destination.Album("key").route,
-        Destination.Artist("name").route,
-        Destination.Genre("name").route,
-        Destination.Folder("/music").route,
-        Destination.Playlist("id").route,
+    // The parameterised Destination data classes percent-encode with
+    // android.net.Uri, which is not available on the local JVM; the route
+    // patterns below are the same strings the NavHost registers.
+    private val parameterisedDetailRoutes = listOf(
+        ALBUM_ROUTE,
+        ARTIST_ROUTE,
+        GENRE_ROUTE,
+        FOLDER_ROUTE,
+        PLAYLIST_ROUTE,
+        CONFLICT_DETAIL_ROUTE,
+    )
+
+    private val staticDetailRoutes = listOf(
         Destination.YearReview(2026).route,
         Destination.SyncSetup.route,
         Destination.Conflicts.route,
-        Destination.ConflictDetail("id").route,
         Destination.LibraryData.route,
         Destination.StatsData.route,
         Destination.Storage.route,
@@ -27,6 +39,8 @@ class ScaffoldVisibilityTest {
         Destination.Data.route,
         Destination.About.route,
     )
+
+    private val detailRoutes = parameterisedDetailRoutes + staticDetailRoutes
 
     @Test
     fun miniPlayerShowsOnEveryDetailRoute() {
