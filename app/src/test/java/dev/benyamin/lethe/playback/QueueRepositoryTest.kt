@@ -11,13 +11,17 @@ import dev.benyamin.lethe.data.db.entity.PlayerStateEntity
 import dev.benyamin.lethe.data.db.entity.QueueItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.util.Clock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.mapIndexed
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -94,18 +98,26 @@ class QueueRepositoryTest {
     @Test
     fun observeEntriesEmitsAfterAFavouriteChanges() = runBlocking {
         queueRepository.replace(listOf("a"))
-        val states = mutableListOf<Boolean>()
-        val job = launch(Dispatchers.Unconfined) {
-            queueRepository.observeEntries().collect { entries ->
-                states += entries.single().track.favourite
-                if (states.size == 2) {
-                    cancel()
+        val firstSeen = CompletableDeferred<Unit>()
+
+        val states = withTimeout(5_000) {
+            coroutineScope {
+                val collecting = async(Dispatchers.Unconfined) {
+                    queueRepository.observeEntries()
+                        .mapIndexed { index, entries ->
+                            if (index == 0) {
+                                firstSeen.complete(Unit)
+                            }
+                            entries.single().track.favourite
+                        }
+                        .take(2)
+                        .toList()
                 }
+                firstSeen.await()
+                trackDao.setFavourite("a", true, 42L)
+                collecting.await()
             }
         }
-
-        trackDao.setFavourite("a", true, 42L)
-        withTimeout(5_000) { job.join() }
 
         assertEquals(listOf(false, true), states)
     }
