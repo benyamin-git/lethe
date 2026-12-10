@@ -131,16 +131,21 @@ fun NowPlayingScreen(
                     .fillMaxWidth(),
             ) {
                 val artworkSize = (maxWidth - 32.dp).coerceAtLeast(96.dp)
+                val verticalPadding = 16.dp
+                // The padding sits inside the scroll container, so the stack
+                // must not add it to its own viewport again.
+                val viewportHeight = (maxHeight - verticalPadding * 2)
+                    .coerceAtLeast(0.dp)
 
                 SpacedColumn(
-                    viewportHeight = maxHeight,
+                    viewportHeight = viewportHeight,
                     minGap = 12.dp,
                     maxGap = 32.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .testTag("now-playing-content")
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                        .padding(horizontal = 16.dp, vertical = verticalPadding),
                 ) {
                     Box(
                         modifier = Modifier.fillMaxWidth(),
