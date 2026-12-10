@@ -139,6 +139,7 @@ fun NowPlayingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
+                        .testTag("now-playing-content")
                         .padding(horizontal = 16.dp, vertical = 16.dp),
                 ) {
                     Box(

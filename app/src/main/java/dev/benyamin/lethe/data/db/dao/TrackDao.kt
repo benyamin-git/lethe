@@ -79,6 +79,13 @@ interface TrackDao {
     @Query("SELECT COUNT(*) FROM tracks WHERE deletedAt IS NULL AND favourite = 1")
     fun observeFavouriteCount(): Flow<Int>
 
+    /**
+     * Favourite ids as their own flow: Room invalidates per table, so queue
+     * queries that only read `queue_items` would not re-emit after a heart tap.
+     */
+    @Query("SELECT id FROM tracks WHERE deletedAt IS NULL AND favourite = 1")
+    fun observeFavouriteIds(): Flow<List<String>>
+
     @Query(
         "UPDATE tracks SET favourite = :favourite, updatedAt = :updatedAt, dirty = 1 " +
             "WHERE id = :id AND deletedAt IS NULL",

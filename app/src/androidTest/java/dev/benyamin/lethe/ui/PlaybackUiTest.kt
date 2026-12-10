@@ -227,6 +227,40 @@ class PlaybackUiTest {
     }
 
     @Test
+    fun nowPlayingDoesNotScrollWhenTheContentFits() {
+        compose.setContent {
+            LetheTheme {
+                Box(modifier = Modifier.size(width = 360.dp, height = 900.dp)) {
+                    NowPlayingScreen(
+                        state = NowPlayingUiState(
+                            track = track(id = "t1", title = "Nightfall"),
+                            isPlaying = false,
+                            positionMs = 0L,
+                            durationMs = 240_000L,
+                        ),
+                        actions = NowPlayingActions(
+                            playPause = {},
+                            next = {},
+                            previous = {},
+                            seek = {},
+                            toggleShuffle = {},
+                            cycleRepeat = {},
+                            openQueue = {},
+                            openTags = {},
+                        ),
+                        onClose = {},
+                    )
+                }
+            }
+        }
+
+        val range = compose.onNodeWithTag("now-playing-content")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+        assertEquals(0f, range.maxValue(), 0.001f)
+    }
+
+    @Test
     fun seekBarPublishesTheDraggedPosition() {
         var seeked = -1L
         compose.setContent {

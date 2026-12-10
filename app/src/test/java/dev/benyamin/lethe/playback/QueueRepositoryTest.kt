@@ -11,10 +11,15 @@ import dev.benyamin.lethe.data.db.entity.PlayerStateEntity
 import dev.benyamin.lethe.data.db.entity.QueueItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.util.Clock
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -84,6 +89,25 @@ class QueueRepositoryTest {
 
         assertEquals(listOf("c", "a"), entries.map { it.track.id })
         assertEquals(listOf(0, 1), entries.map { it.item.originalPosition })
+    }
+
+    @Test
+    fun observeEntriesEmitsAfterAFavouriteChanges() = runBlocking {
+        queueRepository.replace(listOf("a"))
+        val states = mutableListOf<Boolean>()
+        val job = launch(Dispatchers.Unconfined) {
+            queueRepository.observeEntries().collect { entries ->
+                states += entries.single().track.favourite
+                if (states.size == 2) {
+                    cancel()
+                }
+            }
+        }
+
+        trackDao.setFavourite("a", true, 42L)
+        withTimeout(5_000) { job.join() }
+
+        assertEquals(listOf(false, true), states)
     }
 
     @Test
@@ -284,6 +308,7 @@ internal class FakeQueueDao : QueueDao {
 internal class FakeTrackDao : TrackDao {
 
     val tracks = linkedMapOf<String, TrackEntity>()
+    val favouriteIds = MutableStateFlow<List<String>>(emptyList())
 
     override fun observeById(id: String): Flow<TrackEntity?> = flowOf(tracks[id])
 
@@ -315,6 +340,8 @@ internal class FakeTrackDao : TrackDao {
         tracks.values.count { track -> track.favourite && track.deletedAt == null },
     )
 
+    override fun observeFavouriteIds(): Flow<List<String>> = favouriteIds
+
     override suspend fun setFavourite(id: String, favourite: Boolean, updatedAt: Long) {
         tracks[id]?.takeIf { track -> track.deletedAt == null }?.let { track ->
             tracks[id] = track.copy(
@@ -322,6 +349,9 @@ internal class FakeTrackDao : TrackDao {
                 updatedAt = updatedAt,
                 dirty = true,
             )
+            favouriteIds.value = tracks.values
+                .filter { row -> row.favourite && row.deletedAt == null }
+                .map { row -> row.id }
         }
     }
 

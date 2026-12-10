@@ -235,10 +235,20 @@ class FavouritesUiTest {
                 .isNotEmpty()
         }
         compose.onNodeWithTag("favourite-$TRACK_ID").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithContentDescription("Remove from favourites")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        compose.onNodeWithTag("favourite-$TRACK_ID").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithContentDescription("Add to favourites")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
 
-        val row = awaitFavourite()
-        assertTrue(row.favourite)
-        assertTrue(row.dirty)
+        val row = storedTrack()
+        assertFalse(row.favourite)
     }
 
     private fun openSongs() {

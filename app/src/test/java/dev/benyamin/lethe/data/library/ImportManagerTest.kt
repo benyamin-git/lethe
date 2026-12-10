@@ -359,6 +359,12 @@ private class FakeTrackDao : TrackDao {
         tracks.values.count { track -> track.favourite && track.deletedAt == null },
     )
 
+    override fun observeFavouriteIds(): Flow<List<String>> = flowOf(
+        tracks.values
+            .filter { track -> track.favourite && track.deletedAt == null }
+            .map { track -> track.id },
+    )
+
     override suspend fun setFavourite(id: String, favourite: Boolean, updatedAt: Long) {
         tracks[id]?.takeIf { track -> track.deletedAt == null }?.let { track ->
             tracks[id] = track.copy(
