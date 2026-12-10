@@ -39,6 +39,7 @@ data class SearchActions(
     val onSearchSubmitted: (String) -> Unit,
     val clearRecent: () -> Unit,
     val openResult: (SearchTarget) -> Unit,
+    val toggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
 )
 
 @HiltViewModel

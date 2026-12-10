@@ -227,6 +227,9 @@ fun SongsTab(
                             } else {
                                 { actions.downloadTrack(track.id) }
                             },
+                            onToggleFavourite = {
+                                actions.toggleFavourite(track.id, !track.favourite)
+                            },
                         )
                         if (index < items.itemCount - 1) {
                             HorizontalDivider(

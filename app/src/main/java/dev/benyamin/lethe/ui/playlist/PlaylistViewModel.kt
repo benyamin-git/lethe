@@ -27,6 +27,7 @@ data class PlaylistActions(
     val deleteTrack: (String) -> Unit = {},
     val removeFromDevice: (String) -> Unit = {},
     val downloadTrack: (String) -> Unit = {},
+    val toggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
 )
 
 @HiltViewModel

@@ -44,6 +44,7 @@ fun SearchResultGroups(
     results: SearchResults,
     onOpen: (SearchTarget) -> Unit,
     modifier: Modifier = Modifier,
+    onToggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     val colors = LocalLetheColors.current
 
@@ -65,6 +66,9 @@ fun SearchResultGroups(
                             SongRow(
                                 track = song,
                                 onClick = { onOpen(SearchTarget.Song(index)) },
+                                onToggleFavourite = {
+                                    onToggleFavourite(song.id, !song.favourite)
+                                },
                             )
                             if (index < results.songs.lastIndex) {
                                 HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)

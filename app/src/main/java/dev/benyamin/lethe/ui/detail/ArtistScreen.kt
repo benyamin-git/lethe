@@ -138,6 +138,7 @@ fun ArtistScreen(
                         onPlaySong = actions.playSong,
                         selection = selection,
                         selectionActions = selectionActions,
+                        onToggleFavourite = actions.toggleFavourite,
                     )
                 }
             }

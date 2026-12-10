@@ -52,6 +52,7 @@ fun SongRow(
     onDelete: (() -> Unit)? = null,
     onRemoveFromDevice: (() -> Unit)? = null,
     onDownload: (() -> Unit)? = null,
+    onToggleFavourite: (() -> Unit)? = null,
 ) {
     val colors = LocalLetheColors.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -131,6 +132,33 @@ fun SongRow(
             },
             modifier = Modifier.padding(start = 12.dp),
         )
+        if (selected == null && onToggleFavourite != null) {
+            IconButton(
+                onClick = onToggleFavourite,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("favourite-${track.id}"),
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (track.favourite) {
+                            R.drawable.ic_heart_filled
+                        } else {
+                            R.drawable.ic_heart
+                        },
+                    ),
+                    contentDescription = stringResource(
+                        if (track.favourite) {
+                            R.string.favourite_remove
+                        } else {
+                            R.string.favourite_add
+                        },
+                    ),
+                    tint = if (track.favourite) colors.primary else colors.textSecondary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
         if (trailing != null) {
             trailing()
         }

@@ -73,6 +73,7 @@ fun LetheApp() {
         LetheRoot(
             playbackState = playbackState,
             onPlayPause = playbackViewModel::togglePlayPause,
+            onToggleFavourite = playbackViewModel::setFavourite,
             themeMode = settingsState.theme,
             conflictCount = settingsState.sync.conflictCount,
             startDestination = start,
@@ -89,6 +90,7 @@ fun LetheApp() {
 fun LetheRoot(
     playbackState: NowPlayingUiState = NowPlayingUiState(),
     onPlayPause: () -> Unit = {},
+    onToggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
     themeMode: ThemeMode = ThemeMode.System,
     conflictCount: Int = 0,
     startDestination: String = Destination.Library.route,
@@ -154,6 +156,7 @@ fun LetheRoot(
                 selectionActions = selectionActions,
                 onMergeTrack = mergeViewModel::start,
                 onDeleteTrack = bulkEditViewModel::requestTrackDelete,
+                onToggleFavourite = onToggleFavourite,
             )
         }
 

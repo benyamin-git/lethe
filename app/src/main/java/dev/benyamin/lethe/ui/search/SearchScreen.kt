@@ -147,6 +147,7 @@ fun SearchScreen(
                 !state.results.isEmpty -> SearchResultGroups(
                     results = state.results,
                     onOpen = actions.openResult,
+                    onToggleFavourite = actions.toggleFavourite,
                 )
             }
         }

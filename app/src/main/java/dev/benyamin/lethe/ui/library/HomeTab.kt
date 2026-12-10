@@ -277,6 +277,9 @@ fun HomeTab(
                                         index,
                                     )
                                 },
+                                onToggleFavourite = {
+                                    actions.toggleFavourite(track.id, !track.favourite)
+                                },
                             )
                             if (index < home.recentlyAdded.lastIndex) {
                                 HorizontalDivider(

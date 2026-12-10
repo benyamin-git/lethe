@@ -7,4 +7,5 @@ data class QueueActions(
     val move: (Int, Int) -> Unit = { _, _ -> },
     val clear: () -> Unit = {},
     val saveAsPlaylist: (String, String) -> Unit = { _, _ -> },
+    val toggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
 )

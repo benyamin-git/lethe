@@ -95,6 +95,7 @@ fun GenreScreen(
                         onPlaySong = actions.playSong,
                         selection = selection,
                         selectionActions = selectionActions,
+                        onToggleFavourite = actions.toggleFavourite,
                     )
                 }
             }

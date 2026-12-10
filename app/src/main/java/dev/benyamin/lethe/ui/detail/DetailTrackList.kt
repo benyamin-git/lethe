@@ -23,6 +23,7 @@ internal fun LazyListScope.detailTrackItems(
     onPlaySong: (ids: List<String>, startIndex: Int) -> Unit,
     selection: SelectionState,
     selectionActions: SelectionActions,
+    onToggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     val ids = tracks.map { track -> track.id }
     itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
@@ -38,6 +39,9 @@ internal fun LazyListScope.detailTrackItems(
                 }
             },
             onLongClick = { selectionActions.enterSelection(track.id) },
+            onToggleFavourite = {
+                onToggleFavourite(track.id, !track.favourite)
+            },
         )
         if (index < tracks.lastIndex) {
             HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)

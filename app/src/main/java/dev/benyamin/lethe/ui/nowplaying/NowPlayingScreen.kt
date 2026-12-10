@@ -153,23 +153,57 @@ fun NowPlayingScreen(
                             .align(Alignment.CenterHorizontally),
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = track.title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = colors.onSurface,
-                            maxLines = 2,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.now_playing_byline,
-                                track.artist,
-                                track.album,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = track.title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = colors.onSurface,
+                                maxLines = 2,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.now_playing_byline,
+                                    track.artist,
+                                    track.album,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                            )
+                        }
+                        IconButton(
+                            onClick = { actions.toggleFavourite(!track.favourite) },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("now-playing-favourite"),
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    if (track.favourite) {
+                                        R.drawable.ic_heart_filled
+                                    } else {
+                                        R.drawable.ic_heart
+                                    },
+                                ),
+                                contentDescription = stringResource(
+                                    if (track.favourite) {
+                                        R.string.favourite_remove
+                                    } else {
+                                        R.string.favourite_add
+                                    },
+                                ),
+                                tint = if (track.favourite) {
+                                    colors.primary
+                                } else {
+                                    colors.textSecondary
+                                },
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
                     }
 
                     SeekBar(

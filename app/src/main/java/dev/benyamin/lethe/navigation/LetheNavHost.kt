@@ -104,6 +104,7 @@ fun LetheNavHost(
     selectionActions: SelectionActions = SelectionActions(),
     onMergeTrack: (String) -> Unit = {},
     onDeleteTrack: (String) -> Unit = {},
+    onToggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     // Compose animations already follow the system duration scale, but a zero
     // scale should skip route transitions entirely rather than snap a fade.
@@ -171,6 +172,7 @@ fun LetheNavHost(
                     setSongFilter = viewModel::setSongFilter,
                     createPlaylist = viewModel::createPlaylist,
                     openMerge = onMergeTrack,
+                    toggleFavourite = onToggleFavourite,
                 ),
                 selection = selection,
                 selectionActions = selectionActions,
@@ -186,6 +188,7 @@ fun LetheNavHost(
                     play = viewModel::play,
                     shuffle = viewModel::shuffle,
                     playSong = viewModel::playSong,
+                    toggleFavourite = onToggleFavourite,
                 ),
                 onBack = { navController.popBackStack() },
                 selection = selection,
@@ -208,6 +211,7 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    toggleFavourite = onToggleFavourite,
                 ),
                 onBack = { navController.popBackStack() },
                 selection = selection,
@@ -224,6 +228,7 @@ fun LetheNavHost(
                     play = viewModel::play,
                     shuffle = viewModel::shuffle,
                     playSong = viewModel::playSong,
+                    toggleFavourite = onToggleFavourite,
                 ),
                 onBack = { navController.popBackStack() },
                 selection = selection,
@@ -243,6 +248,7 @@ fun LetheNavHost(
                     openFolder = { path ->
                         navController.navigate(Destination.Folder(path).route)
                     },
+                    toggleFavourite = onToggleFavourite,
                 ),
                 onBack = { navController.popBackStack() },
                 selection = selection,
@@ -265,6 +271,7 @@ fun LetheNavHost(
                     remove = viewModel::remove,
                     openMerge = onMergeTrack,
                     deleteTrack = onDeleteTrack,
+                    toggleFavourite = onToggleFavourite,
                 ),
                 onBack = { navController.popBackStack() },
             )
@@ -304,6 +311,7 @@ fun LetheNavHost(
                             }
                         }
                     },
+                    toggleFavourite = onToggleFavourite,
                 ),
             )
         }
@@ -614,6 +622,11 @@ fun LetheNavHost(
                             }
                         }
                     },
+                    toggleFavourite = { favourite ->
+                        state.track?.let { track ->
+                            viewModel.setFavourite(track.id, favourite)
+                        }
+                    },
                 ),
                 onClose = { navController.popBackStack() },
             )
@@ -663,6 +676,7 @@ fun LetheNavHost(
                             }
                         }
                     },
+                    toggleFavourite = onToggleFavourite,
                 ),
             )
         }

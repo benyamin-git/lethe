@@ -10,6 +10,7 @@ data class DetailActions(
     val playSong: (ids: List<String>, startIndex: Int) -> Unit,
     val openAlbum: (String) -> Unit = {},
     val openFolder: (String) -> Unit = {},
+    val toggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
 )
 
 /** Queues the whole detail list from its first track, then applies the mode. */

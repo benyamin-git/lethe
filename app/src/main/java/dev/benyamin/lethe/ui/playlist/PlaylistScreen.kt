@@ -274,6 +274,12 @@ fun PlaylistScreen(
                                         actions.removeFromDevice(item.track.id)
                                     },
                                     onDownload = { actions.downloadTrack(item.track.id) },
+                                    onToggleFavourite = {
+                                        actions.toggleFavourite(
+                                            item.track.id,
+                                            !item.track.favourite,
+                                        )
+                                    },
                                 )
                             }
                             if (index < detail.items.lastIndex) {

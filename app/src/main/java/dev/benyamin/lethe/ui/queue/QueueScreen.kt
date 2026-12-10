@@ -269,6 +269,9 @@ fun QueueScreen(
                                     draggingItemId = null
                                     dragOffset = 0f
                                 },
+                                onToggleFavourite = { favourite ->
+                                    actions.toggleFavourite(item.track.id, favourite)
+                                },
                                 onRemove = { actions.remove(item.itemId) },
                                 onMoveUp = if (index > 0) {
                                     { actions.move(index, index - 1) }
@@ -436,6 +439,7 @@ private fun QueueRow(
     onDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
     onDragCancel: () -> Unit,
+    onToggleFavourite: (Boolean) -> Unit,
     onRemove: () -> Unit,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
@@ -567,6 +571,31 @@ private fun QueueRow(
             style = MaterialTheme.typography.labelMedium,
             color = colors.textSecondary,
         )
+        IconButton(
+            onClick = { onToggleFavourite(!item.track.favourite) },
+            modifier = Modifier
+                .size(48.dp)
+                .testTag("favourite-${item.track.id}"),
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (item.track.favourite) {
+                        R.drawable.ic_heart_filled
+                    } else {
+                        R.drawable.ic_heart
+                    },
+                ),
+                contentDescription = stringResource(
+                    if (item.track.favourite) {
+                        R.string.favourite_remove
+                    } else {
+                        R.string.favourite_add
+                    },
+                ),
+                tint = if (item.track.favourite) colors.primary else colors.textSecondary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
         IconButton(
             onClick = onRemove,
             modifier = Modifier

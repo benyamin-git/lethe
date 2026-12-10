@@ -122,6 +122,7 @@ fun FolderScreen(
                             onPlaySong = actions.playSong,
                             selection = selection,
                             selectionActions = selectionActions,
+                            onToggleFavourite = actions.toggleFavourite,
                         )
                     }
                 }

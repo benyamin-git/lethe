@@ -37,6 +37,7 @@ data class NowPlayingActions(
     val cycleRepeat: () -> Unit,
     val openQueue: () -> Unit,
     val openTags: () -> Unit,
+    val toggleFavourite: (Boolean) -> Unit = {},
 )
 
 @HiltViewModel
@@ -99,6 +100,12 @@ class NowPlayingViewModel @Inject constructor(
 
     fun cycleRepeat() {
         playbackController.cycleRepeat()
+    }
+
+    fun setFavourite(trackId: String, favourite: Boolean) {
+        viewModelScope.launch {
+            libraryRepository.setFavourite(trackId, favourite)
+        }
     }
 
     fun dismissUnavailable() {
