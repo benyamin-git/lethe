@@ -156,6 +156,7 @@ fun LetheRoot(
                 startDestination = startDestination,
                 selection = bulkState.selection,
                 selectionActions = selectionActions,
+                folderMarks = bulkState.folderMarks,
                 onMergeTrack = mergeViewModel::start,
                 onDeleteTrack = bulkEditViewModel::requestTrackDelete,
                 onToggleFavourite = onToggleFavourite,

@@ -1,7 +1,9 @@
 package dev.benyamin.lethe.ui.library
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -16,6 +18,7 @@ import dev.benyamin.lethe.data.library.FolderSummary
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.FolderRow
 import dev.benyamin.lethe.ui.components.ListPanel
+import dev.benyamin.lethe.ui.components.SelectionHeader
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 @Composable
@@ -23,6 +26,9 @@ fun FoldersTab(
     folders: List<FolderSummary>,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
+    selection: SelectionState = SelectionState(),
+    selectionActions: SelectionActions = SelectionActions(),
+    folderMarks: Map<String, Set<String>> = emptyMap(),
 ) {
     if (folders.isEmpty()) {
         EmptyState(
@@ -34,23 +40,68 @@ fun FoldersTab(
 
     val colors = LocalLetheColors.current
 
-    ListPanel(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-    ) {
-        LazyColumn(
+    Column(modifier = modifier.fillMaxSize()) {
+        if (selection.active) {
+            SelectionHeader(
+                count = selection.count,
+                onClose = selectionActions.clear,
+                onSelectAll = {
+                    selectionActions.selectFolders(folders.map { folder -> folder.path })
+                },
+            )
+        }
+        ListPanel(
             modifier = Modifier
-                .fillMaxSize()
-                .testTag("library-folders"),
-            contentPadding = PaddingValues(vertical = 4.dp),
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         ) {
-            itemsIndexed(folders, key = { _, folder -> folder.path }) { index, folder ->
-                FolderRow(folder = folder, onClick = { onOpen(folder.path) })
-                if (index < folders.lastIndex) {
-                    HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("library-folders"),
+                contentPadding = PaddingValues(vertical = 4.dp),
+            ) {
+                itemsIndexed(folders, key = { _, folder -> folder.path }) { index, folder ->
+                    FolderRow(
+                        folder = folder,
+                        onClick = {
+                            if (selection.active) {
+                                selectionActions.toggleFolder(folder.path)
+                            } else {
+                                onOpen(folder.path)
+                            }
+                        },
+                        onLongClick = {
+                            selectionActions.enterFolderSelection(folder.path)
+                        },
+                        selected = folderSelectionState(
+                            selection = selection,
+                            folderMarks = folderMarks,
+                            path = folder.path,
+                        ),
+                    )
+                    if (index < folders.lastIndex) {
+                        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+                    }
                 }
             }
         }
     }
+}
+
+/**
+ * `null` outside selection mode, otherwise whether every track under [path] is
+ * selected. A subtree that has not been resolved yet reads as unselected.
+ */
+internal fun folderSelectionState(
+    selection: SelectionState,
+    folderMarks: Map<String, Set<String>>,
+    path: String,
+): Boolean? {
+    if (!selection.active) {
+        return null
+    }
+    val ids = folderMarks[path] ?: return false
+    return ids.isNotEmpty() && ids.all { id -> id in selection.selectedIds }
 }

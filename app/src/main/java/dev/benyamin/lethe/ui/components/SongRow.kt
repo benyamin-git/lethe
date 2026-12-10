@@ -242,7 +242,7 @@ fun SongRow(
 }
 
 @Composable
-private fun SelectionCheckbox(
+internal fun SelectionCheckbox(
     selected: Boolean,
     modifier: Modifier = Modifier,
 ) {

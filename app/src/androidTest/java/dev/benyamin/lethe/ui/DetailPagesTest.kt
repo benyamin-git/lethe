@@ -1,9 +1,13 @@
 package dev.benyamin.lethe.ui
 
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -93,6 +97,27 @@ class DetailPagesTest {
 
         compose.onNodeWithTag("song-row-two").performClick()
         compose.waitUntil(5_000) { queuedIds() == listOf("one", "two") }
+    }
+
+    @Test
+    fun selectingASubfolderInsideAFolderPageSelectsItsTracks() {
+        compose.setContent { LetheRoot() }
+
+        selectTab("folders")
+        compose.onNodeWithTag("folder-row-Root").performClick()
+        compose.onNodeWithTag("folder-screen").assertExists()
+
+        compose.onNodeWithTag("folder-row-Root/Sub").performTouchInput { longClick() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("selection-count").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("selection-count").assertTextEquals("2 selected")
+
+        compose.onNodeWithTag("folder-row-Root/Sub").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("selection-header").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("folder-screen").assertExists()
     }
 
     private fun selectTab(tab: String) {

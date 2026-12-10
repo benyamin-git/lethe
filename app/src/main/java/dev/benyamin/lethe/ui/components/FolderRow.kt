@@ -1,6 +1,6 @@
 package dev.benyamin.lethe.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +29,8 @@ fun FolderRow(
     folder: FolderSummary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selected: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val colors = LocalLetheColors.current
 
@@ -36,11 +38,21 @@ fun FolderRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
             .testTag("folder-row-${folder.path}")
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selected != null) {
+            SelectionCheckbox(
+                selected = selected,
+                modifier = Modifier.padding(end = 12.dp),
+            )
+        }
         Artwork(
             artworkHash = null,
             title = folder.displayName,

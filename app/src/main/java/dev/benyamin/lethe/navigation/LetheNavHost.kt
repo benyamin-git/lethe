@@ -102,6 +102,7 @@ fun LetheNavHost(
     startDestination: String,
     selection: SelectionState = SelectionState(),
     selectionActions: SelectionActions = SelectionActions(),
+    folderMarks: Map<String, Set<String>> = emptyMap(),
     onMergeTrack: (String) -> Unit = {},
     onDeleteTrack: (String) -> Unit = {},
     onToggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
@@ -177,6 +178,7 @@ fun LetheNavHost(
                 ),
                 selection = selection,
                 selectionActions = selectionActions,
+                folderMarks = folderMarks,
             )
         }
         composable(ALBUM_ROUTE) {
@@ -254,6 +256,7 @@ fun LetheNavHost(
                 onBack = { navController.popBackStack() },
                 selection = selection,
                 selectionActions = selectionActions,
+                folderMarks = folderMarks,
             )
         }
         composable(PLAYLIST_ROUTE) {

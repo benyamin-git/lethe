@@ -45,6 +45,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     selection: SelectionState = SelectionState(),
     selectionActions: SelectionActions = SelectionActions(),
+    folderMarks: Map<String, Set<String>> = emptyMap(),
 ) {
     val colors = LocalLetheColors.current
     var creatingPlaylist by rememberSaveable { mutableStateOf(false) }
@@ -144,6 +145,9 @@ fun LibraryScreen(
                 LibraryTab.Folders -> FoldersTab(
                     folders = state.folders,
                     onOpen = actions.openFolder,
+                    selection = selection,
+                    selectionActions = selectionActions,
+                    folderMarks = folderMarks,
                 )
             }
         }
@@ -151,7 +155,8 @@ fun LibraryScreen(
         if (
             selection.active &&
             (state.selectedTab == LibraryTab.Songs ||
-                state.selectedTab == LibraryTab.Favourites)
+                state.selectedTab == LibraryTab.Favourites ||
+                state.selectedTab == LibraryTab.Folders)
         ) {
             SelectionBar(
                 onEditTags = selectionActions.editTags,

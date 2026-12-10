@@ -23,9 +23,10 @@ import dev.benyamin.lethe.ui.components.PlayShuffleRow
 import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.SelectionBar
 import dev.benyamin.lethe.ui.components.SelectionHeader
+import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.library.SelectionActions
 import dev.benyamin.lethe.ui.library.SelectionState
-import dev.benyamin.lethe.ui.components.formatCount
+import dev.benyamin.lethe.ui.library.folderSelectionState
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 @Composable
@@ -36,6 +37,7 @@ fun FolderScreen(
     modifier: Modifier = Modifier,
     selection: SelectionState = SelectionState(),
     selectionActions: SelectionActions = SelectionActions(),
+    folderMarks: Map<String, Set<String>> = emptyMap(),
 ) {
     val colors = LocalLetheColors.current
 
@@ -100,7 +102,21 @@ fun FolderScreen(
                         ) { index, folder ->
                             FolderRow(
                                 folder = folder,
-                                onClick = { actions.openFolder(folder.path) },
+                                onClick = {
+                                    if (selection.active) {
+                                        selectionActions.toggleFolder(folder.path)
+                                    } else {
+                                        actions.openFolder(folder.path)
+                                    }
+                                },
+                                onLongClick = {
+                                    selectionActions.enterFolderSelection(folder.path)
+                                },
+                                selected = folderSelectionState(
+                                    selection = selection,
+                                    folderMarks = folderMarks,
+                                    path = folder.path,
+                                ),
                             )
                             if (index < state.subfolders.lastIndex) {
                                 HorizontalDivider(

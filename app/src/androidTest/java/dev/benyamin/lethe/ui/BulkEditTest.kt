@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -14,6 +15,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dev.benyamin.lethe.HiltTestActivity
 import dev.benyamin.lethe.data.db.LetheDatabase
+import dev.benyamin.lethe.data.db.entity.FolderEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.ui.LetheRoot
@@ -57,6 +59,7 @@ class BulkEditTest {
     @After
     fun tearDown() = runBlocking {
         database.trackDao().deleteTracks(SEEDED_IDS)
+        database.folderDao().deleteAll()
         SEEDED_IDS.forEach { id ->
             storage.fileFor("Bulk/$id.flac").delete()
         }
@@ -140,6 +143,135 @@ class BulkEditTest {
     }
 
     @Test
+    fun longPressingAFolderSelectsItsWholeSubtreeAndBulkEditsIt() {
+        seed(
+            track(
+                id = "folder-direct",
+                title = "Direct Song",
+                album = "Old Album",
+                relativePath = "Bulk/direct.flac",
+            ),
+            track(
+                id = "folder-nested",
+                title = "Nested Song",
+                album = "Old Album",
+                relativePath = "Bulk/Sub/nested.flac",
+            ),
+        )
+        seedFolders(
+            folder(path = "Bulk", trackCount = 2),
+            folder(path = "Bulk/Sub", trackCount = 1),
+        )
+        compose.setContent { LetheRoot() }
+
+        selectFoldersTab()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("folder-row-Bulk").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("folder-row-Bulk").performTouchInput { longClick() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("selection-count").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("selection-count").assertTextEquals("2 selected")
+
+        compose.onNodeWithTag("selection-edit").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("bulk-toggle-album").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("bulk-toggle-album").performClick()
+        compose.onNodeWithTag("bulk-field-album").performTextInput("Folder Album")
+        compose.onNodeWithTag("bulk-apply").performClick()
+
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("selection-header").fetchSemanticsNodes().isEmpty()
+        }
+
+        runBlocking {
+            val direct = checkNotNull(database.trackDao().getById("folder-direct"))
+            val nested = checkNotNull(database.trackDao().getById("folder-nested"))
+            assertEquals("Folder Album", direct.album)
+            assertEquals("Folder Album", nested.album)
+        }
+    }
+
+    @Test
+    fun tappingTheSelectedFolderAgainClearsTheSubtree() {
+        seed(
+            track(
+                id = "folder-direct",
+                title = "Direct Song",
+                relativePath = "Bulk/direct.flac",
+            ),
+            track(
+                id = "folder-nested",
+                title = "Nested Song",
+                relativePath = "Bulk/Sub/nested.flac",
+            ),
+        )
+        seedFolders(
+            folder(path = "Bulk", trackCount = 2),
+            folder(path = "Bulk/Sub", trackCount = 1),
+        )
+        compose.setContent { LetheRoot() }
+
+        selectFoldersTab()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("folder-row-Bulk").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("folder-row-Bulk").performTouchInput { longClick() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("selection-count").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("selection-count").assertTextEquals("2 selected")
+
+        compose.onNodeWithTag("folder-row-Bulk").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("selection-header").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("folder-screen").assertDoesNotExist()
+        compose.onNodeWithTag("library-header").assertExists()
+    }
+
+    @Test
+    fun tappingAnotherFolderWhileSelectingAddsItsTracksWithoutNavigating() {
+        seed(
+            track(
+                id = "folder-direct",
+                title = "Direct Song",
+                relativePath = "Bulk/direct.flac",
+            ),
+            track(
+                id = "folder-other",
+                title = "Other Song",
+                relativePath = "Other/other.flac",
+            ),
+        )
+        seedFolders(
+            folder(path = "Bulk", trackCount = 1),
+            folder(path = "Other", trackCount = 1),
+        )
+        compose.setContent { LetheRoot() }
+
+        selectFoldersTab()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("folder-row-Bulk").fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithTag("folder-row-Other").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("folder-row-Bulk").performTouchInput { longClick() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("selection-count").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("selection-count").assertTextEquals("1 selected")
+
+        compose.onNodeWithTag("folder-row-Other").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("2 selected").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("selection-count").assertTextEquals("2 selected")
+        compose.onNodeWithTag("folder-screen").assertDoesNotExist()
+    }
+
+    @Test
     fun deletingASelectionRemovesRowsAndMirroredFiles() {
         val firstPath = "Bulk/delete-one.flac"
         val secondPath = "Bulk/delete-two.flac"
@@ -181,6 +313,24 @@ class BulkEditTest {
         compose.onNodeWithTag("library-tab-songs")
             .performScrollTo()
             .performClick()
+    }
+
+    private fun selectFoldersTab() {
+        compose.onNodeWithTag("library-tab-folders")
+            .performScrollTo()
+            .performClick()
+    }
+
+    private fun folder(path: String, trackCount: Int) = FolderEntity(
+        path = path,
+        importRoot = path.substringBefore('/'),
+        relativePath = path.substringAfter('/', missingDelimiterValue = ""),
+        displayName = path.substringAfterLast('/'),
+        trackCount = trackCount,
+    )
+
+    private fun seedFolders(vararg folders: FolderEntity) = runBlocking {
+        database.folderDao().upsertAll(folders.toList())
     }
 
     private fun seed(vararg tracks: TrackEntity) = runBlocking {
@@ -233,6 +383,9 @@ class BulkEditTest {
             "detail-two",
             "delete-one",
             "delete-two",
+            "folder-direct",
+            "folder-nested",
+            "folder-other",
         )
     }
 }
