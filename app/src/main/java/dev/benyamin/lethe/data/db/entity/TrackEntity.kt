@@ -52,4 +52,5 @@ data class TrackEntity(
      * playback keeps working while a conflict or tag rewrite is resolved.
      */
     val downloadHash: String? = null,
+    val favourite: Boolean = false,
 )

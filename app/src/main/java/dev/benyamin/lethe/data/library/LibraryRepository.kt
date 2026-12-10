@@ -7,6 +7,7 @@ import androidx.paging.map
 import dev.benyamin.lethe.data.db.dao.FolderDao
 import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
+import dev.benyamin.lethe.util.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ class LibraryRepository @Inject constructor(
     private val folderDao: FolderDao,
     private val storage: LibraryStorage,
     private val folderIndexer: FolderIndexer,
+    private val clock: Clock,
 ) {
 
     fun songs(sort: SongSort, filter: SongFilter): Flow<PagingData<Track>> = Pager(
@@ -41,6 +43,15 @@ class LibraryRepository @Inject constructor(
 
     fun recentlyAdded(limit: Int): Flow<List<Track>> = trackDao.observeRecentlyAdded(limit)
         .map { rows -> rows.map { it.toTrack() } }
+
+    fun favourites(): Flow<List<Track>> = trackDao.observeFavourites()
+        .map { rows -> rows.map { it.toTrack() } }
+
+    fun favouriteCount(): Flow<Int> = trackDao.observeFavouriteCount()
+
+    suspend fun setFavourite(trackId: String, favourite: Boolean) = withContext(Dispatchers.IO) {
+        trackDao.setFavourite(trackId, favourite, clock.now())
+    }
 
     fun albumTracks(key: String): Flow<List<Track>> = trackDao.observeAlbumTracks(key)
         .map { rows -> rows.map { it.toTrack() } }

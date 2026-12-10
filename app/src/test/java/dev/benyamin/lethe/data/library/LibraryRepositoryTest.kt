@@ -11,10 +11,12 @@ import dev.benyamin.lethe.data.db.entity.FolderEntity
 import dev.benyamin.lethe.data.playlistSummaryRow
 import dev.benyamin.lethe.data.trackEntity
 import dev.benyamin.lethe.data.trackRecord
+import dev.benyamin.lethe.util.Clock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryRepositoryTest {
@@ -195,16 +197,55 @@ class LibraryRepositoryTest {
         assertEquals(listOf("Root"), repository.folders().first().map { it.displayName })
     }
 
+    @Test
+    fun favouritesAreTitleSortedAndCountOnlyLiveTracks() = runBlocking {
+        val dao = FakeTrackDao().apply {
+            storedById["zebra"] = trackEntity(id = "zebra", title = "Zebra").copy(favourite = true)
+            storedById["apple"] = trackEntity(id = "apple", title = "Apple").copy(favourite = true)
+            storedById["plain"] = trackEntity(id = "plain", title = "Middle").copy(favourite = false)
+            storedById["gone"] = trackEntity(id = "gone", title = "Deleted")
+                .copy(favourite = true, deletedAt = 500L)
+        }
+        val repository = testRepository(dao)
+
+        assertEquals(
+            listOf("apple", "zebra"),
+            repository.favourites().first().map { it.id },
+        )
+        assertEquals(2, repository.favouriteCount().first())
+    }
+
+    @Test
+    fun setFavouriteMarksTheTrackDirtyAndAdvancesUpdatedAt() = runBlocking {
+        val dao = FakeTrackDao().apply {
+            storedById["track"] = trackEntity(id = "track", addedAt = 1_000L).copy(
+                favourite = false,
+                dirty = false,
+                updatedAt = 1_000L,
+            )
+        }
+        val repository = testRepository(dao, clock = Clock { 42_000L })
+
+        repository.setFavourite("track", true)
+
+        val updated = dao.storedById.getValue("track")
+        assertTrue(updated.favourite)
+        assertTrue(updated.dirty)
+        assertEquals(42_000L, updated.updatedAt)
+    }
+
     private fun testRepository(
         trackDao: FakeTrackDao,
         playlistDao: FakePlaylistDao = FakePlaylistDao(),
         folderDao: FakeFolderDao = FakeFolderDao(),
+        clock: Clock = Clock { 1_000L },
     ) = LibraryRepository(
         trackDao = trackDao,
         playlistDao = playlistDao,
         folderDao = folderDao,
         storage = RepositoryTestStorage(),
         folderIndexer = FolderIndexer(trackDao, folderDao),
+        clock = clock,
     )
 }
 

@@ -23,6 +23,7 @@ import dev.benyamin.lethe.dev.SeedDatabase
 import dev.benyamin.lethe.ui.library.LibraryActions
 import dev.benyamin.lethe.ui.library.SongsTab
 import dev.benyamin.lethe.ui.theme.LetheTheme
+import dev.benyamin.lethe.util.Clock
 import kotlin.system.measureTimeMillis
 import kotlinx.coroutines.runBlocking
 import org.junit.AfterClass
@@ -157,6 +158,7 @@ class LibraryPerfTest {
                 folderDao = folderDao,
                 storage = AndroidLibraryStorage(context),
                 folderIndexer = FolderIndexer(database.trackDao(), folderDao),
+                clock = Clock.System,
             )
             search = SearchRepository(database.trackFtsDao(), database.playlistDao())
             runBlocking { SeedDatabase.seed(database) }

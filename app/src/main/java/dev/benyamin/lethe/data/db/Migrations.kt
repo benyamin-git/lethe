@@ -33,3 +33,7 @@ val MIGRATION_2_3 = Migration(2, 3) { connection ->
 val MIGRATION_3_4 = Migration(3, 4) { connection ->
     connection.execSQL("ALTER TABLE `tracks` ADD COLUMN `downloadHash` TEXT")
 }
+
+val MIGRATION_4_5 = Migration(4, 5) { connection ->
+    connection.execSQL("ALTER TABLE `tracks` ADD COLUMN `favourite` INTEGER NOT NULL DEFAULT 0")
+}

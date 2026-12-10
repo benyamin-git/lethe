@@ -70,6 +70,27 @@ interface TrackDao {
             EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id) AS isExcluded,
             (t.filePath = '') AS isMissing
         FROM tracks t
+        WHERE t.deletedAt IS NULL AND t.favourite = 1
+        ORDER BY t.title COLLATE NOCASE
+        """,
+    )
+    fun observeFavourites(): Flow<List<TrackRecord>>
+
+    @Query("SELECT COUNT(*) FROM tracks WHERE deletedAt IS NULL AND favourite = 1")
+    fun observeFavouriteCount(): Flow<Int>
+
+    @Query(
+        "UPDATE tracks SET favourite = :favourite, updatedAt = :updatedAt, dirty = 1 " +
+            "WHERE id = :id AND deletedAt IS NULL",
+    )
+    suspend fun setFavourite(id: String, favourite: Boolean, updatedAt: Long)
+
+    @Query(
+        """
+        SELECT t.*,
+            EXISTS(SELECT 1 FROM exclusions e WHERE e.trackId = t.id) AS isExcluded,
+            (t.filePath = '') AS isMissing
+        FROM tracks t
         WHERE t.deletedAt IS NULL
             AND (COALESCE(NULLIF(t.albumArtist, ''), t.artist) || '|' || t.album) = :key
         ORDER BY COALESCE(t.discNo, 0) ASC,

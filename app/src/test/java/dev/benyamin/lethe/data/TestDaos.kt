@@ -157,6 +157,33 @@ class FakeTrackDao(
         return flowOf(folderTrackRecords)
     }
 
+    override fun observeFavourites(): Flow<List<TrackRecord>> = flowOf(
+        storedById.values
+            .filter { track -> track.favourite && track.deletedAt == null }
+            .sortedBy { track -> track.title.lowercase() }
+            .map { track ->
+                TrackRecord(
+                    track = track,
+                    isExcluded = false,
+                    isMissing = track.filePath.isBlank(),
+                )
+            },
+    )
+
+    override fun observeFavouriteCount(): Flow<Int> = flowOf(
+        storedById.values.count { track -> track.favourite && track.deletedAt == null },
+    )
+
+    override suspend fun setFavourite(id: String, favourite: Boolean, updatedAt: Long) {
+        storedById[id]?.takeIf { track -> track.deletedAt == null }?.let { track ->
+            storedById[id] = track.copy(
+                favourite = favourite,
+                updatedAt = updatedAt,
+                dirty = true,
+            )
+        }
+    }
+
     override suspend fun getRelativePaths(): List<String> = relativePaths
 
     override suspend fun deletePlaylistItems(ids: List<String>) = Unit
