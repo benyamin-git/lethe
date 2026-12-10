@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
@@ -33,15 +35,23 @@ fun FolderRow(
     onLongClick: (() -> Unit)? = null,
 ) {
     val colors = LocalLetheColors.current
+    val isSelected = selected
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .combinedClickable(
-                role = Role.Button,
+                role = if (isSelected == null) Role.Button else Role.Checkbox,
                 onClick = onClick,
                 onLongClick = onLongClick,
+            )
+            .then(
+                if (isSelected == null) {
+                    Modifier
+                } else {
+                    Modifier.semantics { this.selected = isSelected }
+                },
             )
             .testTag("folder-row-${folder.path}")
             .padding(horizontal = 8.dp, vertical = 8.dp),

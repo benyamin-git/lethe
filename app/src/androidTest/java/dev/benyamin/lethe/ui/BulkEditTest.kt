@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.ui
 
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -223,6 +224,7 @@ class BulkEditTest {
             compose.onAllNodesWithTag("selection-count").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("selection-count").assertTextEquals("2 selected")
+        compose.onNodeWithTag("folder-row-Bulk").assertIsSelected()
 
         compose.onNodeWithTag("folder-row-Bulk").performClick()
         compose.waitUntil(5_000) {
