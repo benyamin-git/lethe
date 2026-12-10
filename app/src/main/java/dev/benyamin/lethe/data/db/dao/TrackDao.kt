@@ -161,6 +161,15 @@ interface TrackDao {
     @Query("SELECT relativePath FROM tracks WHERE deletedAt IS NULL")
     suspend fun getRelativePaths(): List<String>
 
+    @Query(
+        """
+        SELECT id FROM tracks
+        WHERE deletedAt IS NULL
+            AND substr(relativePath, 1, length(:folder) + 1) = :folder || '/'
+        """,
+    )
+    suspend fun getIdsUnderFolder(folder: String): List<String>
+
     @Query("SELECT COUNT(*) FROM tracks WHERE deletedAt IS NULL")
     fun observeCount(): Flow<Int>
 

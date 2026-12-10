@@ -117,6 +117,9 @@ fun LetheRoot(
         writeTags = bulkEditViewModel::writeTags,
         addToPlaylist = bulkEditViewModel::openPlaylistPicker,
         requestDelete = bulkEditViewModel::requestDelete,
+        enterFolderSelection = bulkEditViewModel::enterFolderSelection,
+        toggleFolder = bulkEditViewModel::toggleFolder,
+        selectFolders = bulkEditViewModel::selectFolders,
     )
 
     BackHandler(

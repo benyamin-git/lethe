@@ -8,8 +8,8 @@ import javax.inject.Singleton
 
 /**
  * Rebuilds the folder tree from track paths. Every directory that contains a
- * track, plus each ancestor needed to reach it, gets one row with its direct
- * track count.
+ * track, plus each ancestor needed to reach it, gets one row whose count is the
+ * number of tracks in that directory and everything below it.
  */
 @Singleton
 class FolderIndexer @Inject constructor(
@@ -18,21 +18,15 @@ class FolderIndexer @Inject constructor(
 ) {
 
     suspend fun rebuild() {
-        val directCounts = mutableMapOf<String, Int>()
+        val counts = mutableMapOf<String, Int>()
         trackDao.getRelativePaths().forEach { relativePath ->
             val separator = relativePath.lastIndexOf('/')
             if (separator <= 0) {
                 return@forEach
             }
-            val directory = relativePath.substring(0, separator)
-            directCounts[directory] = (directCounts[directory] ?: 0) + 1
-        }
-
-        val directories = sortedSetOf<String>()
-        directCounts.keys.forEach { directory ->
-            var current = directory
+            var current = relativePath.substring(0, separator)
             while (current.isNotEmpty()) {
-                directories += current
+                counts[current] = (counts[current] ?: 0) + 1
                 val parentSeparator = current.lastIndexOf('/')
                 current = if (parentSeparator > 0) {
                     current.substring(0, parentSeparator)
@@ -43,13 +37,13 @@ class FolderIndexer @Inject constructor(
         }
 
         folderDao.replaceAll(
-            directories.map { path ->
+            counts.keys.sorted().map { path ->
                 FolderEntity(
                     path = path,
                     importRoot = path.substringBefore('/'),
                     relativePath = path.substringAfter('/', missingDelimiterValue = ""),
                     displayName = path.substringAfterLast('/'),
-                    trackCount = directCounts[path] ?: 0,
+                    trackCount = counts.getValue(path),
                 )
             },
         )

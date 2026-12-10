@@ -444,6 +444,13 @@ private class FakeTrackDao : TrackDao {
     override suspend fun getRelativePaths(): List<String> =
         tracks.values.map { it.relativePath }
 
+    override suspend fun getIdsUnderFolder(folder: String): List<String> =
+        tracks.values
+            .filter { track ->
+                track.deletedAt == null && track.relativePath.startsWith("$folder/")
+            }
+            .map { track -> track.id }
+
     override suspend fun deletePlaylistItems(ids: List<String>) = Unit
     override suspend fun deleteQueueItems(ids: List<String>) = Unit
     override suspend fun deleteExclusions(ids: List<String>) = Unit

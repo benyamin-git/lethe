@@ -3,6 +3,7 @@ package dev.benyamin.lethe.ui.tags
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.library.DeleteManager
 import dev.benyamin.lethe.data.library.DeleteResult
 import dev.benyamin.lethe.data.library.DeleteScope
@@ -11,8 +12,10 @@ import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.tags.TagPatch
 import dev.benyamin.lethe.data.tags.TagRepository
 import dev.benyamin.lethe.ui.library.SelectionState
+import dev.benyamin.lethe.ui.library.toggleIds
 import dev.benyamin.lethe.work.TagWriteScheduler
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class BulkEditError {
     ApplyFailed,
@@ -40,6 +44,7 @@ data class BulkEditUiState(
     val playlistError: Boolean = false,
     val busy: Boolean = false,
     val error: BulkEditError? = null,
+    val folderMarks: Map<String, Set<String>> = emptyMap(),
 )
 
 /** A pending "add anyway?" confirmation for tracks already in a playlist. */
@@ -60,6 +65,7 @@ class BulkEditViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val deleteManager: DeleteManager,
     private val tagWriteScheduler: TagWriteScheduler,
+    private val trackDao: TrackDao,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(BulkEditUiState())
@@ -113,6 +119,69 @@ class BulkEditViewModel @Inject constructor(
         }
     }
 
+    fun enterFolderSelection(folderPath: String) {
+        viewModelScope.launch {
+            val ids = resolveFolder(folderPath)
+            if (ids.isEmpty()) {
+                return@launch
+            }
+            mutableState.update { state ->
+                state.copy(
+                    selection = SelectionState(active = true, selectedIds = ids),
+                    folderMarks = state.folderMarks + (folderPath to ids),
+                    error = null,
+                )
+            }
+        }
+    }
+
+    fun toggleFolder(folderPath: String) {
+        viewModelScope.launch {
+            val ids = mutableState.value.folderMarks[folderPath]
+                ?: resolveFolder(folderPath)
+            if (ids.isEmpty()) {
+                return@launch
+            }
+            mutableState.update { state ->
+                val selection = state.selection.toggleIds(ids)
+                state.copy(
+                    selection = selection,
+                    folderMarks = state.folderMarks + (folderPath to ids),
+                    editing = state.editing && selection.active,
+                    confirmingDelete = state.confirmingDelete && selection.active,
+                )
+            }
+        }
+    }
+
+    fun selectFolders(folderPaths: List<String>) {
+        viewModelScope.launch {
+            val marks = withContext(Dispatchers.IO) {
+                folderPaths
+                    .associateWith { path ->
+                        trackDao.getIdsUnderFolder(path).toSet()
+                    }
+                    .filterValues { ids -> ids.isNotEmpty() }
+            }
+            val ids = marks.values.flatten().toSet()
+            mutableState.update { state ->
+                state.copy(
+                    selection = SelectionState(
+                        active = ids.isNotEmpty(),
+                        selectedIds = ids,
+                    ),
+                    folderMarks = state.folderMarks + marks,
+                    error = null,
+                )
+            }
+        }
+    }
+
+    private suspend fun resolveFolder(folderPath: String): Set<String> =
+        withContext(Dispatchers.IO) {
+            trackDao.getIdsUnderFolder(folderPath).toSet()
+        }
+
     fun clearSelection() {
         mutableState.update { state ->
             state.copy(
@@ -128,6 +197,7 @@ class BulkEditViewModel @Inject constructor(
                 duplicatePrompt = null,
                 playlistError = false,
                 error = null,
+                folderMarks = emptyMap(),
             )
         }
     }

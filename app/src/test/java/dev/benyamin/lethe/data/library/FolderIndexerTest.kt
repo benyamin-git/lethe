@@ -9,7 +9,7 @@ import org.junit.Test
 class FolderIndexerTest {
 
     @Test
-    fun rebuildCreatesEveryAncestorWithDirectCounts() = runBlocking {
+    fun rebuildCreatesEveryAncestorWithSubtreeCounts() = runBlocking {
         val trackDao = FakeTrackDao().apply {
             relativePaths = listOf(
                 "Root/A/one.flac",
@@ -27,9 +27,9 @@ class FolderIndexerTest {
             setOf("Root", "Root/A", "Root/B", "Root/B/C"),
             byPath.keys,
         )
-        assertEquals(1, byPath.getValue("Root").trackCount)
+        assertEquals(4, byPath.getValue("Root").trackCount)
         assertEquals(2, byPath.getValue("Root/A").trackCount)
-        assertEquals(0, byPath.getValue("Root/B").trackCount)
+        assertEquals(1, byPath.getValue("Root/B").trackCount)
         assertEquals(1, byPath.getValue("Root/B/C").trackCount)
         assertEquals("Root", byPath.getValue("Root/A").importRoot)
         assertEquals("A", byPath.getValue("Root/A").relativePath)

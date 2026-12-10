@@ -55,6 +55,7 @@ class PlaylistFlowTest {
             playlistRepository = playlistRepository,
             deleteManager = deleteManager,
             tagWriteScheduler = tagWriteScheduler,
+            trackDao = database.trackDao(),
         )
     }
 

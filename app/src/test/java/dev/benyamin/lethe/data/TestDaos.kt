@@ -186,6 +186,13 @@ class FakeTrackDao(
 
     override suspend fun getRelativePaths(): List<String> = relativePaths
 
+    override suspend fun getIdsUnderFolder(folder: String): List<String> =
+        storedById.values
+            .filter { track ->
+                track.deletedAt == null && track.relativePath.startsWith("$folder/")
+            }
+            .map { track -> track.id }
+
     override suspend fun deletePlaylistItems(ids: List<String>) = Unit
     override suspend fun deleteQueueItems(ids: List<String>) = Unit
     override suspend fun deleteExclusions(ids: List<String>) = Unit
