@@ -1,5 +1,7 @@
 package dev.benyamin.lethe.ui
 
+import android.Manifest
+import android.os.Build
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.hasTestTag
@@ -13,6 +15,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.dao.SyncStateDao
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
@@ -70,6 +73,10 @@ class SyncSetupTest {
 
     @Before
     fun setUp() {
+        // Android 17 gates local-network sockets. The screen requests the
+        // permission before Test and Save, and a Compose test cannot answer the
+        // system dialog, so grant it up front.
+        grantLocalNetworkAccess()
         server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
@@ -116,6 +123,15 @@ class SyncSetupTest {
     @After
     fun tearDown() {
         server.close()
+    }
+
+    private fun grantLocalNetworkAccess() {
+        if (Build.VERSION.SDK_INT < 37) return
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.uiAutomation.grantRuntimePermission(
+            instrumentation.targetContext.packageName,
+            Manifest.permission.ACCESS_LOCAL_NETWORK,
+        )
     }
 
     @Test
