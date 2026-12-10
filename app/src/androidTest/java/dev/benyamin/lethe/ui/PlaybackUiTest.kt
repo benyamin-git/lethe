@@ -283,7 +283,7 @@ class PlaybackUiTest {
             .fetchSemanticsNode()
             .config[SemanticsProperties.ProgressBarRangeInfo]
         assertEquals(0f, rangeInfo.range.start, 0.001f)
-        assertEquals(100_000f, rangeInfo.range.end, 0.001f)
+        assertEquals(100_000f, rangeInfo.range.endInclusive, 0.001f)
 
         compose.runOnIdle { assertEquals(50_000L, seeked) }
     }
