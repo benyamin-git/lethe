@@ -137,12 +137,13 @@ class BulkEditViewModel @Inject constructor(
 
     fun toggleFolder(folderPath: String) {
         viewModelScope.launch {
-            val ids = mutableState.value.folderMarks[folderPath]
+            val resolved = mutableState.value.folderMarks[folderPath]
                 ?: resolveFolder(folderPath)
-            if (ids.isEmpty()) {
+            if (resolved.isEmpty()) {
                 return@launch
             }
             mutableState.update { state ->
+                val ids = state.folderMarks[folderPath] ?: resolved
                 val selection = state.selection.toggleIds(ids)
                 state.copy(
                     selection = selection,
