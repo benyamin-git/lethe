@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -162,6 +163,52 @@ fun HomeTab(
                             onClick = { actions.openAlbum(album.key) },
                             modifier = Modifier.width(128.dp),
                         )
+                    }
+                }
+            }
+        }
+
+        if (state.favouriteCount > 0) {
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.library_section_favourites),
+                    actionLabel = stringResource(R.string.favourites_see_all),
+                    actionTag = "home-favourites-see-all",
+                    onAction = { actions.selectTab(LibraryTab.Favourites) },
+                )
+            }
+            item {
+                ListPanel(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home-favourites"),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.library_song_count,
+                                state.favouriteCount,
+                                formatCount(state.favouriteCount),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = { actions.playFavourites(false) },
+                            modifier = Modifier.testTag("home-favourites-play"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.favourites_play_all),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.primary,
+                            )
+                        }
                     }
                 }
             }

@@ -364,6 +364,7 @@
     <string name="unavailable_remove">Remove from library</string>
     <string name="unavailable_dismiss">Not now</string>
     <string name="library_section_continue">Continue</string>
+    <string name="library_section_favourites">Favourites</string>
     <string name="library_section_playlists">Playlists</string>
     <string name="library_section_week">This week</string>
     <string name="library_section_recent">Recently added</string>

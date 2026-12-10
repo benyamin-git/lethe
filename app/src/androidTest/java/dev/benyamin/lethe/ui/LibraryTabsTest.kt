@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -241,6 +243,38 @@ class LibraryTabsTest {
         compose.onNodeWithTag("detail-shuffle").performClick()
         assertTrue(playAll)
         assertTrue(shuffleAll)
+    }
+
+    @Test
+    fun homeFavouritesPanelAppearsOnlyWithFavourites() {
+        var state by mutableStateOf(seededState())
+        var playAll = false
+        compose.setContent {
+            LetheTheme {
+                LibraryScreen(
+                    state = state,
+                    songs = emptySongs(),
+                    actions = actions(
+                        selectTab = { tab -> state = state.copy(selectedTab = tab) },
+                        playFavourites = { shuffle -> if (!shuffle) playAll = true },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("home-favourites").assertDoesNotExist()
+
+        state = state.copy(favouriteCount = 1)
+        compose.onNodeWithTag("library-home")
+            .performScrollToNode(hasTestTag("home-favourites"))
+        compose.onNodeWithTag("home-favourites").assertExists()
+        compose.onNodeWithText("1 song").assertExists()
+
+        compose.onNodeWithTag("home-favourites-play").performClick()
+        assertTrue(playAll)
+
+        compose.onNodeWithTag("home-favourites-see-all").performClick()
+        assertEquals(LibraryTab.Favourites, state.selectedTab)
     }
 
     @Test
