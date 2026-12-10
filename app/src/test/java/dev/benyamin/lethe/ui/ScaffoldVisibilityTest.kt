@@ -64,8 +64,8 @@ class ScaffoldVisibilityTest {
         }
 
         detailRoutes
+            .plus(Destination.Search.route)
             .plus(Destination.NowPlaying.route)
-            .plus(Destination.Queue.route)
             .plus(TAG_EDITOR_ROUTE)
             .plus(Destination.Onboarding.route)
             .forEach { route ->

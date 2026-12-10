@@ -139,7 +139,6 @@ class QueueActionsTest {
                     ),
                     actions = QueueActions(
                         select = {},
-                        close = {},
                         remove = { id -> removed += id },
                         move = { from, to -> moves += from to to },
                         clear = cleared,

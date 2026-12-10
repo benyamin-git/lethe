@@ -214,7 +214,7 @@ class AccessibilityTest {
                         isPlaying = true,
                         repeat = RepeatMode.All,
                     ),
-                    actions = QueueActions(select = {}, close = {}),
+                    actions = QueueActions(select = {}),
                 )
             }
         }

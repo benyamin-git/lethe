@@ -117,7 +117,7 @@ const val CONFLICT_ID_ARG = "conflictId"
 
 val topLevelDestinations = listOf(
     Destination.Library,
-    Destination.Search,
+    Destination.Queue,
     Destination.Stats,
     Destination.Settings,
 )

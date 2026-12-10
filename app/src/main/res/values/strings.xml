@@ -2,6 +2,7 @@
     <string name="app_name">Lethe</string>
     <string name="nav_library">Library</string>
     <string name="nav_search">Search</string>
+    <string name="nav_queue">Queue</string>
     <string name="nav_stats">Stats</string>
     <string name="nav_settings">Settings</string>
 
@@ -26,7 +27,6 @@
     <string name="now_playing_share">Share</string>
 
     <string name="queue_title">Queue</string>
-    <string name="queue_back">Back</string>
     <string name="queue_now_playing">Now playing</string>
     <string name="queue_playing">Playing</string>
     <string name="queue_paused">Paused</string>

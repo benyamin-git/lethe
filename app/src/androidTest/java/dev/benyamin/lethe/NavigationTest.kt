@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -17,6 +18,7 @@ import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.LetheRoot
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +50,14 @@ class NavigationTest {
         compose.onNodeWithTag("search-back").performClick()
         compose.onNodeWithTag("library-screen").assertExists()
 
+        compose.onNodeWithTag("nav-queue").performClick()
+        compose.onNodeWithTag("queue-screen").assertExists()
+        assertTrue(
+            compose.onAllNodesWithContentDescription("Back")
+                .fetchSemanticsNodes()
+                .isEmpty(),
+        )
+
         compose.onNodeWithTag("nav-stats").performClick()
         compose.onNodeWithTag("stats-screen").assertExists()
 
@@ -70,6 +80,10 @@ class NavigationTest {
         }
 
         compose.onNodeWithTag("mini-player").assertExists()
+
+        compose.onNodeWithTag("nav-queue").performClick()
+        compose.onNodeWithTag("queue-screen").assertExists()
+        compose.onNodeWithTag("mini-player").assertDoesNotExist()
 
         compose.onNodeWithTag("nav-settings").performClick()
         compose.onNodeWithTag("settings-screen").assertExists()

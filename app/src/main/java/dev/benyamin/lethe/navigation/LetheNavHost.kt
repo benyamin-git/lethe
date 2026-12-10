@@ -664,7 +664,6 @@ fun LetheNavHost(
                 state = state,
                 actions = QueueActions(
                     select = viewModel::select,
-                    close = { navController.popBackStack() },
                     remove = viewModel::remove,
                     move = viewModel::move,
                     clear = viewModel::clear,

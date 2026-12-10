@@ -260,7 +260,6 @@ class PlaybackUiTest {
                                 },
                             )
                         },
-                        close = {},
                     ),
                 )
             }
@@ -281,7 +280,7 @@ class PlaybackUiTest {
             LetheTheme {
                 QueueScreen(
                     state = QueueUiState(),
-                    actions = QueueActions(select = {}, close = {}),
+                    actions = QueueActions(select = {}),
                 )
             }
         }

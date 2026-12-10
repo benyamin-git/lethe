@@ -32,10 +32,6 @@ import dev.benyamin.lethe.ui.nowplaying.NowPlayingActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingScreen
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
-import dev.benyamin.lethe.ui.queue.QueueActions
-import dev.benyamin.lethe.ui.queue.QueueItemUi
-import dev.benyamin.lethe.ui.queue.QueueScreen
-import dev.benyamin.lethe.ui.queue.QueueUiState
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
@@ -227,30 +223,17 @@ class FavouritesUiTest {
 
     @Test
     fun queueHeartFavouritesTheTrack() {
-        val track = storedTrack()
+        runBlocking { queueRepository.replace(listOf(TRACK_ID)) }
         compose.setContent {
-            LetheTheme {
-                QueueScreen(
-                    state = QueueUiState(
-                        items = listOf(
-                            QueueItemUi(
-                                itemId = "q1",
-                                track = track,
-                                isCurrent = true,
-                            ),
-                        ),
-                        currentIndex = 0,
-                        isPlaying = true,
-                    ),
-                    actions = QueueActions(
-                        select = {},
-                        close = {},
-                        toggleFavourite = playbackViewModel::setFavourite,
-                    ),
-                )
-            }
+            LetheRoot(onToggleFavourite = playbackViewModel::setFavourite)
         }
 
+        compose.onNodeWithTag("nav-queue").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("favourite-$TRACK_ID")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
         compose.onNodeWithTag("favourite-$TRACK_ID").performClick()
 
         val row = awaitFavourite()
