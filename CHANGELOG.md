@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-11
+
+Fixes the two issues found on the phone after v0.2.0. Same signing key and
+server schema; no uninstall or server upgrade is needed.
+
+### Fixed
+
+- Toggling shuffle or in-order no longer interrupts the current track for a
+  split second; the live queue is reordered in place instead of rebuilt
+- The repeat-off slash now ends on the repeat loop instead of crossing outside
+  its main foreground
+
 ## [0.2.0] - 2026-12-11
 
 Favourites, a full Queue destination, and a pass over Now Playing, search,

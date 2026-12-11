@@ -13,7 +13,8 @@ prerelease and does not move the server image's `latest` tag.
 ## Current signing status
 
 v0.2.0 is the first release signed with the permanent key
-(`CN=Lethe Releases, O=Lethe, C=US`). v0.1.0 to v0.1.3 used the temporary
+(`CN=Lethe Releases, O=Lethe, C=US`), and v0.2.1 and later use the same key.
+v0.1.0 to v0.1.3 used the temporary
 `CN=Lethe Test` key, so Android treats v0.2.0 as a different app: installing it
 over a test-key build requires uninstalling first, which also removes the
 app-managed library and its database unless they are exported or synced first.
@@ -77,7 +78,7 @@ export LETHE_KEYSTORE_BASE64="$(base64 -w0 lethe-release.keystore)"
 read -rsp 'Keystore password: ' LETHE_KEYSTORE_PASSWORD; export LETHE_KEYSTORE_PASSWORD
 export LETHE_KEY_ALIAS=lethe
 read -rsp 'Key password: ' LETHE_KEY_PASSWORD; export LETHE_KEY_PASSWORD
-scripts/release.sh v0.2.0
+scripts/release.sh v0.2.1
 ```
 
 The script:
@@ -87,7 +88,7 @@ The script:
    section.
 2. Runs lint, unit tests and `:app:assembleRelease`.
 3. Verifies the APK certificate and that all three TagLib ABIs are present.
-4. Writes `dist/Lethe-v0.2.0.apk` and its `.sha256` file.
+4. Writes `dist/Lethe-v0.2.1.apk` and its `.sha256` file.
 5. Builds the server image for `linux/amd64` and `linux/arm64`.
 
 Pass `--skip-image` to skip the multi-arch Docker build and `--allow-dirty`
@@ -103,8 +104,8 @@ only while testing the script itself.
 4. Tag and push:
 
    ```sh
-   git tag -a v0.2.0 -m "Lethe v0.2.0"
-   git push origin v0.2.0
+   git tag -a v0.2.1 -m "Lethe v0.2.1"
+   git push origin v0.2.1
    ```
 
 The tag starts `.github/workflows/release.yml`:
