@@ -97,6 +97,27 @@ internal fun shouldReprepareForNotification(
     hasCurrentItem &&
     !hasError
 
+/**
+ * The `moveMediaItem` steps that turn [current] into [target], or null when
+ * the two lists are not the same queue.
+ */
+internal fun reorderSteps(current: List<String>, target: List<String>): List<Pair<Int, Int>>? {
+    if (current.size != target.size || current.toSet() != target.toSet()) {
+        return null
+    }
+    val order = current.toMutableList()
+    val steps = mutableListOf<Pair<Int, Int>>()
+    target.forEachIndexed { targetIndex, id ->
+        val currentIndex = order.indexOf(id)
+        if (currentIndex != targetIndex) {
+            steps += currentIndex to targetIndex
+            order.removeAt(currentIndex)
+            order.add(targetIndex, id)
+        }
+    }
+    return steps
+}
+
 internal fun needsPrepareBeforePlay(playbackState: Int): Boolean =
     playbackState == Player.STATE_IDLE
 
@@ -439,13 +460,15 @@ class PlaybackController @Inject constructor(
                 return@launch
             }
 
-            rebuild(
-                connected = connected,
-                entries = entries,
-                currentItemId = snapshot.queueItemId,
-                positionMs = snapshot.positionMs,
-                playing = snapshot.playing,
-            )
+            if (!reorder(connected, entries)) {
+                rebuild(
+                    connected = connected,
+                    entries = entries,
+                    currentItemId = snapshot.queueItemId,
+                    positionMs = snapshot.positionMs,
+                    playing = snapshot.playing,
+                )
+            }
             persist(connected, force = true)
         }
     }
@@ -646,9 +669,26 @@ class PlaybackController @Inject constructor(
     }
 
     /**
+     * Reorders the live player to [entries] with `moveMediaItem`, which keeps
+     * the current track and position playing. Returns false when the player
+     * holds a different queue, so the caller can rebuild it instead.
+     */
+    private fun reorder(connected: MediaController, entries: List<QueueEntry>): Boolean {
+        val current = (0 until connected.mediaItemCount).map { index ->
+            connected.getMediaItemAt(index).mediaMetadata.extras
+                ?.getString(MediaItemMapper.EXTRA_QUEUE_ITEM_ID)
+                ?: return false
+        }
+        val steps = reorderSteps(current, entries.map { entry -> entry.item.id })
+            ?: return false
+        steps.forEach { (from, to) -> connected.moveMediaItem(from, to) }
+        return true
+    }
+
+    /**
      * Rebuilds the player's media items from [entries], keeping the current
-     * queue item and playback position. Used whenever the physical order has
-     * to change, because MediaController cannot take a custom shuffle order.
+     * queue item and playback position. Used when the physical order cannot
+     * be reached with `moveMediaItem`.
      */
     private fun rebuild(
         connected: MediaController,
