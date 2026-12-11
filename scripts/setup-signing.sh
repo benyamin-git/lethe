@@ -31,10 +31,12 @@ die() {
 }
 
 keystore="lethe-release.keystore"
+keystore_given=false
 alias_name="lethe"
 force=false
 reuse=false
 skip_secrets=false
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -45,6 +47,7 @@ while [ $# -gt 0 ]; do
         --keystore)
             [ $# -ge 2 ] || die "--keystore needs a path"
             keystore="$2"
+            keystore_given=true
             shift 2
             ;;
         --alias)
@@ -76,10 +79,18 @@ if [ "$force" = true ] && [ "$reuse" = true ]; then
     die "--force and --reuse cannot be combined."
 fi
 
-case "$keystore" in
-    /*) ;;
-    *) keystore="$(pwd)/${keystore}" ;;
-esac
+# The default keystore lives in the repository root whatever the current
+# directory is; an explicit relative --keystore is relative to the caller.
+if [ "$keystore_given" = true ]; then
+    case "$keystore" in
+        /*) ;;
+        *) keystore="$(pwd)/${keystore}" ;;
+    esac
+else
+    keystore="${repo_root}/lethe-release.keystore"
+fi
+
+cd "$repo_root"
 
 if ! [[ "$alias_name" =~ ^[A-Za-z0-9._-]+$ ]]; then
     die "Alias must contain only letters, digits, dots, dashes or underscores."
@@ -169,5 +180,5 @@ Local release check in this shell:
   export LETHE_KEY_ALIAS="$alias_name"
   read -rsp 'Keystore password: ' LETHE_KEYSTORE_PASSWORD; export LETHE_KEYSTORE_PASSWORD
   export LETHE_KEY_PASSWORD="\$LETHE_KEYSTORE_PASSWORD"
-  scripts/release.sh vX.Y.Z
+  "$repo_root/scripts/release.sh" vX.Y.Z
 EOF
