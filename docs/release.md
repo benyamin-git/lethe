@@ -12,26 +12,35 @@ prerelease and does not move the server image's `latest` tag.
 
 ## Current signing status
 
-v0.1.3 is signed with the same temporary test key (`CN=Lethe Test`) as
-v0.1.0 to v0.1.2, so it installs over them without uninstalling. The four CI
-secrets hold that key so the tag-driven pipeline is exercised end to end.
-Before the next public release, replace it with a permanent key generated as
-described below. Android treats a key change as a different app: installing a
-later release over this one requires uninstalling the test-key build, which
-also removes the app-managed library and its database unless they are exported
-or synced first.
+v0.2.0 is the first release signed with the permanent key
+(`CN=Lethe Releases, O=Lethe, C=US`). v0.1.0 to v0.1.3 used the temporary
+`CN=Lethe Test` key, so Android treats v0.2.0 as a different app: installing it
+over a test-key build requires uninstalling first, which also removes the
+app-managed library and its database unless they are exported or synced first.
 
-TODO: replace the temporary test key with a permanent release key before
-v0.2.0, and keep an offline backup of the permanent keystore and passwords.
+Keep `lethe-release.keystore` and its password in a password manager and on an
+offline medium. If the key is lost, existing users must uninstall the app before
+they can install an update, and their local library data is removed with it.
 
 ## One-time signing setup
 
-The signing key is the app's identity. Back up the keystore and both passwords
-in a password manager and on an offline medium. If the key is lost, existing
-users must uninstall the app before they can install an update, and their local
-library data is removed with it.
+Run the interactive setup script. It creates a 4096-bit RSA PKCS#12 keystore,
+prints the backup reminder and stores the four GitHub Actions secrets:
 
-Create a PKCS#12 keystore (use a strong, unique password):
+```sh
+scripts/setup-signing.sh
+```
+
+The script reads the password twice without echoing it. `--keystore PATH`
+writes the file elsewhere, `--reuse` re-uploads the secrets from an existing
+keystore, and `--skip-secrets` creates the file without touching GitHub.
+
+PKCS#12 uses a single password for the store and the key, so
+`LETHE_KEYSTORE_PASSWORD` and `LETHE_KEY_PASSWORD` hold the same value. Keep
+`lethe-release.keystore` out of the repository; it is covered by the
+`*.keystore` and `*.jks` ignore rules.
+
+The same keystore by hand:
 
 ```sh
 keytool -genkeypair -v \
@@ -42,15 +51,10 @@ keytool -genkeypair -v \
   -dname "CN=Lethe Releases, O=Lethe, C=US"
 ```
 
-PKCS#12 uses a single password for the store and the key, so
-`LETHE_KEYSTORE_PASSWORD` and `LETHE_KEY_PASSWORD` hold the same value. Keep
-`lethe-release.keystore` out of the repository; it is covered by the
-`*.keystore` and `*.jks` ignore rules.
-
 ### GitHub Actions secrets
 
-Set four repository secrets under **Settings → Secrets and variables → Actions**
-(or with the `gh` CLI):
+The script sets the four repository secrets. To set or inspect them by hand,
+use **Settings → Secrets and variables → Actions** (or the `gh` CLI):
 
 ```sh
 base64 -w0 lethe-release.keystore | gh secret set LETHE_KEYSTORE_BASE64
@@ -73,7 +77,7 @@ export LETHE_KEYSTORE_BASE64="$(base64 -w0 lethe-release.keystore)"
 read -rsp 'Keystore password: ' LETHE_KEYSTORE_PASSWORD; export LETHE_KEYSTORE_PASSWORD
 export LETHE_KEY_ALIAS=lethe
 read -rsp 'Key password: ' LETHE_KEY_PASSWORD; export LETHE_KEY_PASSWORD
-scripts/release.sh v0.1.3
+scripts/release.sh v0.2.0
 ```
 
 The script:
@@ -83,7 +87,7 @@ The script:
    section.
 2. Runs lint, unit tests and `:app:assembleRelease`.
 3. Verifies the APK certificate and that all three TagLib ABIs are present.
-4. Writes `dist/Lethe-v0.1.3.apk` and its `.sha256` file.
+4. Writes `dist/Lethe-v0.2.0.apk` and its `.sha256` file.
 5. Builds the server image for `linux/amd64` and `linux/arm64`.
 
 Pass `--skip-image` to skip the multi-arch Docker build and `--allow-dirty`
@@ -99,8 +103,8 @@ only while testing the script itself.
 4. Tag and push:
 
    ```sh
-   git tag -a v0.1.3 -m "Lethe v0.1.3"
-   git push origin v0.1.3
+   git tag -a v0.2.0 -m "Lethe v0.2.0"
+   git push origin v0.2.0
    ```
 
 The tag starts `.github/workflows/release.yml`:
