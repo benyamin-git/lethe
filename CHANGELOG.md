@@ -6,6 +6,54 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+Favourites, a full Queue destination, and a pass over Now Playing, search,
+folders, the mini player and the launcher icon. The first release signed with
+the permanent key.
+
+### Added
+
+- Favourite songs: a heart on Now Playing, on every song row and in the queue,
+  a Favourites tab after Songs, and a Home panel once a song is favourited
+- Favourites sync between devices, resolve through the conflict inbox, and are
+  included in app-data exports; server schema v2 carries the flag
+- Queue is a bottom destination with its own header and no back arrow
+- Search opens from a Library header icon, with a back arrow and focus on the
+  first open
+- Folder rows select their whole subtree while a selection is active, with
+  recursive track counts
+
+### Changed
+
+- Now Playing fills the screen: section gaps grow up to 32 dp, the content is
+  centred, and the screen scrolls on short viewports or large font scales
+- The seek thumb has no ring, repeat shows three distinct icons with a constant
+  "Repeat" label, and Share is gone
+- The mini player is visible on detail pages; its close button stops playback,
+  clears the queue, hides the card and dismisses the notification
+- The launcher foreground and monochrome layers are 20% smaller, and Home uses
+  the Lethe mark instead of the "L" tile
+- Room is version 5, with an automatic migration from version 4
+
+### Fixed
+
+- A dismissed playback notification reappears with the queue, track and
+  position preserved, paused, and the mini player resumes from that state
+- Favourite hearts update live on Now Playing and in the queue after a sync or
+  conflict resolution
+- The documented `docker run … restore` command works again: restore staging
+  happens inside the data directory, so it no longer needs a writable parent or
+  a same-filesystem mount
+
+### Upgrade notes
+
+- v0.2.0 is signed with the new permanent key (`CN=Lethe Releases`). Installing
+  it over a v0.1.x build requires uninstalling first, which removes the
+  app-managed library and database unless they were exported or synced.
+- Deploy the schema-2 server image before running an app build that writes
+  favourites; see [docs/server.md](docs/server.md#upgrades-and-downgrades).
+
 ## [0.1.3] - 2026-12-08
 
 ### Changed
