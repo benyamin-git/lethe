@@ -15,6 +15,7 @@ import dev.benyamin.lethe.data.settings.SettingsRepository
 import dev.benyamin.lethe.data.sync.MirrorManager
 import dev.benyamin.lethe.data.sync.MirrorStatus
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
+import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import java.io.File
 import javax.inject.Inject
@@ -31,6 +32,8 @@ import kotlinx.coroutines.withContext
 
 data class SettingsUiState(
     val theme: ThemeMode = ThemeMode.System,
+    val font: FontMode = FontMode.App,
+    val glass: Boolean = true,
     val librarySize: Long = 0L,
     val version: String = BuildConfig.VERSION_NAME,
     val playback: PlaybackSettings = PlaybackSettings(),
@@ -50,6 +53,8 @@ data class SettingsSyncState(
 
 data class SettingsActions(
     val setTheme: (ThemeMode) -> Unit,
+    val setFont: (FontMode) -> Unit,
+    val setGlass: (Boolean) -> Unit,
     val setPauseOnHeadphoneDisconnect: (Boolean) -> Unit,
     val setKeepScreenOnInNowPlaying: (Boolean) -> Unit,
     val exportDebugLogs: () -> Unit,
@@ -89,6 +94,8 @@ class SettingsViewModel @Inject constructor(
 
     private data class CoreSettings(
         val theme: ThemeMode,
+        val font: FontMode,
+        val glass: Boolean,
         val librarySize: Long,
         val playback: PlaybackSettings,
         val scan: ScanState,
@@ -99,11 +106,21 @@ class SettingsViewModel @Inject constructor(
     val state: StateFlow<SettingsUiState> = combine(
         combine(
             settingsRepository.theme,
+            settingsRepository.font,
+            settingsRepository.glass,
             trackDao.observeLibrarySize(),
-            settingsRepository.playback,
-            scanState,
-        ) { theme, librarySize, playback, scan ->
-            CoreSettings(theme, librarySize, playback, scan)
+            combine(settingsRepository.playback, scanState) { playback, scan ->
+                playback to scan
+            },
+        ) { theme, font, glass, librarySize, playbackAndScan ->
+            CoreSettings(
+                theme = theme,
+                font = font,
+                glass = glass,
+                librarySize = librarySize,
+                playback = playbackAndScan.first,
+                scan = playbackAndScan.second,
+            )
         },
         configRepository.config,
         conflictDao.observeCount(),
@@ -113,6 +130,8 @@ class SettingsViewModel @Inject constructor(
     ) { core, config, conflicts, storageAndExclusions ->
         SettingsUiState(
             theme = core.theme,
+            font = core.font,
+            glass = core.glass,
             librarySize = core.librarySize,
             playback = core.playback,
             rescanRunning = core.scan.running,
@@ -145,6 +164,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setTheme(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setTheme(mode) }
+    }
+
+    fun setFont(mode: FontMode) {
+        viewModelScope.launch { settingsRepository.setFont(mode) }
+    }
+
+    fun setGlass(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setGlass(enabled) }
     }
 
     fun setPauseOnHeadphoneDisconnect(enabled: Boolean) {

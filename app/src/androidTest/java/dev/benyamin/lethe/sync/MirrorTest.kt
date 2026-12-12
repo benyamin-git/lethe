@@ -352,6 +352,8 @@ class MirrorTest {
 
     private fun settingsActions(): SettingsActions = SettingsActions(
         setTheme = {},
+        setFont = {},
+        setGlass = {},
         setPauseOnHeadphoneDisconnect = {},
         setKeepScreenOnInNowPlaying = {},
         exportDebugLogs = {},

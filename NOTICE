@@ -51,8 +51,8 @@ mark. The complete license text is
 
 The APK includes AndroidX, Jetpack Compose, Material3, Media3, Room, Hilt,
 WorkManager, Paging, DataStore, Navigation, Kotlin, KotlinX Coroutines,
-KotlinX Serialization, OkHttp and Coil. Those components are licensed under
-Apache-2.0. JUnit 4, used only by the tests, is licensed under EPL-1.0.
+KotlinX Serialization, OkHttp, Coil and Haze. Those components are licensed
+under Apache-2.0. JUnit 4, used only by the tests, is licensed under EPL-1.0.
 
 ## Rust dependencies
 

@@ -403,6 +403,8 @@ class AccessibilityTest {
                     ),
                     actions = SettingsActions(
                         setTheme = {},
+                        setFont = {},
+                        setGlass = {},
                         setPauseOnHeadphoneDisconnect = {},
                         setKeepScreenOnInNowPlaying = {},
                         exportDebugLogs = {},

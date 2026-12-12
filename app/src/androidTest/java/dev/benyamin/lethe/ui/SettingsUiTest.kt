@@ -73,6 +73,37 @@ class SettingsUiTest {
     }
 
     @Test
+    fun fontAndGlassChoicesUpdateSelection() {
+        var state by mutableStateOf(SettingsUiState())
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = state,
+                    actions = actions(
+                        setFont = { mode -> state = state.copy(font = mode) },
+                        setGlass = { enabled -> state = state.copy(glass = enabled) },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-font-system"))
+        compose.onNodeWithTag("settings-font-app").assertIsSelected()
+        compose.onNodeWithTag("settings-font-system").performClick()
+
+        compose.onNodeWithTag("settings-font-system").assertIsSelected()
+        compose.onNodeWithTag("settings-font-app").assertIsNotSelected()
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-glass"))
+        compose.onNodeWithTag("settings-glass").assertIsOn()
+        compose.onNodeWithTag("settings-glass").performClick()
+        compose.onNodeWithTag("settings-glass").assertIsOff()
+    }
+
+    @Test
     fun aboutRowOpensTheAboutScreen() {
         var opened = false
 
@@ -403,6 +434,8 @@ class SettingsUiTest {
 
     private fun actions(
         setTheme: (dev.benyamin.lethe.ui.theme.ThemeMode) -> Unit = {},
+        setFont: (dev.benyamin.lethe.ui.theme.FontMode) -> Unit = {},
+        setGlass: (Boolean) -> Unit = {},
         setPause: (Boolean) -> Unit = {},
         setKeepScreenOn: (Boolean) -> Unit = {},
         exportDebugLogs: () -> Unit = {},
@@ -415,6 +448,8 @@ class SettingsUiTest {
         openAbout: () -> Unit = {},
     ) = SettingsActions(
         setTheme = setTheme,
+        setFont = setFont,
+        setGlass = setGlass,
         setPauseOnHeadphoneDisconnect = setPause,
         setKeepScreenOnInNowPlaying = setKeepScreenOn,
         exportDebugLogs = exportDebugLogs,

@@ -1,6 +1,5 @@
 package dev.benyamin.lethe.ui.stats
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +65,6 @@ fun StatsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
             .testTag("stats-screen"),
     ) {
         Row(

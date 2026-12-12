@@ -35,6 +35,7 @@ import dev.benyamin.lethe.ui.settings.SettingsViewModel
 import dev.benyamin.lethe.ui.tags.BulkEditError
 import dev.benyamin.lethe.ui.tags.BulkEditSheet
 import dev.benyamin.lethe.ui.tags.BulkEditViewModel
+import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.ThemeMode
@@ -76,6 +77,8 @@ fun LetheApp() {
             onToggleFavourite = playbackViewModel::setFavourite,
             onStopPlayback = playbackViewModel::clearQueue,
             themeMode = settingsState.theme,
+            fontMode = settingsState.font,
+            glassEnabled = settingsState.glass,
             conflictCount = settingsState.sync.conflictCount,
             startDestination = start,
             unavailableTrack = unavailableTrack,
@@ -94,6 +97,8 @@ fun LetheRoot(
     onToggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
     onStopPlayback: () -> Unit = {},
     themeMode: ThemeMode = ThemeMode.System,
+    fontMode: FontMode = FontMode.App,
+    glassEnabled: Boolean = true,
     conflictCount: Int = 0,
     startDestination: String = Destination.Library.route,
     unavailableTrack: UnavailableTrack? = null,
@@ -130,7 +135,7 @@ fun LetheRoot(
         bulkEditViewModel.clearSelection()
     }
 
-    LetheTheme(mode = themeMode) {
+    LetheTheme(mode = themeMode, fontMode = fontMode, glassEnabled = glassEnabled) {
         LetheScaffold(
             navController = navController,
             miniPlayerVisible = playbackState.track != null,

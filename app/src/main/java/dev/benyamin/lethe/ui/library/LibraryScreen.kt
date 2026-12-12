@@ -1,6 +1,5 @@
 package dev.benyamin.lethe.ui.library
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +33,7 @@ import dev.benyamin.lethe.navigation.LibraryTab
 import dev.benyamin.lethe.ui.components.LetheMark
 import dev.benyamin.lethe.ui.components.SelectionBar
 import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
+import dev.benyamin.lethe.ui.theme.GlassSurface
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import kotlinx.coroutines.flow.Flow
 
@@ -52,41 +53,49 @@ fun LibraryScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
             .testTag("library-screen"),
     ) {
         if (!selection.active) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .testTag("library-header"),
-                verticalAlignment = Alignment.CenterVertically,
+            GlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RectangleShape,
+                solidColor = colors.surface1,
+                border = false,
             ) {
-                LetheMark(modifier = Modifier.size(32.dp))
-                Text(
-                    text = stringResource(R.string.library_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 10.dp)
-                        .semantics { heading() },
-                )
-                IconButton(
-                    onClick = actions.openSearch,
-                    modifier = Modifier.testTag("library-search"),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_nav_search),
-                        contentDescription = stringResource(R.string.nav_search),
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(22.dp),
-                    )
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .testTag("library-header"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LetheMark(modifier = Modifier.size(32.dp))
+                        Text(
+                            text = stringResource(R.string.library_title),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = colors.onSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 10.dp)
+                                .semantics { heading() },
+                        )
+                        IconButton(
+                            onClick = actions.openSearch,
+                            modifier = Modifier.testTag("library-search"),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_nav_search),
+                                contentDescription = stringResource(R.string.nav_search),
+                                tint = colors.onSurface,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+
+                    LibraryTabBar(selected = state.selectedTab, onSelect = actions.selectTab)
                 }
             }
-
-            LibraryTabBar(selected = state.selectedTab, onSelect = actions.selectTab)
             HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
         }
 

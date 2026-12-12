@@ -3,6 +3,7 @@ package dev.benyamin.lethe.data.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,8 @@ class SettingsRepositoryTest {
         val repository = SettingsRepository(FakeDataStore())
 
         assertEquals(ThemeMode.System, repository.theme.first())
+        assertEquals(FontMode.App, repository.font.first())
+        assertTrue(repository.glass.first())
         assertFalse(repository.onboardingCompleted.first())
         assertEquals(
             PlaybackSettings(
@@ -37,6 +40,18 @@ class SettingsRepositoryTest {
         SettingsRepository(store).setTheme(ThemeMode.Oled)
 
         assertEquals(ThemeMode.Oled, SettingsRepository(store).theme.first())
+    }
+
+    @Test
+    fun fontAndGlassPersistAcrossRepositoryInstances() = runBlocking {
+        val store = FakeDataStore()
+
+        SettingsRepository(store).setFont(FontMode.System)
+        SettingsRepository(store).setGlass(false)
+
+        val reopened = SettingsRepository(store)
+        assertEquals(FontMode.System, reopened.font.first())
+        assertFalse(reopened.glass.first())
     }
 
     @Test

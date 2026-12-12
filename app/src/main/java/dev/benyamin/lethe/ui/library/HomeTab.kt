@@ -182,6 +182,7 @@ fun HomeTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home-favourites"),
+                    glass = true,
                 ) {
                     Row(
                         modifier = Modifier
@@ -232,7 +233,7 @@ fun HomeTab(
         } else {
             item {
                 val playlists = home.playlists.take(HOME_PLAYLISTS)
-                ListPanel(modifier = Modifier.fillMaxWidth()) {
+                ListPanel(modifier = Modifier.fillMaxWidth(), glass = true) {
                     Column {
                         playlists.forEachIndexed { index, playlist ->
                             PlaylistRow(
@@ -270,6 +271,7 @@ fun HomeTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home-week-card"),
+                    glass = true,
                 ) {
                     Row(
                         modifier = Modifier
@@ -313,7 +315,7 @@ fun HomeTab(
             }
         } else {
             item {
-                ListPanel(modifier = Modifier.fillMaxWidth()) {
+                ListPanel(modifier = Modifier.fillMaxWidth(), glass = true) {
                     Column {
                         home.recentlyAdded.forEachIndexed { index, track ->
                             SongRow(
