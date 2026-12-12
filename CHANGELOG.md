@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
+Glass surfaces and a system-font option, both in Settings. Same signing key and
+server schema; no uninstall or server upgrade is needed.
+
+### Added
+
+- A Font section with App font (JetBrains Mono, the default) and System font
+  (the device font); the choice applies to the whole type scale
+- An Effects section with a Glass surfaces switch, on by default. The Library
+  and Queue headers, bottom navigation, mini player, Home grouped panels and
+  the Now Playing top bar and seek/transport dock blur the content behind them
+- Now Playing uses the current artwork as a blurred, scrimmed backdrop behind
+  its glass chrome; the other screens use a quiet neutral field
+
+### Changed
+
+- With Glass surfaces off, bars and panels fall back to solid theme surfaces
+  and Now Playing returns to an opaque background
+- Now Playing places the seek bar and transport in a compact dock, with the
+  In order/Shuffle selector below it and the Repeat/Queue/Tags row fixed at the
+  bottom
+
 ## [0.2.2] - 2026-12-12
 
 The launcher and splash now use the in-app Old Persian la mark, with the
