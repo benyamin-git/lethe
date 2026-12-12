@@ -198,6 +198,7 @@ jobs:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: Lethe v${{ needs.prepare.outputs.version }}
           body_path: release-notes.md
+          draft: true
           prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
           files: |
             dist/Lethe-*.apk

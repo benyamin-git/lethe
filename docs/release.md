@@ -121,8 +121,10 @@ The tag starts `.github/workflows/release.yml`:
 - `release` creates the GitHub Release with the changelog section, the APK and
   the SHA-256 checksum in the notes. The image is referenced by tag.
 
-The release is created only after both builds succeed. Re-running the workflow
-for the same tag updates the release and overwrites its asset.
+The release is created as a draft only after both builds succeed. Review the
+draft, its notes and the attached APK, then publish it from the releases page
+when it is ready. Re-running the workflow for the same tag updates the draft and
+overwrites its assets; it never publishes it.
 
 ## Dry run
 
