@@ -105,9 +105,6 @@ fun QuietField(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
-            .then(
-                if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier,
-            )
             .drawBehind {
                 drawRect(
                     Brush.radialGradient(
@@ -137,6 +134,9 @@ fun QuietField(
                         radius = size.width * 0.90f,
                     ),
                 )
-            },
+            }
+            .then(
+                if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier,
+            ),
     )
 }
