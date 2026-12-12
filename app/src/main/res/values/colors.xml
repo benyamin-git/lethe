@@ -1,5 +1,5 @@
 <resources>
     <color name="lethe_background">#fffbfe</color>
     <color name="lethe_splash_glyph">#1c1b1f</color>
-    <color name="ic_launcher_background">#0a0a0b</color>
+    <color name="ic_launcher_background">#000000</color>
 </resources>
