@@ -84,8 +84,10 @@ of those builds requires uninstalling it once.
 - Launcher and splash art are vector drawables. AAPT2 silently replaces an
   over-long `pathData` (tens of KB) with the literal `STRING_TOO_LARGE`, which
   only fails when the system loads the drawable, and lint does not catch it.
-  Keep traced paths simplified (the current mark is about 8 KB) and leave the
-  `res/*.xml` check in the release workflow alone.
+  Keep traced paths simplified and leave the `res/*.xml` check in the release
+  workflow alone. The la glyph path is shared by `LetheMark.kt`,
+  `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml` and
+  `ic_splash_glyph.xml`; keep the four in sync.
 - Conventional commits, one logical change per commit.
 - Versions come from `gradle/libs.versions.toml` and `server/Cargo.toml`.
   Release artifacts carry the tag: `Lethe-vX.Y.Z.apk`,
