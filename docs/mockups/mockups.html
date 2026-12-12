@@ -45,6 +45,18 @@
     --warning: #7a5900;
     --scrim: rgba(28, 27, 31, .38);
     --shadow: none;
+    --field-a: #e6dfea;
+    --field-b: #f6f0f7;
+    --field-vignette: rgba(252, 251, 254, .40);
+    --art-filter: grayscale(1) brightness(1.05) blur(54px);
+    --art-scrim: rgba(252, 251, 254, .70);
+    --glass-panel: rgba(255, 255, 255, .60);
+    --glass-panel-sub: rgba(252, 251, 254, .48);
+    --glass-hover: rgba(230, 224, 233, .68);
+    --glass-sheen: rgba(255, 255, 255, .30);
+    --glass-edge: rgba(255, 255, 255, .60);
+    --glass-lift: 0 14px 36px rgba(0, 0, 0, .07);
+    --glass-sat: 110%;
   }
   .theme-dark {
     color-scheme: dark;
@@ -69,6 +81,18 @@
     --warning: #ffdf9e;
     --scrim: rgba(0, 0, 0, .62);
     --shadow: none;
+    --field-a: #34313c;
+    --field-b: #1e1d24;
+    --field-vignette: rgba(9, 9, 12, .45);
+    --art-filter: grayscale(1) brightness(.62) blur(54px);
+    --art-scrim: rgba(9, 9, 12, .62);
+    --glass-panel: rgba(23, 22, 27, .14);
+    --glass-panel-sub: rgba(20, 19, 24, .10);
+    --glass-hover: rgba(36, 34, 40, .26);
+    --glass-sheen: rgba(255, 255, 255, .03);
+    --glass-edge: rgba(255, 255, 255, .07);
+    --glass-lift: 0 14px 36px rgba(0, 0, 0, .22);
+    --glass-sat: 115%;
   }
   .theme-oled {
     color-scheme: dark;
@@ -93,6 +117,18 @@
     --warning: #ffdf9e;
     --scrim: rgba(0, 0, 0, .68);
     --shadow: none;
+    --field-a: #232327;
+    --field-b: #0e0e10;
+    --field-vignette: rgba(0, 0, 0, .55);
+    --art-filter: grayscale(1) brightness(.55) blur(54px);
+    --art-scrim: rgba(0, 0, 0, .72);
+    --glass-panel: rgba(6, 6, 8, .14);
+    --glass-panel-sub: rgba(0, 0, 0, .10);
+    --glass-hover: rgba(22, 22, 24, .26);
+    --glass-sheen: rgba(255, 255, 255, .03);
+    --glass-edge: rgba(255, 255, 255, .07);
+    --glass-lift: 0 14px 36px rgba(0, 0, 0, .22);
+    --glass-sat: 115%;
   }
 
   /* ---------- shared constants ---------- */
@@ -110,6 +146,7 @@
   }
 
   .screen {
+    --font-ui: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     position: relative;
     flex: 0 0 auto;
     display: flex;
@@ -119,9 +156,11 @@
     color: var(--on-surface);
     border: 1px solid #2a2a30;
     border-radius: 18px;
+    font-family: var(--font-ui);
     font-variant-numeric: tabular-nums;
     text-align: left;
   }
+  .font-system { --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; }
   .frame-android { width: 411px; height: 891px; }
 
   /* ---------- type roles ---------- */
@@ -185,7 +224,7 @@
   .tabbar .tab { flex: 0 0 auto; }
   button.tab {
     border: 0; background: transparent;
-    font-family: "JetBrains Mono", monospace; cursor: pointer;
+    font-family: var(--font-ui); cursor: pointer;
   }
   .tab {
     position: relative;
@@ -211,7 +250,7 @@
   .nav-item {
     position: relative; border: 0; background: transparent; color: var(--text-2);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; font: 500 12px/16px "JetBrains Mono", monospace;
+    gap: 2px; font: 500 12px/16px var(--font-ui);
     min-height: 48px; cursor: pointer;
   }
   .nav-item .icon { width: 20px; height: 20px; }
@@ -238,7 +277,7 @@
   .selection-action {
     border: 0; background: transparent; color: var(--on-surface);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; font: 500 12px/16px "JetBrains Mono", monospace;
+    gap: 2px; font: 500 12px/16px var(--font-ui);
     min-height: 48px; cursor: pointer;
   }
   .selection-action .icon { width: 20px; height: 20px; }
@@ -251,6 +290,91 @@
   }
   .bottom-actions .btn-primary { flex: 1; }
   .bottom-actions .btn-text { flex: 0 0 auto; }
+
+  /* ---------- glass mode ---------- */
+  .backdrop,
+  .backdrop-vignette,
+  .backdrop-art,
+  .backdrop-scrim {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  }
+  .backdrop {
+    background:
+      radial-gradient(72% 40% at 22% 0%, var(--field-a), transparent 72%),
+      radial-gradient(64% 38% at 88% 34%, var(--field-b), transparent 76%),
+      radial-gradient(55% 30% at 82% 56%, var(--field-a), transparent 74%),
+      radial-gradient(90% 46% at 30% 102%, var(--field-a), transparent 72%),
+      var(--bg);
+  }
+  .backdrop-vignette {
+    background: radial-gradient(120% 95% at 72% 4%, transparent 42%, var(--field-vignette) 100%);
+  }
+  .backdrop-art {
+    display: grid; place-items: center; overflow: hidden;
+    filter: var(--art-filter);
+    transform: scale(1.45);
+  }
+  .backdrop-cover {
+    width: 640px; height: 640px; border-radius: 96px;
+    background: var(--surface-3); border: 2px solid var(--outline-variant);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 24px;
+  }
+  .art-letter-xl { font-size: 280px; line-height: 260px; font-weight: 700; letter-spacing: -.04em; color: var(--primary); opacity: .58; }
+  .art-rule-xl { width: 200px; height: 6px; border-radius: 999px; background: var(--primary); opacity: .40; }
+  .art-label-xl { font-size: 22px; line-height: 30px; font-weight: 500; letter-spacing: .3em; color: var(--primary); opacity: .45; }
+  .backdrop-scrim { background: var(--art-scrim); }
+
+  .screen.glass-mode { isolation: isolate; }
+  .screen.glass-mode > .statusbar,
+  .screen.glass-mode > .app-head,
+  .screen.glass-mode > .tabbar,
+  .screen.glass-mode > .content,
+  .screen.glass-mode > .secondary-actions,
+  .screen.glass-mode > .mini-player,
+  .screen.glass-mode > .bottom-nav,
+  .screen.glass-mode > .gesture-bar,
+  .screen.glass-mode > .bottom-actions,
+  .screen.glass-mode > .selection-bar { position: relative; z-index: 1; }
+
+  .glass {
+    background-color: var(--glass-panel);
+    background-image: linear-gradient(160deg, var(--glass-sheen), transparent 46%);
+    -webkit-backdrop-filter: blur(9px) saturate(var(--glass-sat));
+    backdrop-filter: blur(9px) saturate(var(--glass-sat));
+    box-shadow: inset 0 1px 0 var(--glass-edge);
+  }
+  .glass.panel {
+    border: 1px solid var(--outline-variant);
+    border-radius: 12px;
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-lift);
+  }
+  .app-head.glass { border-bottom-color: var(--outline-soft); }
+  .bottom-nav.glass { background-color: transparent; border-top-color: var(--outline-soft); }
+  .mini-player.glass { background-color: var(--glass-panel); border-top-color: var(--outline-soft); }
+  .group.glass {
+    background-color: var(--glass-panel);
+    background-image: linear-gradient(160deg, var(--glass-sheen), transparent 46%);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-lift);
+  }
+  .group.glass .row { position: relative; z-index: 1; }
+
+  .screen.glass-off .glass {
+    background-color: var(--bg);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .screen.glass-off .app-head.glass,
+  .screen.glass-off .mini-player.glass,
+  .screen.glass-off .bottom-nav.glass { background-color: var(--bg); }
+  .screen.glass-off .group.glass { background-color: var(--surface-2); }
+  .screen.glass-off .glass.panel { background-color: var(--surface-2); }
+  .screen.glass-off .backdrop,
+  .screen.glass-off .backdrop-vignette,
+  .screen.glass-off .backdrop-art,
+  .screen.glass-off .backdrop-scrim { display: none; }
 
   /* ---------- sections and panels ---------- */
   .section { display: flex; flex-direction: column; gap: 8px; }
@@ -268,7 +392,7 @@
   }
   .link-action {
     border: 0; background: transparent; color: var(--primary);
-    font: 600 12px/16px "JetBrains Mono", monospace; letter-spacing: .04em;
+    font: 600 12px/16px var(--font-ui); letter-spacing: .04em;
     display: inline-flex; align-items: center; min-height: 48px;
     padding: 0 8px; margin-inline-end: -8px; cursor: pointer;
   }
@@ -314,7 +438,7 @@
     min-height: 48px; padding: 0 16px; border-radius: 8px;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     border: 1px solid transparent; background: transparent; color: var(--on-surface);
-    font: 600 14px/20px "JetBrains Mono", monospace; letter-spacing: 0;
+    font: 600 14px/20px var(--font-ui); letter-spacing: 0;
     cursor: pointer;
   }
   .btn-primary { background: var(--primary); color: var(--on-primary); }
@@ -331,7 +455,7 @@
     height: 48px; width: 100%; padding: 0 12px;
     background: var(--surface-1); color: var(--on-surface);
     border: 1px solid var(--outline-variant); border-radius: 6px;
-    font: 400 14px/20px "JetBrains Mono", monospace;
+    font: 400 14px/20px var(--font-ui);
   }
   .input.focused {
     border-color: var(--primary);
@@ -354,7 +478,7 @@
     width: 100%; height: 48px; border: 1px dashed var(--outline-variant); border-radius: 12px;
     display: flex; align-items: center; justify-content: center; gap: 8px;
     color: var(--text-2); background: transparent;
-    font: 400 14px/20px "JetBrains Mono", monospace; cursor: pointer;
+    font: 400 14px/20px var(--font-ui); cursor: pointer;
   }
 
   /* ---------- sheet ---------- */
@@ -425,6 +549,17 @@
   .checkbox.checked { background: var(--primary); border-color: var(--primary); }
   .checkbox .icon { width: 14px; height: 14px; }
 
+  .settings-label { padding: 20px 2px 8px; }
+  .settings-label:first-child { padding-top: 4px; }
+  .radio {
+    width: 20px; height: 20px; flex: 0 0 20px;
+    border: 1px solid var(--outline); border-radius: 999px;
+    display: grid; place-items: center;
+    color: var(--on-primary); background: transparent;
+  }
+  .radio.checked { background: var(--primary); border-color: var(--primary); }
+  .radio .icon { width: 12px; height: 12px; }
+
   .week-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .week-stat { display: flex; flex-direction: column; gap: 2px; }
   .week-stat + .week-stat { border-inline-start: 1px solid var(--outline-soft); padding-inline-start: 8px; }
@@ -442,6 +577,11 @@
 
   .now-art { width: 100%; aspect-ratio: 1; flex: 0 0 auto; margin-inline: auto; }
   .now-info { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .np-dock {
+    flex: 0 0 auto;
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 10px 16px;
+  }
 
   .transport { display: flex; align-items: center; justify-content: center; gap: 32px; }
   .transport .icon-btn { width: 48px; height: 48px; }
@@ -471,7 +611,7 @@
   .seg-option {
     border: 1px solid transparent; border-radius: 4px; background: transparent;
     color: var(--text-2); display: flex; align-items: center; justify-content: center;
-    gap: 6px; font: 500 14px/20px "JetBrains Mono", monospace; min-height: 38px;
+    gap: 6px; font: 500 14px/20px var(--font-ui); min-height: 38px;
     cursor: pointer;
   }
   .seg-option.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
@@ -481,7 +621,7 @@
   .secondary-action {
     border: 0; background: transparent; color: var(--text-2);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; font: 500 12px/16px "JetBrains Mono", monospace;
+    gap: 2px; font: 500 12px/16px var(--font-ui);
     min-width: 48px; min-height: 48px; cursor: pointer;
   }
   .secondary-action.primary-text { color: var(--primary); }
@@ -1418,20 +1558,360 @@
     </div>
     <div class="gesture-bar"><span></span></div>
   </section>
+
+  <!-- 11 · Settings · appearance (glass + font) -->
+  <section class="screen frame-android theme-light glass-mode" data-screen-base="11-settings">
+    <div class="backdrop"></div>
+    <div class="backdrop-vignette"></div>
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head glass">
+      <span class="t-title">Settings</span>
+      <span class="chip">v0.2.2</span>
+    </header>
+    <div class="content" style="gap:0">
+      <div class="settings-label"><span class="t-label muted">Appearance</span></div>
+      <div class="group" role="radiogroup" aria-label="Theme">
+        <div class="row" role="radio" aria-checked="true">
+          <div class="row-main"><span class="row-title">System</span></div>
+          <span class="radio checked"><svg class="icon"><use href="#i-check"/></svg></span>
+        </div>
+        <div class="row" role="radio" aria-checked="false">
+          <div class="row-main"><span class="row-title">Light</span></div>
+          <span class="radio"></span>
+        </div>
+        <div class="row" role="radio" aria-checked="false">
+          <div class="row-main"><span class="row-title">Dark</span></div>
+          <span class="radio"></span>
+        </div>
+        <div class="row" role="radio" aria-checked="false">
+          <div class="row-main"><span class="row-title">OLED</span></div>
+          <span class="radio"></span>
+        </div>
+      </div>
+
+      <div class="settings-label"><span class="t-label muted">Font</span></div>
+      <div class="group" role="radiogroup" aria-label="Font">
+        <div class="row two-line" role="radio" aria-checked="true">
+          <div class="row-main"><span class="row-title">App font</span><span class="row-sub">JetBrains Mono</span></div>
+          <span class="radio checked"><svg class="icon"><use href="#i-check"/></svg></span>
+        </div>
+        <div class="row two-line" role="radio" aria-checked="false">
+          <div class="row-main"><span class="row-title">System font</span><span class="row-sub">Use the device font</span></div>
+          <span class="radio"></span>
+        </div>
+      </div>
+
+      <div class="settings-label"><span class="t-label muted">Effects</span></div>
+      <div class="group">
+        <div class="row two-line">
+          <div class="row-main">
+            <span class="row-title">Glass surfaces</span>
+            <span class="row-sub">Blurred chrome and panels. Now Playing dims album art.</span>
+          </div>
+          <button class="switch on" role="switch" aria-checked="true" aria-label="Glass surfaces"></button>
+        </div>
+      </div>
+    </div>
+    <div class="mini-player glass">
+      <div class="mini-progress"><span></span></div>
+      <div class="cover cover-sm cover-alt">N</div>
+      <div class="mini-main"><span class="mini-title">Nightfall</span><span class="mini-sub">Aria Dial</span></div>
+      <button class="icon-btn" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+      <button class="icon-btn" aria-label="Open queue"><svg class="icon"><use href="#i-list"/></svg></button>
+    </div>
+    <nav class="bottom-nav glass" aria-label="Main">
+      <button class="nav-item"><svg class="icon"><use href="#i-library"/></svg><span>Library</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-search"/></svg><span>Search</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-stats"/></svg><span>Stats</span></button>
+      <button class="nav-item active" aria-current="page"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 12 · Library Home · glass on -->
+  <section class="screen frame-android theme-light glass-mode" data-screen-base="12-home">
+    <div class="backdrop"></div>
+    <div class="backdrop-vignette"></div>
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head glass">
+      <div class="brand"><span class="brand-mark">L</span>Lethe</div>
+      <div class="head-actions"><span class="chip"><span class="dot"></span>Offline</span></div>
+    </header>
+    <nav class="tabbar glass" aria-label="Library sections">
+      <button class="tab active" aria-current="page">Home</button>
+      <button class="tab">Songs</button>
+      <button class="tab">Albums</button>
+      <button class="tab">Artists</button>
+      <button class="tab">Genres</button>
+      <button class="tab">Playlists</button>
+      <button class="tab">Folders</button>
+    </nav>
+    <div class="content">
+      <div class="stack" style="gap:4px">
+        <span class="t-label muted">Saturday, 5 Dec</span>
+        <span class="t-heading">Good evening</span>
+        <span class="t-micro muted">1,284 songs · 96 albums · offline</span>
+      </div>
+
+      <div class="accent-panel">
+        <div class="accent-main">
+          <span class="t-label accent-label">Shuffle</span>
+          <span class="t-title accent-value">1,284 songs</span>
+          <span class="t-micro accent-note">Across 96 albums · 4 days, 6 hours</span>
+        </div>
+        <button class="icon-btn primary" aria-label="Shuffle all"><svg class="icon icon-lg"><use href="#i-play"/></svg></button>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Continue</span><button class="link-action">SEE ALL</button></div>
+        <div class="hscroll">
+          <article class="card album-card">
+            <div class="cover-art cover-alt"><span class="art-letter" style="font-size:24px;line-height:30px">G</span></div>
+            <div class="t-body album-title">Glass Harbor</div>
+            <div class="t-micro muted album-sub">Aria Dial</div>
+          </article>
+          <article class="card album-card">
+            <div class="cover-art"><span class="art-letter" style="font-size:24px;line-height:30px">S</span></div>
+            <div class="t-body album-title">Slow Current</div>
+            <div class="t-micro muted album-sub">Juniper Vale</div>
+          </article>
+          <article class="card album-card">
+            <div class="cover-art"><span class="art-letter" style="font-size:24px;line-height:30px">P</span></div>
+            <div class="t-body album-title">Paper Sun</div>
+            <div class="t-micro muted album-sub">Oskar Lane</div>
+          </article>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Playlists</span><button class="link-action">SEE ALL</button></div>
+        <div class="group glass">
+          <div class="row">
+            <span class="row-icon"><svg class="icon"><use href="#i-music"/></svg></span>
+            <div class="row-main"><span class="row-title">Late Night Drive</span><span class="row-sub">24 songs · 1h 42m</span></div>
+            <div class="row-trail"><svg class="icon icon-sm"><use href="#i-chevron"/></svg></div>
+          </div>
+          <div class="row">
+            <span class="row-icon"><svg class="icon"><use href="#i-music"/></svg></span>
+            <div class="row-main"><span class="row-title">Focus</span><span class="row-sub">18 songs · 1h 08m</span></div>
+            <div class="row-trail"><svg class="icon icon-sm"><use href="#i-chevron"/></svg></div>
+          </div>
+          <div class="row">
+            <span class="row-icon"><svg class="icon"><use href="#i-music"/></svg></span>
+            <div class="row-main"><span class="row-title">Sunday Morning</span><span class="row-sub">32 songs · 2h 15m</span></div>
+            <div class="row-trail"><svg class="icon icon-sm"><use href="#i-chevron"/></svg></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">This week</span><button class="link-action">STATS</button></div>
+        <div class="card">
+          <div class="week-stats">
+            <div class="week-stat"><span class="t-micro muted">Listening</span><span class="value">4h 12m</span></div>
+            <div class="week-stat"><span class="t-micro muted">Plays</span><span class="value">68</span></div>
+            <div class="week-stat"><span class="t-micro muted">Artists</span><span class="value">12</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="t-label">Recently added</span><button class="link-action">SEE ALL</button></div>
+        <div class="group glass">
+          <div class="row song-row">
+            <span class="cover cover-alt">N</span>
+            <div class="row-main"><span class="row-title">Nightfall</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+            <span class="duration">3:42</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">S</span>
+            <div class="row-main"><span class="row-title">Static Bloom</span><span class="row-sub">North Arc · Paper Sun</span></div>
+            <span class="duration">4:08</span>
+          </div>
+          <div class="row song-row">
+            <span class="cover">L</span>
+            <div class="row-main"><span class="row-title">Low Tide</span><span class="row-sub">Mira Sol · Low Tide</span></div>
+            <span class="duration">3:16</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mini-player glass">
+      <div class="mini-progress"><span></span></div>
+      <div class="cover cover-sm cover-alt">N</div>
+      <div class="mini-main"><span class="mini-title">Nightfall</span><span class="mini-sub">Aria Dial</span></div>
+      <button class="icon-btn" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+      <button class="icon-btn" aria-label="Open queue"><svg class="icon"><use href="#i-list"/></svg></button>
+    </div>
+    <nav class="bottom-nav glass" aria-label="Main">
+      <button class="nav-item active" aria-current="page"><svg class="icon"><use href="#i-library"/></svg><span>Library</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-search"/></svg><span>Search</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-stats"/></svg><span>Stats</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 13 · Now Playing · glass over artwork -->
+  <section class="screen frame-android theme-light glass-mode" data-screen-base="13-now-playing">
+    <div class="backdrop-art" aria-hidden="true">
+      <div class="backdrop-cover">
+        <span class="art-letter-xl">N</span>
+        <span class="art-rule-xl"></span>
+        <span class="art-label-xl">ARIA DIAL</span>
+      </div>
+    </div>
+    <div class="backdrop-scrim"></div>
+    <div class="backdrop-vignette"></div>
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head glass">
+      <button class="icon-btn" aria-label="Close now playing"><svg class="icon"><use href="#i-down"/></svg></button>
+      <span class="t-label muted">Now playing</span>
+      <span style="width:48px" aria-hidden="true"></span>
+    </header>
+    <div class="content" style="gap:20px">
+      <div class="cover-art now-art">
+        <span class="art-letter">N</span>
+        <span class="art-rule"></span>
+        <span class="art-label">ARIA DIAL</span>
+      </div>
+      <div class="now-info">
+        <div class="stack" style="gap:2px">
+          <span class="t-heading">Nightfall</span>
+          <span class="t-body muted">Aria Dial · Glass Harbor</span>
+        </div>
+        <button class="icon-btn" aria-label="Favorite"><svg class="icon"><use href="#i-heart"/></svg></button>
+      </div>
+      <div class="np-dock glass panel">
+        <div class="seek-wrap">
+          <div class="seek"><div class="seek-track"><div class="seek-fill"></div></div><div class="seek-thumb"></div></div>
+          <div class="seek-meta t-micro muted"><span>1:24</span><span>3:42</span></div>
+        </div>
+        <div class="transport">
+          <button class="icon-btn" aria-label="Previous"><svg class="icon icon-lg"><use href="#i-prev"/></svg></button>
+          <button class="play-btn" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+          <button class="icon-btn" aria-label="Next"><svg class="icon icon-lg"><use href="#i-next"/></svg></button>
+        </div>
+      </div>
+      <div class="stack" style="gap:8px">
+        <span class="t-label muted">Playback mode</span>
+        <div class="segmented" role="group" aria-label="Playback mode">
+          <button class="seg-option active" aria-pressed="true"><svg class="icon icon-sm"><use href="#i-list"/></svg>In order</button>
+          <button class="seg-option" aria-pressed="false"><svg class="icon icon-sm"><use href="#i-shuffle"/></svg>Shuffle</button>
+        </div>
+      </div>
+    </div>
+    <div class="secondary-actions" style="padding:4px 20px 8px; justify-content:space-evenly">
+      <button class="secondary-action" aria-label="Repeat off"><svg class="icon"><use href="#i-repeat"/></svg><span>Repeat</span></button>
+      <button class="secondary-action" aria-label="Open queue"><svg class="icon"><use href="#i-list"/></svg><span>Queue</span></button>
+      <button class="secondary-action" aria-label="Edit tags"><svg class="icon"><use href="#i-tag"/></svg><span>Tags</span></button>
+    </div>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- 14 · Queue · glass chrome, opaque list -->
+  <section class="screen frame-android theme-light glass-mode" data-screen-base="14-queue">
+    <div class="backdrop"></div>
+    <div class="backdrop-vignette"></div>
+    <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+    <header class="app-head glass">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <span class="t-title">Queue</span>
+      <button class="icon-btn" aria-label="Queue actions"><svg class="icon"><use href="#i-more"/></svg></button>
+    </header>
+    <div class="content" style="gap:16px">
+      <div class="accent-panel">
+        <div class="accent-main">
+          <span class="t-label accent-label">Now playing</span>
+          <span class="t-title accent-value">Nightfall</span>
+          <span class="t-micro accent-note">Aria Dial · Glass Harbor</span>
+        </div>
+        <span class="chip primary-text"><span class="dot"></span>Playing</span>
+      </div>
+      <div class="section">
+        <div class="section-head">
+          <div class="section-title"><span class="t-label">Next up</span><span class="count">12</span></div>
+          <button class="link-action">SAVE AS PLAYLIST</button>
+        </div>
+        <span class="t-micro muted">Drag to reorder · changes apply immediately</span>
+        <div class="group" role="list">
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Glass Harbor"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">G</span>
+            <div class="row-main"><span class="row-title">Glass Harbor</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+            <span class="duration">4:06</span>
+            <button class="icon-btn" aria-label="Remove Glass Harbor from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Low Tide"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">L</span>
+            <div class="row-main"><span class="row-title">Low Tide</span><span class="row-sub">Mira Sol · Low Tide</span></div>
+            <span class="duration">3:16</span>
+            <button class="icon-btn" aria-label="Remove Low Tide from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Static Bloom"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">S</span>
+            <div class="row-main"><span class="row-title">Static Bloom</span><span class="row-sub">North Arc · Paper Sun</span></div>
+            <span class="duration">4:08</span>
+            <button class="icon-btn" aria-label="Remove Static Bloom from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Paper Sun"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">P</span>
+            <div class="row-main"><span class="row-title">Paper Sun</span><span class="row-sub">Oskar Lane · Paper Sun</span></div>
+            <span class="duration">3:51</span>
+            <button class="icon-btn" aria-label="Remove Paper Sun from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Slow Current"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">S</span>
+            <div class="row-main"><span class="row-title">Slow Current</span><span class="row-sub">Juniper Vale · Slow Current</span></div>
+            <span class="duration">5:12</span>
+            <button class="icon-btn" aria-label="Remove Slow Current from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="row song-row">
+            <button class="drag-handle" aria-label="Reorder Harbor Lights"><svg class="icon"><use href="#i-drag"/></svg></button>
+            <span class="cover">H</span>
+            <div class="row-main"><span class="row-title">Harbor Lights</span><span class="row-sub">Aria Dial · Glass Harbor</span></div>
+            <span class="duration">3:28</span>
+            <button class="icon-btn" aria-label="Remove Harbor Lights from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+        </div>
+        <button class="btn btn-text loss" style="align-self:flex-start"><svg class="icon"><use href="#i-trash"/></svg>Clear queue</button>
+      </div>
+    </div>
+    <div class="gesture-bar"><span></span></div>
+  </section>
+
+  <!-- one-off comparisons: home with glass off, now playing with the system font -->
+  <section data-screen-base="15-home" data-screen-source="12-home" data-screen-variants="solid" data-screen-themes="dark"></section>
+  <section data-screen-base="16-now-playing" data-screen-source="13-now-playing" data-screen-variants="system" data-screen-themes="dark"></section>
 </template>
 
 <script>
   const themes = ["light", "dark", "oled"];
   const template = document.getElementById("screens");
   const bases = [...template.content.querySelectorAll("[data-screen-base]")];
+  const byName = new Map(bases.map((base) => [base.dataset.screenBase, base]));
   for (const base of bases) {
-    for (const theme of themes) {
-      const clone = base.cloneNode(true);
-      clone.classList.remove("theme-light", "theme-dark", "theme-oled");
-      clone.classList.add(`theme-${theme}`);
-      clone.dataset.screen = `${base.dataset.screenBase}-${theme}`;
-      clone.removeAttribute("data-screen-base");
-      document.body.append(clone);
+    if (!base.classList.contains("screen") && !base.dataset.screenSource) continue;
+    const source = base.dataset.screenSource ? byName.get(base.dataset.screenSource) : base;
+    const themeList = (base.dataset.screenThemes || themes.join(",")).split(",");
+    const variantList = base.dataset.screenVariants ? base.dataset.screenVariants.split(",") : [""];
+    for (const variant of variantList) {
+      for (const theme of themeList) {
+        const clone = source.cloneNode(true);
+        clone.classList.remove("theme-light", "theme-dark", "theme-oled", "glass-off", "font-system");
+        clone.classList.add(`theme-${theme}`);
+        if (variant === "solid") clone.classList.add("glass-off");
+        if (variant === "system") clone.classList.add("font-system");
+        const suffix = variant ? `${variant}-` : "";
+        clone.dataset.screen = `${base.dataset.screenBase}-${suffix}${theme}`;
+        clone.removeAttribute("data-screen-base");
+        clone.removeAttribute("data-screen-source");
+        document.body.append(clone);
+      }
     }
   }
 </script>
