@@ -15,11 +15,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 
@@ -45,7 +48,20 @@ fun GlassSurface(
     val dark = LocalLetheDark.current
     val haze = LocalHazeState.current
     val glass = LocalGlassEnabled.current && haze != null
-    val style = remember { HazeBlurStyle { blurRadius(9.dp) } }
+    val style = remember {
+        HazeBlurStyle {
+            blurRadius(9.dp)
+            colorEffects(
+                listOf(
+                    HazeColorEffect.colorFilter(
+                        ColorFilter.colorMatrix(
+                            ColorMatrix().apply { setToSaturation(1.12f) },
+                        ),
+                    ),
+                ),
+            )
+        }
+    }
     val blur = if (haze != null && LocalGlassEnabled.current) {
         Modifier.hazeBlur(input = HazeInput.Sources(haze), style = style)
     } else {
