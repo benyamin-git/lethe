@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -15,15 +14,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 
 /** Whether the user picked glass surfaces in Appearance settings. */
@@ -48,37 +43,27 @@ fun GlassSurface(
     val dark = LocalLetheDark.current
     val haze = LocalHazeState.current
     val glass = LocalGlassEnabled.current && haze != null
-    val style = remember {
-        HazeBlurStyle {
-            blurRadius(9.dp)
-            colorEffects(
-                listOf(
-                    HazeColorEffect.colorFilter(
-                        ColorFilter.colorMatrix(
-                            ColorMatrix().apply { setToSaturation(1.12f) },
-                        ),
-                    ),
-                ),
-            )
-        }
-    }
-    val blur = if (haze != null && LocalGlassEnabled.current) {
-        Modifier.hazeBlur(input = HazeInput.Sources(haze), style = style)
-    } else {
-        Modifier
-    }
     val tint = if (dark) {
         colors.surface1.copy(alpha = 0.14f)
     } else {
         Color.White.copy(alpha = 0.60f)
     }
     val sheen = Color.White.copy(alpha = if (dark) 0.03f else 0.18f)
+    val effect = if (glass) {
+        Modifier.hazeEffect(state = haze) {
+            blurRadius = 9.dp
+            tints = listOf(HazeTint(tint))
+            backgroundColor = Color.Transparent
+        }
+    } else {
+        Modifier
+    }
 
     Box(
         modifier = modifier
             .clip(shape)
-            .then(blur)
-            .background(if (glass) tint else solidColor)
+            .then(effect)
+            .background(if (glass) Color.Transparent else solidColor)
             .then(
                 if (glass) {
                     Modifier.drawBehind {
