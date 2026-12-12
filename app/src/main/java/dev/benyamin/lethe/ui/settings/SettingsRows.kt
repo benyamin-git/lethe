@@ -184,12 +184,14 @@ fun SettingsChoiceRow(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     showDivider: Boolean = true,
 ) {
     val colors = LocalLetheColors.current
 
     SettingsRow(
         title = title,
+        subtitle = subtitle,
         showDivider = showDivider,
         modifier = modifier,
         interaction = Modifier.selectable(

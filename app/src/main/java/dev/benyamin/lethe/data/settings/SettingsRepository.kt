@@ -13,6 +13,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,6 +37,23 @@ class SettingsRepository @Inject constructor(
 
     override suspend fun setTheme(mode: ThemeMode) {
         dataStore.edit { preferences -> preferences[THEME] = mode.name }
+    }
+
+    override val font: Flow<FontMode> = dataStore.safeData().map { preferences ->
+        FontMode.entries.firstOrNull { mode -> mode.name == preferences[FONT] }
+            ?: FontMode.App
+    }
+
+    override suspend fun setFont(mode: FontMode) {
+        dataStore.edit { preferences -> preferences[FONT] = mode.name }
+    }
+
+    override val glass: Flow<Boolean> = dataStore.safeData().map { preferences ->
+        preferences[GLASS] ?: true
+    }
+
+    override suspend fun setGlass(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[GLASS] = enabled }
     }
 
     override val onboardingCompleted: Flow<Boolean> = dataStore.safeData().map { preferences ->
@@ -77,6 +95,8 @@ class SettingsRepository @Inject constructor(
 
     private companion object {
         val THEME = stringPreferencesKey("theme")
+        val FONT = stringPreferencesKey("font")
+        val GLASS = booleanPreferencesKey("glass_surfaces")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val PAUSE_ON_HEADPHONE_DISCONNECT = booleanPreferencesKey("pause_on_headphone_disconnect")
         val KEEP_SCREEN_ON_IN_NOW_PLAYING = booleanPreferencesKey("keep_screen_on_in_now_playing")

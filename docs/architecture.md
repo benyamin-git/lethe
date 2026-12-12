@@ -32,7 +32,10 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
 
 - `ui/` holds Compose screens and their Hilt ViewModels; `navigation/` maps
   routes to screens. UI state is immutable and every user-visible string lives
-  in `res/values/strings.xml`.
+  in `res/values/strings.xml`. `ui/theme/` owns Light, Dark and OLED colors,
+  the App/System font modes, and the glass surfaces: the quiet field behind
+  chrome, the Haze blur on bars, panels and the Now Playing dock, and the
+  solid fallback when the Glass setting is off.
 - `data/db/` contains Room entities, DAOs and migrations at Room schema version
   5. The library is the source of truth for metadata, playlists, listening
   history, favourites and sync state.

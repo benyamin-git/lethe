@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -57,6 +58,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.Artwork
 import dev.benyamin.lethe.ui.components.formatTime
 import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
+import dev.benyamin.lethe.ui.theme.GlassSurface
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -79,69 +81,74 @@ fun QueueScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
             .testTag("queue-screen"),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RectangleShape,
+            solidColor = colors.surface1,
+            border = false,
         ) {
-            Text(
-                text = stringResource(R.string.queue_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.onSurface,
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
-            Box {
-                IconButton(
-                    onClick = { menuOpen = true },
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.queue_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface,
                     modifier = Modifier
-                        .size(48.dp)
-                        .testTag("queue-more"),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_more),
-                        contentDescription = stringResource(R.string.queue_more),
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.queue_save_as_playlist)) },
-                        onClick = {
-                            menuOpen = false
-                            showSaveSheet = true
-                        },
-                        enabled = state.items.isNotEmpty(),
-                        modifier = Modifier.testTag("queue-menu-save"),
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(R.string.queue_clear),
-                                color = colors.loss,
-                            )
-                        },
-                        onClick = {
-                            menuOpen = false
-                            showClearDialog = true
-                        },
-                        enabled = state.items.isNotEmpty(),
-                        modifier = Modifier.testTag("queue-menu-clear"),
-                    )
+                        .weight(1f)
+                        .semantics { heading() },
+                )
+                Box {
+                    IconButton(
+                        onClick = { menuOpen = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("queue-more"),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_more),
+                            contentDescription = stringResource(R.string.queue_more),
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.queue_save_as_playlist)) },
+                            onClick = {
+                                menuOpen = false
+                                showSaveSheet = true
+                            },
+                            enabled = state.items.isNotEmpty(),
+                            modifier = Modifier.testTag("queue-menu-save"),
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.queue_clear),
+                                    color = colors.loss,
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                showClearDialog = true
+                            },
+                            enabled = state.items.isNotEmpty(),
+                            modifier = Modifier.testTag("queue-menu-clear"),
+                        )
+                    }
                 }
             }
         }
         HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()

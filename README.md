@@ -16,7 +16,8 @@ There is no account, no telemetry and no cloud you do not control.
   shuffle modes and a mini player on detail screens
 - Listening analytics owned by you, with a five-page Year in Review
 - Optional self-hosted sync: metadata, playlists, stats and full audio files
-- Light, Dark and OLED themes with the Quiet Current design language
+- Light, Dark and OLED themes with the Quiet Current design language, glass or
+  solid surfaces, and a system-font option
 
 ## Screenshots
 

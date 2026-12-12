@@ -36,6 +36,7 @@ from the upstream project. The human-readable summary is in
 | KotlinX Serialization JSON | 1.9.0 | Apache-2.0 |
 | OkHttp | 5.5.1 | Apache-2.0 |
 | Coil 3 (compose) | 3.4.0 | Apache-2.0 |
+| Haze (blur, core) | 2.2.0 | Apache-2.0 |
 | TagLib | 2.3.2 | LGPL-2.1 or MPL-1.1 |
 | utfcpp (vendored with TagLib) | bundled | BSL-1.0 |
 | JetBrains Mono | bundled | OFL-1.1 |

@@ -33,70 +33,73 @@ private val JetBrainsMono = FontFamily(
     ),
 )
 
-val LetheTypography = Typography(
+fun letheTypography(fontFamily: FontFamily) = Typography(
     displayLarge = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 38.sp,
         letterSpacing = (-0.02).em,
     ),
     headlineMedium = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.02).em,
     ),
     titleLarge = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 26.sp,
         letterSpacing = (-0.01).em,
     ),
     titleMedium = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 22.sp,
     ),
     bodyLarge = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
     ),
     bodyMedium = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
     bodySmall = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
     ),
     labelLarge = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
     labelMedium = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.04.em,
     ),
     labelSmall = TextStyle(
-        fontFamily = JetBrainsMono,
+        fontFamily = fontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.14.em,
     ),
 )
+
+val LetheTypography = letheTypography(JetBrainsMono)
+val LetheSystemTypography = letheTypography(FontFamily.Default)

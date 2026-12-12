@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -45,14 +49,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.ui.components.Artwork
+import dev.benyamin.lethe.ui.components.ArtworkImage
 import dev.benyamin.lethe.ui.components.PlaybackModeSelector
 import dev.benyamin.lethe.ui.components.SecondaryPlaybackActions
 import dev.benyamin.lethe.ui.components.SpacedColumn
 import dev.benyamin.lethe.ui.components.TransportControls
 import dev.benyamin.lethe.ui.components.formatTime
+import dev.benyamin.lethe.ui.theme.GlassSurface
+import dev.benyamin.lethe.ui.theme.LocalGlassEnabled
+import dev.benyamin.lethe.ui.theme.LocalHazeState
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.LocalLetheDark
 import dev.benyamin.lethe.ui.theme.LocalLetheSpacing
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import java.util.Locale
 
 @Composable
@@ -70,44 +83,63 @@ fun NowPlayingScreen(
         onDispose { view.keepScreenOn = false }
     }
 
-    Column(
+    val glass = LocalGlassEnabled.current
+    val hazeState = rememberHazeState()
+    val track = state.track
+    val hasBackdrop = glass && track != null
+
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
             .testTag("now-playing-screen"),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.now_playing_label).uppercase(Locale.ROOT),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center,
+        if (track != null && hasBackdrop) {
+            NowPlayingBackdrop(track = track, hazeState = hazeState)
+        }
+        CompositionLocalProvider(LocalHazeState provides hazeState) {
+            Column(
                 modifier = Modifier
-                    .padding(horizontal = 56.dp)
-                    .semantics { heading() },
-            )
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 4.dp),
+                    .fillMaxSize()
+                    .background(if (hasBackdrop) Color.Transparent else colors.background),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_down),
-                    contentDescription = stringResource(R.string.now_playing_close),
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(24.dp),
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RectangleShape,
+            solidColor = colors.surface1,
+            border = false,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.now_playing_label).uppercase(Locale.ROOT),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(horizontal = 56.dp)
+                        .semantics { heading() },
                 )
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_down),
+                        contentDescription = stringResource(R.string.now_playing_close),
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }
         HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
 
-        val track = state.track
         if (track == null) {
             Box(
                 modifier = Modifier
@@ -212,23 +244,33 @@ fun NowPlayingScreen(
                         }
                     }
 
-                    SeekBar(
-                        positionMs = state.positionMs,
-                        durationMs = state.durationMs,
-                        enabled = true,
-                        onSeek = actions.seek,
-                    )
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        solidColor = colors.surface2,
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            SeekBar(
+                                positionMs = state.positionMs,
+                                durationMs = state.durationMs,
+                                enabled = true,
+                                onSeek = actions.seek,
+                            )
+
+                            TransportControls(
+                                isPlaying = state.isPlaying,
+                                onPlayPause = actions.playPause,
+                                onNext = actions.next,
+                                onPrevious = actions.previous,
+                            )
+                        }
+                    }
 
                     PlaybackModeSelector(
                         shuffle = state.shuffle,
                         onToggleShuffle = actions.toggleShuffle,
-                    )
-
-                    TransportControls(
-                        isPlaying = state.isPlaying,
-                        onPlayPause = actions.playPause,
-                        onNext = actions.next,
-                        onPrevious = actions.previous,
                     )
                 }
             }
@@ -245,6 +287,48 @@ fun NowPlayingScreen(
                 ),
             )
         }
+    }
+    }
+    }
+}
+
+@Composable
+private fun NowPlayingBackdrop(
+    track: Track,
+    hazeState: HazeState,
+) {
+    val colors = LocalLetheColors.current
+    val dark = LocalLetheDark.current
+    val scrim = if (dark) {
+        Color.Black.copy(alpha = 0.66f)
+    } else {
+        Color(0xFFFCFBFE).copy(alpha = 0.70f)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .hazeSource(hazeState),
+    ) {
+        ArtworkImage(
+            artworkHash = track.artworkHash,
+            title = track.title,
+            artist = track.artist,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = 1.15f
+                    scaleY = 1.15f
+                },
+            shape = RectangleShape,
+            showBorder = false,
+            tileColor = colors.surface2,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(scrim),
+        )
     }
 }
 

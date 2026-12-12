@@ -234,6 +234,14 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_oled">OLED</string>
+    <string name="settings_section_font">Font</string>
+    <string name="settings_font_app">App font</string>
+    <string name="settings_font_app_note">JetBrains Mono</string>
+    <string name="settings_font_system">System font</string>
+    <string name="settings_font_system_note">Use the device font</string>
+    <string name="settings_section_effects">Effects</string>
+    <string name="settings_glass">Glass surfaces</string>
+    <string name="settings_glass_note">Blurred chrome and panels. Now Playing dims album art.</string>
     <string name="settings_section_data">Data &amp; About</string>
     <string name="settings_export_logs">Export debug logs</string>
     <string name="settings_export_logs_note">Creates a local log copy to share. Tokens and request bodies are never logged.</string>

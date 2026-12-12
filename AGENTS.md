@@ -89,6 +89,10 @@ of those builds requires uninstalling it once.
   `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml` and
   `ic_splash_glyph.xml`; keep the four in sync.
 - Conventional commits, one logical change per commit.
+- Glass is a user setting, default on. Only chrome, the mini player, Home
+  grouped panels and the Now Playing dock blur; reading surfaces stay opaque.
+  The Font setting switches the whole type scale between JetBrains Mono and
+  the system font.
 - Versions come from `gradle/libs.versions.toml` and `server/Cargo.toml`.
   Release artifacts carry the tag: `Lethe-vX.Y.Z.apk`,
   `ghcr.io/benyamin-git/lethe-server:vX.Y.Z`.

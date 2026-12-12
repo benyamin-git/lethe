@@ -18,6 +18,8 @@ import android.content.ContextWrapper
 
 enum class ThemeMode { System, Light, Dark, Oled }
 
+enum class FontMode { App, System }
+
 fun ThemeMode.resolve(systemInDarkTheme: Boolean): ThemeMode = when (this) {
     ThemeMode.System -> if (systemInDarkTheme) ThemeMode.Dark else ThemeMode.Light
     ThemeMode.Light, ThemeMode.Dark, ThemeMode.Oled -> this
@@ -25,10 +27,13 @@ fun ThemeMode.resolve(systemInDarkTheme: Boolean): ThemeMode = when (this) {
 
 val LocalLetheColors = staticCompositionLocalOf { lightColors }
 val LocalLetheTypography = staticCompositionLocalOf { LetheTypography }
+val LocalLetheDark = staticCompositionLocalOf { false }
 
 @Composable
 fun LetheTheme(
     mode: ThemeMode = ThemeMode.System,
+    fontMode: FontMode = FontMode.App,
+    glassEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val resolved = mode.resolve(isSystemInDarkTheme())
@@ -38,6 +43,7 @@ fun LetheTheme(
         ThemeMode.Oled -> oledColors
         ThemeMode.System -> lightColors
     }
+    val typography = if (fontMode == FontMode.System) LetheSystemTypography else LetheTypography
 
     val view = LocalView.current
     val useDarkIcons = resolved == ThemeMode.Light
@@ -55,12 +61,14 @@ fun LetheTheme(
     ProvideSubPixelSafeBringIntoView {
         CompositionLocalProvider(
             LocalLetheColors provides colors,
-            LocalLetheTypography provides LetheTypography,
+            LocalLetheTypography provides typography,
+            LocalLetheDark provides (resolved != ThemeMode.Light),
+            LocalGlassEnabled provides glassEnabled,
             LocalLetheSpacing provides LetheSpacing(),
         ) {
             MaterialTheme(
                 colorScheme = colors.toMaterialColorScheme(dark = resolved != ThemeMode.Light),
-                typography = LetheTypography,
+                typography = typography,
                 shapes = LetheShapes,
                 content = content,
             )

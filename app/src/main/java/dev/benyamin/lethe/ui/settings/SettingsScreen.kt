@@ -40,6 +40,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import dev.benyamin.lethe.util.FileSize
@@ -291,6 +292,34 @@ fun SettingsScreen(
         }
 
         item {
+            SettingsSection(title = stringResource(R.string.settings_section_font)) {
+                FontMode.entries.forEachIndexed { index, mode ->
+                    SettingsChoiceRow(
+                        title = stringResource(mode.labelRes()),
+                        subtitle = stringResource(mode.noteRes()),
+                        selected = state.font == mode,
+                        onClick = { actions.setFont(mode) },
+                        showDivider = index > 0,
+                        modifier = Modifier.testTag("settings-font-${mode.name.lowercase()}"),
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = stringResource(R.string.settings_section_effects)) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_glass),
+                    subtitle = stringResource(R.string.settings_glass_note),
+                    checked = state.glass,
+                    onCheckedChange = actions.setGlass,
+                    showDivider = false,
+                    modifier = Modifier.testTag("settings-glass"),
+                )
+            }
+        }
+
+        item {
             SettingsSection(title = stringResource(R.string.settings_section_data)) {
                 SettingsRow(
                     title = stringResource(R.string.settings_backup),
@@ -458,6 +487,16 @@ private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.Light -> R.string.settings_theme_light
     ThemeMode.Dark -> R.string.settings_theme_dark
     ThemeMode.Oled -> R.string.settings_theme_oled
+}
+
+private fun FontMode.labelRes(): Int = when (this) {
+    FontMode.App -> R.string.settings_font_app
+    FontMode.System -> R.string.settings_font_system
+}
+
+private fun FontMode.noteRes(): Int = when (this) {
+    FontMode.App -> R.string.settings_font_app_note
+    FontMode.System -> R.string.settings_font_system_note
 }
 
 private fun shareLogs(context: Context, file: File) {
