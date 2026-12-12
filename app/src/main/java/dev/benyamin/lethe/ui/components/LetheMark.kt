@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 
+// Also in ic_launcher_foreground.xml and ic_launcher_monochrome.xml.
 private const val GLYPH_PATH =
     "M74.0 84.0Q73.2 73.0 72.6 64.9Q72.0 56.9 71.4 51.0Q70.8 45.2 70.1 40.6" +
         "Q69.4 36.1 68.5 32.1Q67.6 28.2 66.4 24.0Q70.0 24.8 73.8 24.8Q77.8 24.8 81.7 24.0" +
