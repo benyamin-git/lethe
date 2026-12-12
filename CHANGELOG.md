@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-12
+
+The launcher and splash now use the in-app Old Persian la mark, with the
+launcher sized and coloured to sit in parity beside Quill. Same signing key and
+server schema; no uninstall or server upgrade is needed.
+
+### Changed
+
+- The launcher foreground and monochrome layers use the same la glyph as the
+  in-app mark, scaled so the right bar matches Quill's launcher, on a
+  pure-black tile
+- The splash glyph uses the same la letter instead of the brush swirl
+
 ## [0.2.1] - 2026-12-11
 
 Fixes the two issues found on the phone after v0.2.0. Same signing key and
