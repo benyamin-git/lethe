@@ -26,6 +26,8 @@
 
 **Post-approval revision (2026-12-05):** Full file sync was added to v1 after the mockup approval. The Sync screen copy and Last sync rows were updated to state that audio files sync through the server and every device keeps the full library locally; a Sync conflicts row was added. Screenshots for `10-sync-*` were regenerated. The layout and design direction are unchanged.
 
+**Glass and font approval (2026-12-12):** Glass surfaces and a font setting were approved for the Appearance screen. Glass is a user setting, default on. Glass applies to the Library top bar and tab bar, bottom navigation, mini player, Library Home grouped panels, the Queue top bar, and the Now Playing control dock and top bar; lists, settings, sheets, dialogs and inputs stay opaque. The backdrop is album art on Now Playing and a quiet neutral field on every other screen. Glass tokens: light 60% white, dark/OLED 14% panel tint, 9px blur, 110–115% saturation; solid fallback is `surfaceContainerLow`. The Font section offers App font (JetBrains Mono, default) and System font (device font). Screens: `11-settings-*`, `12-home-*`, `13-now-playing-*`, `14-queue-*`, plus `15-home-solid-dark.png` (glass off) and `16-now-playing-system-dark.png` (system font). Now Playing keeps the current app order and actions: artwork, title and favourite, seek and transport, playback mode, then the fixed Repeat/Queue/Tags row; there is no Share action.
+
 **Final reference set (2026-12-08):** The 30 state screenshots are copied to
 `docs/screenshots/` as the final Light/Dark/OLED reference for the release. The
 design source and regeneration script remain in this directory.
