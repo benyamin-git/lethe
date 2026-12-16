@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
+import dev.benyamin.lethe.ui.theme.GlassChromeStack
 
 /** Back arrow plus optional artwork and title block for detail pages. */
 @Composable
@@ -52,6 +53,7 @@ fun DetailHeader(
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (topLabel != null) {
+            GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -86,7 +88,9 @@ fun DetailHeader(
                     content = actions,
                 )
             }
+            }
         } else {
+            GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -108,6 +112,7 @@ fun DetailHeader(
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 actions()
+            }
             }
         }
         Row(

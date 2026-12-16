@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +44,7 @@ import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.io.File
 import dev.benyamin.lethe.ui.theme.screenBackground
+import dev.benyamin.lethe.ui.theme.GlassChromeStack
 
 @Composable
 fun YearReviewScreen(
@@ -70,10 +72,12 @@ fun YearReviewScreen(
             .screenBackground()
             .testTag("recap-screen"),
     ) {
+        GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
@@ -112,6 +116,7 @@ fun YearReviewScreen(
                     tint = if (pages.isNotEmpty()) colors.onSurface else colors.textSecondary,
                 )
             }
+        }
         }
         HorizontalDivider(color = colors.primaryLine)
 

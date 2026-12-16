@@ -47,6 +47,7 @@ import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.screenBackground
 import dev.benyamin.lethe.ui.theme.letheFieldColor
+import dev.benyamin.lethe.ui.theme.GlassChromeStack
 
 @Composable
 fun SearchScreen(
@@ -74,10 +75,12 @@ fun SearchScreen(
             .screenBackground()
             .testTag("search-screen"),
     ) {
+        GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
@@ -100,6 +103,7 @@ fun SearchScreen(
                     .padding(start = 4.dp)
                     .semantics { heading() },
             )
+        }
         }
         OutlinedTextField(
             value = state.query,
