@@ -617,11 +617,6 @@ fun LetheNavHost(
                     seek = viewModel::seek,
                     toggleShuffle = viewModel::toggleShuffle,
                     cycleRepeat = viewModel::cycleRepeat,
-                    openQueue = {
-                        navController.navigate(Destination.Queue.route) {
-                            launchSingleTop = true
-                        }
-                    },
                     openTags = {
                         val trackId = state.track?.id
                         if (trackId != null) {
@@ -636,7 +631,6 @@ fun LetheNavHost(
                         }
                     },
                 ),
-                onClose = { navController.popBackStack() },
             )
         }
         composable(TAG_EDITOR_ROUTE) {

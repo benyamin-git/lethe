@@ -53,7 +53,6 @@ class PlaybackUiTest {
     @Test
     fun nowPlayingTogglesPlaybackAndPlaybackMode() {
         var playPauseCalls = 0
-        var queueOpened = false
         var tagsOpened = false
         var shuffle = false
         var repeat = RepeatMode.Off
@@ -87,10 +86,8 @@ class PlaybackUiTest {
                             }
                             state.value = state.value.copy(repeat = repeat)
                         },
-                        openQueue = { queueOpened = true },
                         openTags = { tagsOpened = true },
                     ),
-                    onClose = {},
                 )
             }
         }
@@ -111,32 +108,27 @@ class PlaybackUiTest {
             .fetchSemanticsNode()
             .config[SemanticsProperties.StateDescription]
         assertEquals("Repeat off", initialRepeatState)
-        compose.onNodeWithText("Repeat").assertExists()
+        compose.onNodeWithContentDescription("Repeat").assertExists()
         compose.onNodeWithTag("now-playing-share").assertDoesNotExist()
+        compose.onNodeWithTag("now-playing-queue").assertDoesNotExist()
 
         compose.onNodeWithTag("now-playing-repeat").performClick()
         val allRepeatState = compose.onNodeWithTag("now-playing-repeat")
             .fetchSemanticsNode()
             .config[SemanticsProperties.StateDescription]
         assertEquals("Repeat all", allRepeatState)
-        compose.onNodeWithText("Repeat").assertExists()
 
         compose.onNodeWithTag("now-playing-repeat").performClick()
         val oneRepeatState = compose.onNodeWithTag("now-playing-repeat")
             .fetchSemanticsNode()
             .config[SemanticsProperties.StateDescription]
         assertEquals("Repeat one", oneRepeatState)
-        compose.onNodeWithText("Repeat").assertExists()
 
         compose.onNodeWithTag("now-playing-repeat").performClick()
         val offRepeatState = compose.onNodeWithTag("now-playing-repeat")
             .fetchSemanticsNode()
             .config[SemanticsProperties.StateDescription]
         assertEquals("Repeat off", offRepeatState)
-        compose.onNodeWithText("Repeat").assertExists()
-
-        compose.onNodeWithTag("now-playing-queue").performClick()
-        assertTrue(queueOpened)
 
         compose.onNodeWithTag("now-playing-tags").performClick()
         assertTrue(tagsOpened)
@@ -179,7 +171,52 @@ class PlaybackUiTest {
     }
 
     @Test
-    fun nowPlayingScrollsToReachEveryControlOnAShortScreen() {
+    fun nowPlayingScrollsAsFallbackBelowTheArtworkFloor() {
+        compose.setContent {
+            LetheTheme {
+                Box(modifier = Modifier.size(width = 360.dp, height = 420.dp)) {
+                    NowPlayingScreen(
+                        state = NowPlayingUiState(
+                            track = track(
+                                id = "t1",
+                                title = "A Very Long Track Title That Wraps Twice",
+                            ),
+                            isPlaying = false,
+                            positionMs = 0L,
+                            durationMs = 240_000L,
+                        ),
+                        actions = NowPlayingActions(
+                            playPause = {},
+                            next = {},
+                            previous = {},
+                            seek = {},
+                            toggleShuffle = {},
+                            cycleRepeat = {},
+                            openTags = {},
+                        ),
+                    )
+                }
+            }
+        }
+
+        val range = compose.onNodeWithTag("now-playing-content")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("expected scroll fallback", range.maxValue() > 0f)
+
+        listOf(
+            "now-playing-seek",
+            "now-playing-shuffle",
+            "now-playing-play-pause",
+            "now-playing-next",
+        ).forEach { tag ->
+            compose.onNodeWithTag(tag).performScrollTo()
+            compose.onNodeWithTag(tag).assertExists()
+        }
+    }
+
+    @Test
+    fun nowPlayingFitsAtNormalPhoneSizeWithoutScrolling() {
         compose.setContent {
             LetheTheme {
                 Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
@@ -200,55 +237,8 @@ class PlaybackUiTest {
                             seek = {},
                             toggleShuffle = {},
                             cycleRepeat = {},
-                            openQueue = {},
                             openTags = {},
                         ),
-                        onClose = {},
-                    )
-                }
-            }
-        }
-
-        val nextBefore = compose.onNodeWithTag("now-playing-next").getUnclippedBoundsInRoot()
-        assertTrue("next before ${nextBefore.bottom}", nextBefore.bottom > 640.dp)
-
-        listOf(
-            "now-playing-seek",
-            "now-playing-shuffle",
-            "now-playing-play-pause",
-            "now-playing-next",
-        ).forEach { tag ->
-            compose.onNodeWithTag(tag).performScrollTo()
-            compose.onNodeWithTag(tag).assertExists()
-        }
-
-        val nextAfter = compose.onNodeWithTag("now-playing-next").getUnclippedBoundsInRoot()
-        assertTrue("next after ${nextAfter.bottom}", nextAfter.bottom <= 640.dp)
-    }
-
-    @Test
-    fun nowPlayingDoesNotScrollWhenTheContentFits() {
-        compose.setContent {
-            LetheTheme {
-                Box(modifier = Modifier.size(width = 360.dp, height = 900.dp)) {
-                    NowPlayingScreen(
-                        state = NowPlayingUiState(
-                            track = track(id = "t1", title = "Nightfall"),
-                            isPlaying = false,
-                            positionMs = 0L,
-                            durationMs = 240_000L,
-                        ),
-                        actions = NowPlayingActions(
-                            playPause = {},
-                            next = {},
-                            previous = {},
-                            seek = {},
-                            toggleShuffle = {},
-                            cycleRepeat = {},
-                            openQueue = {},
-                            openTags = {},
-                        ),
-                        onClose = {},
                     )
                 }
             }
@@ -258,6 +248,14 @@ class PlaybackUiTest {
             .fetchSemanticsNode()
             .config[SemanticsProperties.VerticalScrollAxisRange]
         assertEquals(0f, range.maxValue(), 0.001f)
+        listOf(
+            "now-playing-artwork",
+            "now-playing-tags",
+            "now-playing-favourite",
+            "now-playing-repeat",
+            "now-playing-seek",
+            "now-playing-shuffle",
+        ).forEach { tag -> compose.onNodeWithTag(tag).assertExists() }
     }
 
     @Test
@@ -385,10 +383,8 @@ class PlaybackUiTest {
                         seek = {},
                         toggleShuffle = {},
                         cycleRepeat = {},
-                        openQueue = {},
                         openTags = {},
                     ),
-                    onClose = {},
                 )
             }
         }

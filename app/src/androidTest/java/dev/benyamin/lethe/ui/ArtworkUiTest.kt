@@ -88,10 +88,8 @@ class ArtworkUiTest {
                         seek = {},
                         toggleShuffle = {},
                         cycleRepeat = {},
-                        openQueue = {},
                         openTags = {},
                     ),
-                    onClose = {},
                 )
             }
         }

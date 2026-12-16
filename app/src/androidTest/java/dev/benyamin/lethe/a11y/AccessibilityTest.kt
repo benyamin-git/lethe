@@ -188,10 +188,8 @@ class AccessibilityTest {
                         seek = {},
                         toggleShuffle = {},
                         cycleRepeat = {},
-                        openQueue = {},
                         openTags = {},
                     ),
-                    onClose = {},
                 )
             }
         }

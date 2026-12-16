@@ -35,7 +35,6 @@ data class NowPlayingActions(
     val seek: (Long) -> Unit,
     val toggleShuffle: () -> Unit,
     val cycleRepeat: () -> Unit,
-    val openQueue: () -> Unit,
     val openTags: () -> Unit,
     val toggleFavourite: (Boolean) -> Unit = {},
 )

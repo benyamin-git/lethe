@@ -112,7 +112,6 @@ class FavouritesUiTest {
                         seek = {},
                         toggleShuffle = {},
                         cycleRepeat = {},
-                        openQueue = {},
                         openTags = {},
                         toggleFavourite = { favourite ->
                             playbackViewModel.setFavourite(TRACK_ID, favourite)
@@ -121,7 +120,6 @@ class FavouritesUiTest {
                             )
                         },
                     ),
-                    onClose = {},
                 )
             }
         }

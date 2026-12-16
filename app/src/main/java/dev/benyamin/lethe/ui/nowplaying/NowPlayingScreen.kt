@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,31 +39,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.playback.RepeatMode
 import dev.benyamin.lethe.ui.components.Artwork
+import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.components.PlaybackModeSelector
-import dev.benyamin.lethe.ui.components.SecondaryPlaybackActions
-import dev.benyamin.lethe.ui.components.SpacedColumn
 import dev.benyamin.lethe.ui.components.TransportControls
 import dev.benyamin.lethe.ui.components.formatTime
-import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.glassPanel
-import dev.benyamin.lethe.ui.theme.hazeContentSource
-import dev.benyamin.lethe.ui.theme.screenBackground
-import java.util.Locale
 
 @Composable
 fun NowPlayingScreen(
     state: NowPlayingUiState,
     actions: NowPlayingActions,
-    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLetheColors.current
@@ -74,21 +71,21 @@ fun NowPlayingScreen(
     }
 
     val track = state.track
-    val chromeHeight = 48.dp
-    val bottomHeight = 64.dp
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .screenBackground()
-            .testTag("now-playing-screen"),
-    ) {
+    ChromeScreen(
+        chrome = { NowPlayingHeader() },
+        modifier = modifier.testTag("now-playing-screen"),
+    ) { topInset ->
         if (track == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = chromeHeight, bottom = bottomHeight)
-                    .padding(24.dp),
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = topInset + 16.dp,
+                        bottom = 16.dp,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -102,35 +99,35 @@ fun NowPlayingScreen(
                 val horizontalPadding = 16.dp
                 val verticalPadding = 16.dp
                 val viewportHeight = (
-                    maxHeight - chromeHeight - bottomHeight - verticalPadding * 2
+                    maxHeight - topInset - verticalPadding * 2
                     ).coerceAtLeast(0.dp)
-                val artworkSize = (maxWidth - horizontalPadding * 2).coerceAtLeast(96.dp)
 
-                SpacedColumn(
+                NowPlayingFitColumn(
                     viewportHeight = viewportHeight,
-                    minGap = 12.dp,
-                    maxGap = 32.dp,
+                    gap = 16.dp,
+                    minArtwork = 96.dp,
                     modifier = Modifier
                         .fillMaxSize()
-                        .hazeContentSource()
                         .verticalScroll(rememberScrollState())
                         .testTag("now-playing-content")
                         .padding(
                             start = horizontalPadding,
                             end = horizontalPadding,
-                            top = chromeHeight + verticalPadding,
-                            bottom = bottomHeight + verticalPadding,
+                            top = topInset + verticalPadding,
+                            bottom = verticalPadding,
                         ),
                 ) {
                     Box(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("now-playing-artwork"),
                         contentAlignment = Alignment.Center,
                     ) {
                         Artwork(
                             artworkHash = track.artworkHash,
                             title = track.title,
                             artist = track.artist,
-                            modifier = Modifier.size(artworkSize),
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
 
@@ -144,6 +141,7 @@ fun NowPlayingScreen(
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = colors.onSurface,
                                 maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = stringResource(
@@ -154,6 +152,20 @@ fun NowPlayingScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.textSecondary,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        IconButton(
+                            onClick = actions.openTags,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("now-playing-tags"),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_tag),
+                                contentDescription = stringResource(R.string.now_playing_tags),
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                         IconButton(
@@ -201,12 +213,23 @@ fun NowPlayingScreen(
                             onSeek = actions.seek,
                         )
 
-                        TransportControls(
-                            isPlaying = state.isPlaying,
-                            onPlayPause = actions.playPause,
-                            onNext = actions.next,
-                            onPrevious = actions.previous,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Spacer(modifier = Modifier.size(48.dp))
+                            TransportControls(
+                                isPlaying = state.isPlaying,
+                                onPlayPause = actions.playPause,
+                                onNext = actions.next,
+                                onPrevious = actions.previous,
+                                modifier = Modifier.weight(1f),
+                            )
+                            RepeatDockButton(
+                                repeat = state.repeat,
+                                onClick = actions.cycleRepeat,
+                            )
+                        }
                     }
 
                     PlaybackModeSelector(
@@ -216,56 +239,62 @@ fun NowPlayingScreen(
                 }
             }
         }
+    }
+}
 
-        GlassChromeStack(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.now_playing_label).uppercase(Locale.ROOT),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .padding(horizontal = 56.dp)
-                        .semantics { heading() },
-                )
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = 4.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_down),
-                        contentDescription = stringResource(R.string.now_playing_close),
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-        }
+@Composable
+private fun NowPlayingHeader() {
+    val colors = LocalLetheColors.current
 
-        GlassChromeStack(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
-        ) {
-            SecondaryPlaybackActions(
-                repeat = state.repeat,
-                onCycleRepeat = actions.cycleRepeat,
-                onOpenQueue = actions.openQueue,
-                onOpenTags = actions.openTags,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp)
+            .testTag("now-playing-header"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.now_playing_label),
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+@Composable
+private fun RepeatDockButton(
+    repeat: RepeatMode,
+    onClick: () -> Unit,
+) {
+    val colors = LocalLetheColors.current
+    val repeatIcon = when (repeat) {
+        RepeatMode.Off -> R.drawable.ic_repeat_off
+        RepeatMode.All -> R.drawable.ic_repeat_all
+        RepeatMode.One -> R.drawable.ic_repeat_one
+    }
+    val description = stringResource(
+        when (repeat) {
+            RepeatMode.Off -> R.string.now_playing_repeat_off
+            RepeatMode.All -> R.string.now_playing_repeat_all
+            RepeatMode.One -> R.string.now_playing_repeat_one
+        },
+    )
+
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(48.dp)
+            .semantics { stateDescription = description }
+            .testTag("now-playing-repeat"),
+    ) {
+        Icon(
+            painter = painterResource(repeatIcon),
+            contentDescription = stringResource(R.string.now_playing_repeat),
+            tint = if (repeat == RepeatMode.Off) colors.textSecondary else colors.onSurface,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
