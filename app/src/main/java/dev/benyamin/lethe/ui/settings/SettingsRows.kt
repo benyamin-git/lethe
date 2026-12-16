@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
@@ -39,6 +40,7 @@ import dev.benyamin.lethe.ui.theme.glassSub
 fun SettingsSection(
     title: String,
     modifier: Modifier = Modifier,
+    titleTopPadding: Dp = 20.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalLetheColors.current
@@ -49,7 +51,7 @@ fun SettingsSection(
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary,
             modifier = Modifier
-                .padding(start = 4.dp, top = 20.dp, bottom = 8.dp)
+                .padding(start = 4.dp, top = titleTopPadding, bottom = 8.dp)
                 .semantics { heading() },
         )
         Column(

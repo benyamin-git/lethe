@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -113,6 +114,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .hazeContentSource()
                 .testTag("settings-screen"),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -151,7 +153,10 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection(title = stringResource(R.string.settings_section_library)) {
+                SettingsSection(
+                    title = stringResource(R.string.settings_section_library),
+                    titleTopPadding = 4.dp,
+                ) {
                     SettingsRow(
                         title = stringResource(R.string.settings_library_size),
                         subtitle = stringResource(R.string.settings_library_size_note),
@@ -230,7 +235,10 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection(title = stringResource(R.string.settings_section_playback)) {
+                SettingsSection(
+                    title = stringResource(R.string.settings_section_playback),
+                    titleTopPadding = 4.dp,
+                ) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.settings_pause_headphones),
                         subtitle = stringResource(R.string.settings_pause_headphones_note),
@@ -250,7 +258,10 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection(title = stringResource(R.string.settings_section_sync)) {
+                SettingsSection(
+                    title = stringResource(R.string.settings_section_sync),
+                    titleTopPadding = 4.dp,
+                ) {
                     SettingsRow(
                         title = stringResource(R.string.settings_sync_server),
                         subtitle = if (state.sync.connected) {
@@ -319,7 +330,10 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection(title = stringResource(R.string.settings_section_data)) {
+                SettingsSection(
+                    title = stringResource(R.string.settings_section_data),
+                    titleTopPadding = 4.dp,
+                ) {
                     SettingsRow(
                         title = stringResource(R.string.settings_backup),
                         subtitle = stringResource(R.string.settings_backup_note),
@@ -429,7 +443,10 @@ private fun PermissionsSection() {
         ActivityResultContracts.RequestPermission(),
     ) { refresh++ }
 
-    SettingsSection(title = stringResource(R.string.settings_section_permissions)) {
+    SettingsSection(
+        title = stringResource(R.string.settings_section_permissions),
+        titleTopPadding = 4.dp,
+    ) {
         SettingsRow(
             title = stringResource(R.string.settings_permission_notifications),
             subtitle = stringResource(R.string.settings_permission_notifications_note),
