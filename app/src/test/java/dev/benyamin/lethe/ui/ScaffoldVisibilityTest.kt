@@ -50,10 +50,12 @@ class ScaffoldVisibilityTest {
     }
 
     @Test
-    fun miniPlayerHidesOnNowPlayingQueueTagEditorAndOnboarding() {
+    fun miniPlayerShowsOnQueueAndHidesOnNowPlayingTagEditorAndOnboarding() {
+        assertTrue(
+            shouldShowMiniPlayer(Destination.Queue.route, selectionActive = false, hasTrack = true),
+        )
         listOf(
             Destination.NowPlaying.route,
-            Destination.Queue.route,
             TAG_EDITOR_ROUTE,
             Destination.Onboarding.route,
         ).forEach { route ->
@@ -79,7 +81,6 @@ class ScaffoldVisibilityTest {
 
         detailRoutes
             .plus(Destination.Search.route)
-            .plus(Destination.NowPlaying.route)
             .plus(TAG_EDITOR_ROUTE)
             .plus(Destination.Onboarding.route)
             .forEach { route ->
