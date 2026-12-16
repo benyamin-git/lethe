@@ -48,10 +48,8 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.benyamin.lethe.R
-import dev.benyamin.lethe.ui.theme.GlassChromeStack
+import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.theme.glassTint
-import dev.benyamin.lethe.ui.theme.hazeContentSource
-import dev.benyamin.lethe.ui.theme.screenBackground
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.FileSize
 import dev.benyamin.lethe.util.definesPermission
@@ -104,21 +102,47 @@ fun SettingsScreen(
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .screenBackground(),
-    ) {
+    ChromeScreen(
+        chrome = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.nav_settings),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .glassTint(RoundedCornerShape(6.dp), showBorder = true)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_version, state.version),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurface,
+                    )
+                }
+            }
+        },
+    ) { topInset ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeContentSource()
                 .testTag("settings-screen"),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = 56.dp,
+                top = topInset + 8.dp,
                 bottom = 24.dp,
             ),
         ) {
@@ -369,41 +393,6 @@ fun SettingsScreen(
                             .testTag("settings-about")
                             .clickable(role = Role.Button, onClick = actions.openAbout),
                         trailing = { SettingsValue(state.version) },
-                    )
-                }
-            }
-        }
-
-        GlassChromeStack(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.nav_settings),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .glassTint(RoundedCornerShape(6.dp), showBorder = true)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_version, state.version),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.onSurface,
                     )
                 }
             }

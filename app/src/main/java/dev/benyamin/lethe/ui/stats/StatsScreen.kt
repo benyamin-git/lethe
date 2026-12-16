@@ -43,9 +43,8 @@ import dev.benyamin.lethe.data.stats.TopTrack
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.SectionHeader
-import dev.benyamin.lethe.ui.theme.GlassChromeStack
+import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.hazeContentSource
 import dev.benyamin.lethe.ui.theme.letheMenuColor
 
 @Composable
@@ -65,51 +64,8 @@ fun StatsScreen(
     }
     val summary = state.summary
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("stats-screen"),
-    ) {
-        when {
-            summary == null -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeContentSource(),
-            )
-            summary.plays == 0 -> {
-                val title = if (state.range.allTime) {
-                    stringResource(R.string.stats_empty_all_time)
-                } else {
-                    stringResource(R.string.stats_empty_year, state.range.year ?: 0)
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .hazeContentSource()
-                        .padding(top = 48.dp, start = 16.dp, end = 16.dp),
-                ) {
-                    EmptyState(
-                        title = title,
-                        body = stringResource(R.string.stats_empty_body),
-                    )
-                }
-            }
-            else -> StatsContent(
-                state = state,
-                summaryLabel = stringResource(R.string.stats_listening_range, rangeLabel),
-                onSeeAll = { list -> openList = list },
-                actions = actions,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeContentSource(),
-            )
-        }
-
-        GlassChromeStack(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth(),
-        ) {
+    ChromeScreen(
+        chrome = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -176,6 +132,40 @@ fun StatsScreen(
                     }
                 }
             }
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("stats-screen"),
+    ) { topInset ->
+        when {
+            summary == null -> Box(
+                modifier = Modifier.fillMaxSize(),
+            )
+            summary.plays == 0 -> {
+                val title = if (state.range.allTime) {
+                    stringResource(R.string.stats_empty_all_time)
+                } else {
+                    stringResource(R.string.stats_empty_year, state.range.year ?: 0)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = topInset + 16.dp, start = 16.dp, end = 16.dp),
+                ) {
+                    EmptyState(
+                        title = title,
+                        body = stringResource(R.string.stats_empty_body),
+                    )
+                }
+            }
+            else -> StatsContent(
+                state = state,
+                summaryLabel = stringResource(R.string.stats_listening_range, rangeLabel),
+                onSeeAll = { list -> openList = list },
+                actions = actions,
+                topInset = topInset,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 
@@ -203,6 +193,7 @@ private fun StatsContent(
     summaryLabel: String,
     onSeeAll: (TopList) -> Unit,
     actions: StatsActions,
+    topInset: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
 ) {
     val summary = state.summary ?: return
@@ -215,7 +206,7 @@ private fun StatsContent(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = 56.dp,
+            top = topInset + 8.dp,
             bottom = 24.dp,
         ),
     ) {
