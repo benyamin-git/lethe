@@ -112,6 +112,36 @@ class NavigationTest {
     }
 
     @Test
+    fun queueTabReturnsToQueueFromNowPlayingOpenedOverQueue() {
+        compose.setContent {
+            LetheRoot(
+                playbackState = NowPlayingUiState(
+                    track = track("t1", "Nightfall"),
+                    isPlaying = true,
+                ),
+            )
+        }
+
+        compose.onNodeWithTag("nav-queue").performClick()
+        compose.onNodeWithTag("queue-screen").assertExists()
+
+        compose.onNodeWithTag("mini-player-open").performClick()
+        compose.onNodeWithTag("now-playing-screen").assertExists()
+
+        compose.onNodeWithTag("nav-queue").performClick()
+        compose.onNodeWithTag("queue-screen").assertExists()
+        compose.onNodeWithTag("now-playing-screen").assertDoesNotExist()
+
+        compose.onNodeWithTag("mini-player-open").performClick()
+        compose.onNodeWithTag("nav-stats").performClick()
+        compose.onNodeWithTag("stats-screen").assertExists()
+
+        compose.onNodeWithTag("nav-queue").performClick()
+        compose.onNodeWithTag("queue-screen").assertExists()
+        compose.onNodeWithTag("now-playing-screen").assertDoesNotExist()
+    }
+
+    @Test
     fun wideWindowKeepsOnePaneCappedAt640Dp() {
         compose.setContent {
             Box(

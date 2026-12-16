@@ -135,9 +135,10 @@ of those builds requires uninstalling it once.
   on chips, tonal buttons, badges, inputs and segmented tracks; recipe `glass`;
   Settings toggle, default on; Onboarding keeps its non-glass full-screen flow;
   approved 2026-12-16
-- Navigation: bottom bar destinations are Library · Queue · Now Playing · Stats
-  · Settings (Now Playing centre, new outline play-in-circle nav icon); tab taps
-  use tab navigation and the mini-player tap pushes Now Playing; mini player
+- Navigation: bottom bar destinations are Library · Queue · Playing · Stats
+  · Settings (Now Playing centre as the "Now Playing" page, bottom-bar label
+  "Playing", new outline play-in-circle nav icon); tab taps use tab navigation
+  and the mini-player tap pushes Now Playing; mini player
   shows on Queue and detail/settings/search routes, hidden on Now Playing, Tag
   editor, Onboarding and selection mode; Queue shows it docked above the nav.
 - Now Playing: standard left-aligned top-level "Now Playing" header; fits

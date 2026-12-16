@@ -109,12 +109,23 @@ fun LetheScaffold(
                                     currentRoute = currentRoute,
                                     conflictCount = conflictCount,
                                 ) { destination ->
-                                    navController.navigate(destination.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
+                                    if (destination.route != currentRoute) {
+                                        if (currentRoute == Destination.NowPlaying.route) {
+                                            navController.popBackStack(
+                                                route = Destination.NowPlaying.route,
+                                                inclusive = true,
+                                                saveState = true,
+                                            )
                                         }
-                                        launchSingleTop = true
-                                        restoreState = true
+                                        if (navController.currentDestination?.route != destination.route) {
+                                            navController.navigate(destination.route) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        }
                                     }
                                 }
                             }

@@ -58,7 +58,8 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   so it follows the same revision rules and appears in the conflict inbox.
 - `playback/` wraps Media3 ExoPlayer and a `MediaSessionService`; the queue,
   position, shuffle and repeat state survive process death. Bottom destinations
-  are Library, Queue, Now Playing, Stats and Settings (Now Playing centre);
+  are Library, Queue, Playing (the Now Playing page), Stats and Settings (Now
+  Playing centre);
   Now Playing is a top-level page with a standard header, a fit-to-height
   layout (16 dp padding/gaps, shrinking artwork with a 96 dp floor and scroll
   fallback only below it), Repeat in the timeline/controls dock and Tags before
