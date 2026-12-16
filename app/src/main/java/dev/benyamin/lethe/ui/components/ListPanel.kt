@@ -33,6 +33,13 @@ fun ListPanel(
 
 enum class PanelRowPosition { Single, First, Middle, Last }
 
+fun panelRowPosition(index: Int, count: Int): PanelRowPosition = when {
+    count <= 1 -> PanelRowPosition.Single
+    index == 0 -> PanelRowPosition.First
+    index == count - 1 -> PanelRowPosition.Last
+    else -> PanelRowPosition.Middle
+}
+
 /**
  * The glass-sub surface for one row of a lazy grouped panel. Only outer edges
  * carry borders; internal dividers stay with the row content. No per-row shadow.

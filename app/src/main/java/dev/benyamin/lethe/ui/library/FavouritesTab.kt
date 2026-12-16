@@ -11,13 +11,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.EmptyState
-import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.PlayShuffleRow
-import dev.benyamin.lethe.ui.components.SelectionHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.SelectionHeaderContent
 import dev.benyamin.lethe.ui.components.SongRow
+import dev.benyamin.lethe.ui.components.panelRow
+import dev.benyamin.lethe.ui.components.panelRowPosition
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 /**
@@ -37,44 +40,42 @@ fun FavouritesTab(
     val favourites = state.favourites
     val ids = favourites.map { track -> track.id }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(top = if (selection.active) 0.dp else LocalLibraryChromeInset.current),
-    ) {
-        if (selection.active) {
-            SelectionHeader(
-                count = selection.count,
-                onClose = selectionActions.clear,
-                onSelectAll = { selectionActions.selectAll(ids) },
-            )
-        }
-
-        if (favourites.isEmpty()) {
-            EmptyState(
-                title = stringResource(R.string.favourites_empty_title),
-                body = stringResource(R.string.favourites_empty_body),
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
+    val content: @Composable (Dp) -> Unit = { topInset ->
+        LazyColumn(
+            modifier = modifier
+                .fillMaxSize()
+                .testTag("library-favourites"),
+            contentPadding = PaddingValues(
+                top = topInset + 4.dp,
+                bottom = if (selection.active) 0.dp else 16.dp,
+            ),
+        ) {
             if (!selection.active) {
-                PlayShuffleRow(
-                    onPlay = { actions.playFavourites(false) },
-                    onShuffle = { actions.playFavourites(true) },
-                )
+                item(key = "play-shuffle") {
+                    PlayShuffleRow(
+                        onPlay = { actions.playFavourites(false) },
+                        onShuffle = { actions.playFavourites(true) },
+                    )
+                }
             }
-            ListPanel(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("library-favourites"),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                ) {
-                    itemsIndexed(favourites, key = { _, track -> track.id }) { index, track ->
+            if (favourites.isEmpty()) {
+                item(key = "favourites-empty") {
+                    EmptyState(
+                        title = stringResource(R.string.favourites_empty_title),
+                        body = stringResource(R.string.favourites_empty_body),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 24.dp),
+                    )
+                }
+            } else {
+                itemsIndexed(favourites, key = { _, track -> track.id }) { index, track ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .panelRow(panelRowPosition(index, favourites.size)),
+                    ) {
                         SongRow(
                             track = track,
                             selected = if (selection.active) {
@@ -119,5 +120,20 @@ fun FavouritesTab(
                 }
             }
         }
+    }
+
+    if (selection.active) {
+        ChromeScreen(
+            chrome = {
+                SelectionHeaderContent(
+                    count = selection.count,
+                    onClose = selectionActions.clear,
+                    onSelectAll = { selectionActions.selectAll(ids) },
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { topInset -> content(topInset) }
+    } else {
+        content(LocalLibraryChromeInset.current)
     }
 }

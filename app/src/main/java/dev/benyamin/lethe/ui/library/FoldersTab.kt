@@ -1,6 +1,5 @@
 package dev.benyamin.lethe.ui.library
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +17,8 @@ import dev.benyamin.lethe.data.library.FolderSummary
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.FolderRow
 import dev.benyamin.lethe.ui.components.ListPanel
-import dev.benyamin.lethe.ui.components.SelectionHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.SelectionHeaderContent
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 @Composable
@@ -40,20 +40,10 @@ fun FoldersTab(
 
     val colors = LocalLetheColors.current
 
-    Column(modifier = modifier.fillMaxSize()) {
-        if (selection.active) {
-            SelectionHeader(
-                count = selection.count,
-                onClose = selectionActions.clear,
-                onSelectAll = {
-                    selectionActions.selectFolders(folders.map { folder -> folder.path })
-                },
-            )
-        }
+    val content: @Composable (topInset: androidx.compose.ui.unit.Dp) -> Unit = { topInset ->
         ListPanel(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         ) {
             LazyColumn(
@@ -61,7 +51,7 @@ fun FoldersTab(
                     .fillMaxSize()
                     .testTag("library-folders"),
                 contentPadding = PaddingValues(
-                    top = LocalLibraryChromeInset.current + 4.dp,
+                    top = topInset + 4.dp,
                     bottom = 4.dp,
                 ),
             ) {
@@ -90,6 +80,23 @@ fun FoldersTab(
                 }
             }
         }
+    }
+
+    if (selection.active) {
+        ChromeScreen(
+            chrome = {
+                SelectionHeaderContent(
+                    count = selection.count,
+                    onClose = selectionActions.clear,
+                    onSelectAll = {
+                        selectionActions.selectFolders(folders.map { folder -> folder.path })
+                    },
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { topInset -> content(topInset) }
+    } else {
+        content(LocalLibraryChromeInset.current)
     }
 }
 

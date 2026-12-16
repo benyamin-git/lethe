@@ -43,6 +43,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.PagingData
@@ -56,8 +57,10 @@ import dev.benyamin.lethe.data.library.SongSort
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.components.EmptyState
-import dev.benyamin.lethe.ui.components.ListPanel
-import dev.benyamin.lethe.ui.components.SelectionHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.SelectionHeaderContent
+import dev.benyamin.lethe.ui.components.panelRow
+import dev.benyamin.lethe.ui.components.panelRowPosition
 import dev.benyamin.lethe.ui.components.SongRow
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
@@ -84,126 +87,117 @@ fun SongsTab(
     var sortExpanded by remember { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(top = if (selection.active) 0.dp else LocalLibraryChromeInset.current),
-    ) {
-        if (selection.active) {
-            SelectionHeader(
-                count = selection.count,
-                onClose = selectionActions.clear,
-                onSelectAll = {
-                    selectionActions.selectAll(
-                        items.itemSnapshotList.items.map { track -> track.id },
-                    )
-                },
-            )
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val content: @Composable (Dp) -> Unit = { topInset ->
+        val refreshing = items.loadState.refresh is LoadState.Loading
+        LazyColumn(
+            modifier = modifier
+                .fillMaxSize()
+                .testTag("library-songs"),
+            contentPadding = PaddingValues(
+                top = topInset + 4.dp,
+                bottom = if (selection.active) 0.dp else 16.dp,
+            ),
         ) {
-            Text(
-                text = pluralStringResource(
-                    R.plurals.library_song_count,
-                    count,
-                    formatCount(count),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("songs-count"),
-            )
-
-            Box {
+            item(key = "songs-header") {
                 Row(
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button) { sortExpanded = true }
-                        .testTag("songs-sort")
-                        .padding(horizontal = 12.dp),
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_sort),
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(14.dp),
-                    )
                     Text(
-                        text = stringResource(sort.labelRes()),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.onSurface,
-                        modifier = Modifier.padding(start = 8.dp),
+                        text = pluralStringResource(
+                            R.plurals.library_song_count,
+                            count,
+                            formatCount(count),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("songs-count"),
                     )
-                }
-                DropdownMenu(
-                        containerColor = letheMenuColor(),
-                    expanded = sortExpanded,
-                    onDismissRequest = { sortExpanded = false },
-                ) {
-                    SongSort.entries.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(option.labelRes())) },
-                            onClick = {
-                                sortExpanded = false
-                                actions.setSongSort(option)
-                            },
-                            modifier = Modifier.testTag(
-                                "songs-sort-${option.name.lowercase(Locale.ROOT)}",
-                            ),
+
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button) { sortExpanded = true }
+                                .testTag("songs-sort")
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sort),
+                                contentDescription = null,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = stringResource(sort.labelRes()),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.onSurface,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                        DropdownMenu(
+                            containerColor = letheMenuColor(),
+                            expanded = sortExpanded,
+                            onDismissRequest = { sortExpanded = false },
+                        ) {
+                            SongSort.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(option.labelRes())) },
+                                    onClick = {
+                                        sortExpanded = false
+                                        actions.setSongSort(option)
+                                    },
+                                    modifier = Modifier.testTag(
+                                        "songs-sort-${option.name.lowercase(Locale.ROOT)}",
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    IconButton(
+                        onClick = { showFilters = true },
+                        modifier = Modifier.testTag("songs-filter"),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_filter),
+                            contentDescription = stringResource(R.string.library_filter),
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
             }
 
-            IconButton(
-                onClick = { showFilters = true },
-                modifier = Modifier.testTag("songs-filter"),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_filter),
-                    contentDescription = stringResource(R.string.library_filter),
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
-
-        val refreshing = items.loadState.refresh is LoadState.Loading
-        if (items.itemCount == 0 && !refreshing) {
-            EmptyState(
-                title = stringResource(R.string.library_empty_songs),
-                body = stringResource(R.string.library_empty_songs_body),
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            ListPanel(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = if (selection.active) 0.dp else 16.dp,
-                    ),
-            ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("library-songs"),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                ) {
-                    items(
-                        count = items.itemCount,
-                        key = items.itemKey { track -> track.id },
-                    ) { index ->
-                        val track = items[index] ?: return@items
+            if (items.itemCount == 0 && !refreshing) {
+                item(key = "songs-empty") {
+                    EmptyState(
+                        title = stringResource(R.string.library_empty_songs),
+                        body = stringResource(R.string.library_empty_songs_body),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 24.dp),
+                    )
+                }
+            } else {
+                items(
+                    count = items.itemCount,
+                    key = items.itemKey { track -> track.id },
+                ) { index ->
+                    val track = items[index] ?: return@items
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .panelRow(panelRowPosition(index, items.itemCount)),
+                    ) {
                         SongRow(
                             track = track,
                             selected = if (selection.active) {
@@ -249,6 +243,25 @@ fun SongsTab(
                 }
             }
         }
+    }
+
+    if (selection.active) {
+        ChromeScreen(
+            chrome = {
+                SelectionHeaderContent(
+                    count = selection.count,
+                    onClose = selectionActions.clear,
+                    onSelectAll = {
+                        selectionActions.selectAll(
+                            items.itemSnapshotList.items.map { track -> track.id },
+                        )
+                    },
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { topInset -> content(topInset) }
+    } else {
+        content(LocalLibraryChromeInset.current)
     }
 
     if (showFilters) {
