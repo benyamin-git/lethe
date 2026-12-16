@@ -106,13 +106,13 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .screenBackground()
-            .testTag("settings-screen"),
+            .screenBackground(),
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeContentSource(),
+                .hazeContentSource()
+                .testTag("settings-screen"),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,

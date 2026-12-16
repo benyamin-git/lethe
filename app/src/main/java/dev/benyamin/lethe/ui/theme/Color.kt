@@ -48,6 +48,7 @@ private data class AccentRoles(
     val onTertiary: Color,
 )
 
+private fun color(hex: Int): Color = Color(hex.toLong())
 private fun color(hex: Long): Color = Color(hex)
 
 private fun scheme(

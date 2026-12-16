@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.letheTintColor
 
 /** Play and Shuffle pair used at the top of every detail page. */
 @Composable
@@ -74,7 +75,10 @@ fun PlayShuffleRow(
                 .testTag("detail-shuffle"),
             shape = shape,
             border = BorderStroke(1.dp, colors.outlineVariant),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = letheTintColor(),
+                contentColor = colors.onSurface,
+            ),
             contentPadding = PaddingValues(horizontal = 12.dp),
         ) {
             Icon(

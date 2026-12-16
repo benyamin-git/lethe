@@ -62,6 +62,7 @@ data class LetheGlass(
     val noiseAlpha: Float,
 )
 
+private fun color(hex: Int): Color = Color(hex.toLong())
 private fun color(hex: Long): Color = Color(hex)
 
 fun glassFor(mode: ThemeMode): LetheGlass = when (mode) {
@@ -517,7 +518,7 @@ private fun createNoiseBrush(): ShaderBrush {
     val size = 160
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val pixels = IntArray(size * size)
-    val random = Random(0x1E7E)
+    val random = Random(0x1E7EL)
     for (index in pixels.indices) {
         val value = random.nextInt(256)
         pixels[index] = (0xFF shl 24) or (value shl 16) or (value shl 8) or value

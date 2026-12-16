@@ -70,6 +70,7 @@ import dev.benyamin.lethe.ui.theme.letheTextFieldColors
 import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.hazeContentSource
 import androidx.compose.material3.IconButton
+import dev.benyamin.lethe.ui.theme.glassField
 
 private enum class SyncDialog { None, ServerName, DeviceName, Token, Url, InsecureHttp }
 
@@ -454,7 +455,7 @@ private fun AddUrlRow(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .glassField(RoundedCornerShape(12.dp), showBorder = false)
             .drawBehind {
                 drawRoundRect(
                     color = colors.outlineVariant,
