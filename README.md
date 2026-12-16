@@ -12,8 +12,9 @@ There is no account, no telemetry and no cloud you do not control.
 - Library views for songs, albums, artists, genres, folders, playlists,
   favourites and search
 - Single-track and bulk metadata editing, plus an explicit "write tags to file"
-- Full-screen reorderable queue as a bottom-navigation tab, with in-order and
-  shuffle modes and a mini player on detail screens
+- Full-screen reorderable queue and Now Playing as bottom-navigation tabs,
+  with in-order and shuffle modes, a fit-to-height Now Playing page and the
+  mini player on Queue and detail screens
 - Listening analytics owned by you, with a five-page Year in Review
 - Optional self-hosted sync: metadata, playlists, stats and full audio files
 - Light, Dark and OLED themes with six accents, glass or solid surfaces, live

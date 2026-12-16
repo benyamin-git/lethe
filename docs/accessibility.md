@@ -66,16 +66,20 @@ is the phone (`kumiho-api36`); `emulator-5556` is the TV (`kumiho-tv-api36`).
 
 Performed with TalkBack on the phone emulator at the default font scale. Focus
 was moved with the keyboard (the same accessibility-focus path TalkBack uses)
-and each screen was checked for a sensible order and complete announcements:
+and each screen was checked for a sensible order and complete announcements.
+**Re-verification pending:** the Now Playing and Queue order below reflects the
+2026-12-16 chrome/navigation layout changes and needs a fresh TalkBack pass on
+the phone emulator before release:
 
 - **Library.** Header, tabs, sort/filter, song rows, mini player, then bottom
   navigation. Song rows announce title, artist, album and duration; the overflow
   button announces the track it belongs to.
-- **Now Playing.** Close, seek bar, playback mode, transport controls, then
-  Repeat/Queue/Tags/Share. Transport buttons announce their action, and the
-  shuffle/repeat modes announce the current state.
-- **Queue.** Back, the now-playing card, the queue rows (with reorder and remove
-  actions), then Clear queue. The selected row is announced as current.
+- **Now Playing.** Header, title, Tags, favourite heart, seek bar, transport
+  controls with Repeat, then playback mode. Transport buttons announce their
+  action; the shuffle mode announces its state and Repeat announces off/all/one.
+- **Queue.** Header and overflow menu, the queue rows (with reorder and remove
+  actions), then Clear queue. The selected row is announced as current; the
+  current track also appears in the standard mini player above the bottom nav.
 - **Tag editor.** Back and Change first, then the fields in visual order. Field
   labels stay associated with their inputs, and the year/track/disc row reads
   each label before its value.
@@ -91,9 +95,10 @@ Home, Songs, Now Playing, Queue, the tag editor, Settings and Sync setup. Result
 - Settings and sync rows stack their trailing value or action under the label at
   large font scales (≥ 150%), so descriptions keep the full width and never
   interleave with a value.
-- Now Playing fits without scrolling at the default font scale; at 200% the
-  body scrolls so the transport controls stay reachable below the artwork
-  instead of being clipped.
+- Now Playing fits without scrolling at the default font scale: artwork absorbs
+  the leftover height down to a 96 dp floor, with 16 dp gaps; below that floor
+  (very large font scales or short viewports) the body scrolls so the transport
+  controls stay reachable below the artwork instead of being clipped.
 - Bottom navigation labels may wrap to two lines. Both lines stay visible and
   TalkBack still reads the full destination name; short labels are not truncated
   with an ellipsis.

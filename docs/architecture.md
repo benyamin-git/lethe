@@ -38,7 +38,12 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   panel/chrome tier only, tint-only sub/field/control tiers, and exact opaque
   rungs with per-bar hairline chrome when Glass effects is off. Settings
   appearance holds live theme preview cards, accent swatches, font cards and
-  the Glass effects toggle.
+  the Glass effects toggle; Settings cards use a uniform 16 dp vertical gap.
+  `ChromeScreen` pins full-bleed glass chrome behind the status bar on every
+  shell screen (Onboarding keeps its own non-glass full-screen flow), with
+  content scrolling underneath and detail/secondary pages using one scrolling
+  surface (detail track lists use lazy panel rows); `SelectionHeaderContent`
+  pins selection chrome above the bottom `SelectionBar`.
 - `data/db/` contains Room entities, DAOs and migrations at Room schema version
   5. The library is the source of truth for metadata, playlists, listening
   history, favourites and sync state.
@@ -52,10 +57,14 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   survives the app being closed. The track payload carries the favourite flag,
   so it follows the same revision rules and appears in the conflict inbox.
 - `playback/` wraps Media3 ExoPlayer and a `MediaSessionService`; the queue,
-  position, shuffle and repeat state survive process death. Queue is a
-  bottom-navigation destination, and the mini player appears on detail routes,
-  settings and search but not on Now Playing, Queue, the tag editor or
-  onboarding. The queue screen shows the active shuffle order, and a reorder
+  position, shuffle and repeat state survive process death. Bottom destinations
+  are Library, Queue, Now Playing, Stats and Settings (Now Playing centre);
+  Now Playing is a top-level page with a standard header, a fit-to-height
+  layout (16 dp padding/gaps, shrinking artwork with a 96 dp floor and scroll
+  fallback only below it), Repeat in the timeline/controls dock and Tags before
+  the favourite heart. The mini player appears on Queue and detail/settings/
+  search routes but not on Now Playing, the tag editor, onboarding or while
+  selecting. The queue screen shows the active shuffle order, and a reorder
   moves the media item instead of rebuilding playback.
 - `data/backup/` writes the user-triggered app-data ZIP. Audio, sync setup,
   device identity and device-local exclusions are deliberately not included.

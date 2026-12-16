@@ -122,14 +122,33 @@ of those builds requires uninstalling it once.
 - Density: house compact
 - Glass: on — app-wide quiet-field backdrop (one centered cool pool from the
   fixed low-alpha blue primary, a circular vignette and a static grain tile);
-  floating `glass-chrome` stack on the top bar + section tabs and bottom mini
-  player + navigation/action bars (shared smoked fill and blur, 1px divider
-  only between stacked bars, one shared lift, content offset and scrolling
-  under); `glass-panel` on cards, summary panels, sheets/dialogs, the Now
-  Playing dock and sync summary; `glass-sub` on feed cards, grouped panels,
-  rows, stats cards and fields with no blur; `glass-tint` / `glass-field` /
-  `glass-track` on chips, tonal buttons, badges, inputs and segmented tracks;
-  recipe `glass`; Settings toggle, default on; approved 2026-12-16
+  pinned full-bleed `glass-chrome` top chrome on every shell screen (via
+  `ChromeScreen`; spans behind the status bar, one shared lift, divider only
+  between stacked bars) with whole-page content scrolling under it and Haze
+  blur in glass-on; detail/secondary headers split into a pinned bar and a
+  scrolling title/artwork block, detail track lists use lazy panel rows;
+  `SelectionHeaderContent` pins selection chrome above `SelectionBar`; bottom
+  mini player + navigation/action bars share the same chrome stack;
+  `glass-panel` on cards, summary panels, sheets/dialogs, the Now Playing dock
+  and sync summary; `glass-sub` on feed cards, grouped panels, rows, stats
+  cards and fields with no blur; `glass-tint` / `glass-field` / `glass-track`
+  on chips, tonal buttons, badges, inputs and segmented tracks; recipe `glass`;
+  Settings toggle, default on; Onboarding keeps its non-glass full-screen flow;
+  approved 2026-12-16
+- Navigation: bottom bar destinations are Library · Queue · Now Playing · Stats
+  · Settings (Now Playing centre, new outline play-in-circle nav icon); tab taps
+  use tab navigation and the mini-player tap pushes Now Playing; mini player
+  shows on Queue and detail/settings/search routes, hidden on Now Playing, Tag
+  editor, Onboarding and selection mode; Queue shows it docked above the nav.
+- Now Playing: standard left-aligned top-level "Now Playing" header; fits
+  without scrolling at normal sizes (16 dp padding/gaps, square artwork sized
+  from leftover height, 96 dp artwork floor with scroll fallback only below
+  that floor); Repeat lives right of the centred transport controls in the
+  timeline/controls dock (48 dp spacer left, icon-only three-state button),
+  Tags sits icon-only before the favourite heart, PLAYBACK MODE keeps the
+  In order/Shuffle segments; empty state is header + "Nothing is playing".
+- Settings: uniform 16 dp vertical gap between top-level cards; `SettingsSection`
+  takes `titleTopPadding` (default 20 dp), main Settings passes 4 dp.
 - Departures: Ban 2 (glass surfaces) — approved; Now Playing uses the quiet
   field instead of an artwork backdrop; selection cards use `primary-surface`
   + `primary-line` + check
