@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,9 +29,9 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
-/** Contextual header that replaces the normal screen header while selecting. */
+/** Pinned selection bar content: close, count and select-all. */
 @Composable
-fun SelectionHeader(
+fun SelectionHeaderContent(
     count: Int,
     onClose: () -> Unit,
     onSelectAll: () -> Unit,
@@ -40,14 +39,13 @@ fun SelectionHeader(
 ) {
     val colors = LocalLetheColors.current
 
-    GlassChromeStack(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .testTag("selection-header"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag("selection-header"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         IconButton(
             onClick = onClose,
             modifier = Modifier
@@ -72,20 +70,38 @@ fun SelectionHeader(
                 .weight(1f)
                 .testTag("selection-count"),
         )
-            TextButton(
-                onClick = onSelectAll,
-                modifier = Modifier
-                    .padding(end = 4.dp)
-                    .heightIn(min = 48.dp)
-                    .testTag("selection-select-all"),
-            ) {
-                Text(
-                    text = stringResource(R.string.selection_select_all),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.primary,
-                )
-            }
+        TextButton(
+            onClick = onSelectAll,
+            modifier = Modifier
+                .padding(end = 4.dp)
+                .heightIn(min = 48.dp)
+                .testTag("selection-select-all"),
+        ) {
+            Text(
+                text = stringResource(R.string.selection_select_all),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.primary,
+            )
         }
+    }
+}
+
+/**
+ * Temporary wrapper for screens not yet converted to ChromeScreen.
+ */
+@Composable
+fun SelectionHeader(
+    count: Int,
+    onClose: () -> Unit,
+    onSelectAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassChromeStack(modifier = modifier.fillMaxWidth()) {
+        SelectionHeaderContent(
+            count = count,
+            onClose = onClose,
+            onSelectAll = onSelectAll,
+        )
     }
 }
 
