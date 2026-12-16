@@ -38,7 +38,6 @@ import dev.benyamin.lethe.ui.theme.screenBackground
 
 private val routesWithoutMiniPlayer = setOf(
     Destination.NowPlaying.route,
-    Destination.Queue.route,
     TAG_EDITOR_ROUTE,
     Destination.Onboarding.route,
 )

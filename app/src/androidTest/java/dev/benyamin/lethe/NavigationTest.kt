@@ -58,6 +58,14 @@ class NavigationTest {
                 .isEmpty(),
         )
 
+        compose.onNodeWithTag("nav-now-playing").performClick()
+        compose.onNodeWithTag("now-playing-screen").assertExists()
+        assertTrue(
+            compose.onAllNodesWithContentDescription("Back")
+                .fetchSemanticsNodes()
+                .isEmpty(),
+        )
+
         compose.onNodeWithTag("nav-stats").performClick()
         compose.onNodeWithTag("stats-screen").assertExists()
 
@@ -66,6 +74,14 @@ class NavigationTest {
 
         compose.onNodeWithTag("nav-library").performClick()
         compose.onNodeWithTag("library-screen").assertExists()
+
+        listOf(
+            "nav-library",
+            "nav-queue",
+            "nav-now-playing",
+            "nav-stats",
+            "nav-settings",
+        ).forEach { tag -> compose.onNodeWithTag(tag).assertExists() }
     }
 
     @Test
@@ -83,7 +99,7 @@ class NavigationTest {
 
         compose.onNodeWithTag("nav-queue").performClick()
         compose.onNodeWithTag("queue-screen").assertExists()
-        compose.onNodeWithTag("mini-player").assertDoesNotExist()
+        compose.onNodeWithTag("mini-player").assertExists()
 
         compose.onNodeWithTag("nav-settings").performClick()
         compose.onNodeWithTag("settings-screen").assertExists()

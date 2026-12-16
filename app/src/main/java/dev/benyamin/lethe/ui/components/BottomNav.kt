@@ -131,6 +131,7 @@ private fun NavItem(
 private fun Destination.label(): String = when (this) {
     Destination.Library -> stringResource(R.string.nav_library)
     Destination.Queue -> stringResource(R.string.nav_queue)
+    Destination.NowPlaying -> stringResource(R.string.nav_now_playing)
     Destination.Stats -> stringResource(R.string.nav_stats)
     Destination.Settings -> stringResource(R.string.nav_settings)
     else -> route
@@ -140,6 +141,7 @@ private fun Destination.label(): String = when (this) {
 private fun Destination.icon(): Painter = when (this) {
     Destination.Library -> painterResource(R.drawable.ic_nav_library)
     Destination.Queue -> painterResource(R.drawable.ic_nav_queue)
+    Destination.NowPlaying -> painterResource(R.drawable.ic_nav_now_playing)
     Destination.Stats -> painterResource(R.drawable.ic_nav_stats)
     else -> painterResource(R.drawable.ic_nav_settings)
 }
