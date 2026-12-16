@@ -7,7 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +18,7 @@ import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,5 +51,37 @@ class ChromeScreenTest {
         compose.waitForIdle()
 
         assertEquals(24f, topInset!!.value - first!!.value, 0.5f)
+    }
+
+    @Test
+    fun chromeChildrenStackVertically() {
+        compose.setContent {
+            LetheTheme {
+                ChromeScreen(
+                    chrome = {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(24.dp)
+                                .testTag("chrome-first"),
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(40.dp)
+                                .testTag("chrome-second"),
+                        )
+                    },
+                ) { _ -> }
+            }
+        }
+        compose.waitForIdle()
+
+        val first = compose.onNodeWithTag("chrome-first").getUnclippedBoundsInRoot()
+        val second = compose.onNodeWithTag("chrome-second").getUnclippedBoundsInRoot()
+        assertTrue(
+            "Second chrome child should sit below the first",
+            second.top >= first.bottom,
+        )
     }
 }
