@@ -221,6 +221,7 @@
         <item quantity="other">%d devices</item>
     </plurals>
     <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_version">v%1$s</string>
     <string name="settings_appearance_info">Themes use Material Design 3 color roles, so every screen follows your choice.</string>
     <string name="settings_appearance_themes">Themes</string>
     <string name="settings_theme_light_note">Clean light surfaces for bright rooms</string>

@@ -387,7 +387,7 @@ fun SettingsScreen(
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 ) {
                     Text(
-                        text = "v${state.version}",
+                        text = stringResource(R.string.settings_version, state.version),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurface,
                     )
