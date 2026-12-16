@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -127,7 +126,6 @@ fun LetheScaffold(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
-                        .statusBarsPadding()
                         .then(
                             if (showCard || showNav) {
                                 Modifier
