@@ -6,6 +6,38 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
+A chrome, Now Playing and navigation pass. Same signing key and server schema;
+no uninstall or server upgrade is needed.
+
+### Added
+
+- Now Playing is the centre bottom-bar destination with a standard top-level
+  header and a new outline play-in-circle nav icon; bottom-bar taps use tab
+  navigation and the mini player pushes Now Playing with normal back behavior
+- The standard mini player now appears on Queue above the bottom navigation bar
+
+### Changed
+
+- Top chrome is pinned full-bleed behind the status bar on every shell screen,
+  with page content scrolling and blurring beneath it; detail and secondary
+  pages use one scrolling surface with lazy panel rows, and selection chrome
+  pins above the selection bar
+- Now Playing fits without scrolling at normal sizes: 16 dp padding and gaps,
+  artwork shrinks to absorb leftover height with a 96 dp floor and scroll
+  fallback below that floor; Repeat moves into the timeline/controls dock, Tags
+  sits before the favourite heart, and the old bottom Repeat/Queue/Tags row and
+  close button are removed
+- Settings cards use a uniform 16 dp vertical gap and 4 dp section-heading
+  padding
+- Onboarding keeps its non-glass full-screen flow with local status-bar padding
+
+### Removed
+
+- Queue's custom now-playing card, Now Playing's bottom action bar and close
+  action, and their unused strings and composables
+
 ## [0.3.0] - 2026-12-16
 
 A full appearance pass and app-wide glass mode, with a system-font option. Same
