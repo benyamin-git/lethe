@@ -6,28 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-12
+## [0.3.0] - 2026-12-16
 
-Glass surfaces and a system-font option, both in Settings. Same signing key and
-server schema; no uninstall or server upgrade is needed.
+A full appearance pass and app-wide glass mode, with a system-font option. Same
+signing key and server schema; no uninstall or server upgrade is needed.
 
 ### Added
 
-- A Font section with App font (JetBrains Mono, the default) and System font
-  (the device font); the choice applies to the whole type scale
-- An Effects section with a Glass surfaces switch, on by default. The Library
-  and Queue headers, bottom navigation, mini player, Home grouped panels and
-  the Now Playing top bar and seek/transport dock blur the content behind them
-- Now Playing uses the current artwork as a blurred, scrimmed backdrop behind
-  its glass chrome; the other screens use a quiet neutral field
+- Settings → Appearance with live Light, Dark and OLED theme preview cards, six
+  accent choices (Blue default, Teal, Green, Orange, Rose and Violet) that
+  recolour primary, secondary and tertiary roles, App font (JetBrains Mono, the
+  default) and System font specimen cards, and a Glass effects toggle
+- App-wide glass mode, on by default: a quiet-field backdrop (centred cool pool,
+  circular vignette and static grain), floating glass-chrome bars for headers,
+  tabs and bottom navigation, blurred page cards, summary panels, docks, sheets,
+  dialogs and menus, tint-only sub-cards, rows, fields and controls, and solid
+  switches, theme previews and chart marks
+- Accent choices persist in settings and are included in app-data backups
 
 ### Changed
 
-- With Glass surfaces off, bars and panels fall back to solid theme surfaces
-  and Now Playing returns to an opaque background
-- Now Playing places the seek bar and transport in a compact dock, with the
-  In order/Shuffle selector below it and the Repeat/Queue/Tags row fixed at the
-  bottom
+- Light, Dark and OLED use the house pure-grey neutral palette; first run follows
+  the system Light/Dark choice and OLED is opt-in
+- Now Playing uses the same quiet-field backdrop as every other screen instead
+  of artwork, and keeps its compact seek/transport dock with the In order/Shuffle
+  selector below it and the Repeat/Queue/Tags row fixed at the bottom
+- With Glass effects off, every surface returns to the opaque theme rungs,
+  opaque chrome with per-bar hairlines, and opaque rung-3 menus
 
 ## [0.2.2] - 2026-12-12
 
