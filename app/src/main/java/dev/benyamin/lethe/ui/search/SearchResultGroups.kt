@@ -3,14 +3,12 @@ package dev.benyamin.lethe.ui.search
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -39,27 +37,17 @@ import dev.benyamin.lethe.ui.library.PlaylistRow
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 /** Grouped search results in the same panel language as the library tabs. */
-@Composable
-fun SearchResultGroups(
+fun LazyListScope.searchResultItems(
     results: SearchResults,
     onOpen: (SearchTarget) -> Unit,
-    modifier: Modifier = Modifier,
     onToggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
 ) {
-    val colors = LocalLetheColors.current
-
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("search-results"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
         if (results.songs.isNotEmpty()) {
             item(key = "songs-header") {
                 SectionHeader(title = stringResource(R.string.detail_songs))
             }
             item(key = "songs") {
+                val colors = LocalLetheColors.current
                 ListPanel {
                     Column {
                         results.songs.forEachIndexed { index, song ->
@@ -84,6 +72,7 @@ fun SearchResultGroups(
                 SectionHeader(title = stringResource(R.string.detail_albums))
             }
             item(key = "albums") {
+                val colors = LocalLetheColors.current
                 ListPanel {
                     Column {
                         results.albums.forEachIndexed { index, album ->
@@ -117,6 +106,7 @@ fun SearchResultGroups(
                 SectionHeader(title = stringResource(R.string.library_tab_artists))
             }
             item(key = "artists") {
+                val colors = LocalLetheColors.current
                 ListPanel {
                     Column {
                         results.artists.forEachIndexed { index, artist ->
@@ -153,6 +143,7 @@ fun SearchResultGroups(
                 SectionHeader(title = stringResource(R.string.library_tab_genres))
             }
             item(key = "genres") {
+                val colors = LocalLetheColors.current
                 ListPanel {
                     Column {
                         results.genres.forEachIndexed { index, genre ->
@@ -182,6 +173,7 @@ fun SearchResultGroups(
                 SectionHeader(title = stringResource(R.string.library_tab_playlists))
             }
             item(key = "playlists") {
+                val colors = LocalLetheColors.current
                 ListPanel {
                     Column {
                         results.playlists.forEachIndexed { index, playlist ->
@@ -197,7 +189,6 @@ fun SearchResultGroups(
                 }
             }
         }
-    }
 }
 
 @Composable

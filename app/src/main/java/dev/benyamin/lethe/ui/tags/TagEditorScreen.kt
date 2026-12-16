@@ -43,15 +43,14 @@ import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.tags.TagField
+import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.formatTime
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.hazeContentSource
 import java.util.Locale
-import dev.benyamin.lethe.ui.theme.screenBackground
 import dev.benyamin.lethe.ui.theme.letheTintColor
 
 @Composable
@@ -63,18 +62,18 @@ fun TagEditorScreen(
 ) {
     val colors = LocalLetheColors.current
 
-    Box(
+    ChromeScreen(
+        chrome = { EditorHeader(onBack = onBack) },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("tag-screen"),
-    ) {
+    ) { topInset ->
         Column(modifier = Modifier.fillMaxSize()) {
             when {
                 state.loading -> Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = 52.dp)
+                        .padding(top = topInset)
                         .testTag("tag-loading"),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -84,7 +83,7 @@ fun TagEditorScreen(
                 state.track == null -> Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = 52.dp),
+                        .padding(top = topInset),
                     contentAlignment = Alignment.Center,
                 ) {
                     EmptyState(
@@ -98,7 +97,7 @@ fun TagEditorScreen(
                         state = state,
                         track = state.track!!,
                         actions = actions,
-                        topInset = 52.dp,
+                        topInset = topInset,
                         modifier = Modifier.weight(1f),
                     )
                     GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
@@ -110,13 +109,6 @@ fun TagEditorScreen(
                     }
                 }
             }
-        }
-        GlassChromeStack(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth(),
-        ) {
-            EditorHeader(onBack = onBack)
         }
     }
 }
@@ -184,7 +176,6 @@ private fun EditorFields(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .hazeContentSource()
             .verticalScroll(rememberScrollState())
             .padding(start = 0.dp, end = 0.dp, top = topInset + 8.dp, bottom = 8.dp),
     ) {

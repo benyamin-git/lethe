@@ -43,8 +43,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.io.File
-import dev.benyamin.lethe.ui.theme.screenBackground
-import dev.benyamin.lethe.ui.theme.GlassChromeStack
+import dev.benyamin.lethe.ui.components.ChromeScreen
 
 @Composable
 fun YearReviewScreen(
@@ -66,73 +65,71 @@ fun YearReviewScreen(
         }
     }
 
-    Column(
+    ChromeScreen(
+        chrome = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = actions.close,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("recap-close"),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.recap_close),
+                        tint = colors.onSurface,
+                    )
+                }
+                Text(
+                    text = (state.recap?.year ?: state.year).toString(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                )
+                IconButton(
+                    onClick = {
+                        pages.getOrNull(pagerState.currentPage)?.let(actions.share)
+                    },
+                    enabled = pages.isNotEmpty(),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("recap-share"),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_share),
+                        contentDescription = stringResource(R.string.recap_share),
+                        tint = if (pages.isNotEmpty()) colors.onSurface else colors.textSecondary,
+                    )
+                }
+            }
+            HorizontalDivider(color = colors.primaryLine)
+        },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("recap-screen"),
-    ) {
-        GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                onClick = actions.close,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("recap-close"),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_close),
-                    contentDescription = stringResource(R.string.recap_close),
-                    tint = colors.onSurface,
-                )
-            }
-            Text(
-                text = (state.recap?.year ?: state.year).toString(),
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center,
-            )
-            IconButton(
-                onClick = {
-                    pages.getOrNull(pagerState.currentPage)?.let(actions.share)
-                },
-                enabled = pages.isNotEmpty(),
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("recap-share"),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_share),
-                    contentDescription = stringResource(R.string.recap_share),
-                    tint = if (pages.isNotEmpty()) colors.onSurface else colors.textSecondary,
-                )
-            }
-        }
-        }
-        HorizontalDivider(color = colors.primaryLine)
-
+    ) { topInset ->
         when {
             state.loading -> Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxSize()
+                    .padding(top = topInset),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(color = colors.primary)
             }
             state.recap == null -> Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .padding(top = topInset)
                     .padding(horizontal = 16.dp),
             ) {
                 EmptyState(
@@ -141,25 +138,29 @@ fun YearReviewScreen(
                 )
             }
             else -> {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    StoryDots(pageCount = pages.size, current = pagerState.currentPage)
-                }
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .testTag("recap-pager"),
-                ) { index ->
-                    RecapPageContent(
-                        page = pages[index],
-                        onPlay = actions.playSong,
-                        onShare = { actions.share(pages[index]) },
-                        modifier = Modifier.testTag("recap-page-$index"),
-                    )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("recap-pager"),
+                    ) { index ->
+                        RecapPageContent(
+                            page = pages[index],
+                            onPlay = actions.playSong,
+                            onShare = { actions.share(pages[index]) },
+                            modifier = Modifier.testTag("recap-page-$index"),
+                            topInset = topInset + 24.dp,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = topInset),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        StoryDots(pageCount = pages.size, current = pagerState.currentPage)
+                    }
                 }
             }
         }

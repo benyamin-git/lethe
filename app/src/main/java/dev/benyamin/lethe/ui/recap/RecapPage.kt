@@ -53,6 +53,7 @@ fun RecapPageContent(
     onPlay: (String) -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
+    topInset: Dp = 0.dp,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -69,7 +70,8 @@ fun RecapPageContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = topInset),
             ) {
                 when (page) {
                     is RecapPage.TotalTime -> TotalTimePage(page, onPlay)

@@ -63,11 +63,9 @@ import dev.benyamin.lethe.ui.settings.SettingsSection
 import dev.benyamin.lethe.ui.settings.SettingsValue
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.definesPermission
-import dev.benyamin.lethe.ui.theme.screenBackground
 import dev.benyamin.lethe.ui.theme.letheSheetColor
 import dev.benyamin.lethe.ui.theme.letheTextFieldColors
-import dev.benyamin.lethe.ui.theme.GlassChromeStack
-import dev.benyamin.lethe.ui.theme.hazeContentSource
+import dev.benyamin.lethe.ui.components.ChromeScreen
 import androidx.compose.material3.IconButton
 import dev.benyamin.lethe.ui.theme.glassField
 
@@ -214,18 +212,53 @@ fun SyncSetupScreen(
         )
     }
 
-    Box(
+    ChromeScreen(
+        chrome = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = actions.back,
+                    modifier = Modifier.testTag("detail-back"),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_back),
+                        contentDescription = stringResource(R.string.detail_back),
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.sync_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp),
+                )
+                Box(modifier = Modifier.padding(end = 12.dp)) {
+                    SyncHeaderChip(state)
+                }
+            }
+        },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("sync-setup-screen"),
-    ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .hazeContentSource()
-            .testTag("sync-screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 56.dp, bottom = 24.dp),
+    ) { topInset ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("sync-screen"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = topInset + 8.dp,
+                bottom = 24.dp,
+            ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
@@ -381,42 +414,6 @@ fun SyncSetupScreen(
             }
         }
     }
-        GlassChromeStack(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = actions.back,
-                    modifier = Modifier.testTag("detail-back"),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_back),
-                        contentDescription = stringResource(R.string.detail_back),
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.sync_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 4.dp),
-                )
-                Box(modifier = Modifier.padding(end = 12.dp)) {
-                    SyncHeaderChip(state)
-                }
-            }
-        }
     }
 }
 
