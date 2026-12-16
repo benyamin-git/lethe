@@ -86,25 +86,6 @@ fun SelectionHeaderContent(
     }
 }
 
-/**
- * Temporary wrapper for screens not yet converted to ChromeScreen.
- */
-@Composable
-fun SelectionHeader(
-    count: Int,
-    onClose: () -> Unit,
-    onSelectAll: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    GlassChromeStack(modifier = modifier.fillMaxWidth()) {
-        SelectionHeaderContent(
-            count = count,
-            onClose = onClose,
-            onSelectAll = onSelectAll,
-        )
-    }
-}
-
 /** Bottom action bar for the current selection. */
 @Composable
 fun SelectionBar(
