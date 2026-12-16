@@ -148,17 +148,19 @@ fun LibraryScreen(
         }
     }
 
-    val selectionSelectAll: () -> Unit = when (state.selectedTab) {
-        LibraryTab.Songs -> {
-            { selectionActions.selectAll(pagedSongs.itemSnapshotList.items.map { it.id }) }
+    val selectionSelectAll: () -> Unit = {
+        when (state.selectedTab) {
+            LibraryTab.Songs -> selectionActions.selectAll(
+                pagedSongs.itemSnapshotList.items.map { track -> track.id },
+            )
+            LibraryTab.Favourites -> selectionActions.selectAll(
+                state.favourites.map { track -> track.id },
+            )
+            LibraryTab.Folders -> selectionActions.selectFolders(
+                state.folders.map { folder -> folder.path },
+            )
+            else -> Unit
         }
-        LibraryTab.Favourites -> {
-            { selectionActions.selectAll(state.favourites.map { it.id }) }
-        }
-        LibraryTab.Folders -> {
-            { selectionActions.selectFolders(state.folders.map { it.path }) }
-        }
-        else -> {}
     }
 
     ChromeScreen(
