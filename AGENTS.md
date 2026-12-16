@@ -89,10 +89,15 @@ of those builds requires uninstalling it once.
   `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml` and
   `ic_splash_glyph.xml`; keep the four in sync.
 - Conventional commits, one logical change per commit.
-- Glass is a user setting, default on. Only chrome, the mini player, Home
-  grouped panels and the Now Playing dock blur; reading surfaces stay opaque.
-  The Font setting switches the whole type scale between JetBrains Mono and
-  the system font.
+- Glass is a user setting, default on. All screens use the quiet-field glass
+  system: chrome bars (top bar + tabs, bottom mini player + nav/actions) float
+  over scrolling content, the panel tier blurs (cards, summary panels, sheets,
+  dialogs, docks, menus), sub-cards/rows/fields stay tint-only without blur,
+  and switches, theme previews, chart marks and accent primary/selected states
+  stay solid. Glass off returns to the opaque rungs and per-bar hairline chrome.
+  The Font setting switches the whole type scale between JetBrains Mono and the
+  system font. The Accent setting regenerates primary, secondary and tertiary
+  from six OKLCH seeds, blue by default.
 - Versions come from `gradle/libs.versions.toml` and `server/Cargo.toml`.
   Release artifacts carry the tag: `Lethe-vX.Y.Z.apk`,
   `ghcr.io/benyamin-git/lethe-server:vX.Y.Z`.
@@ -103,6 +108,32 @@ of those builds requires uninstalling it once.
 - Never log tokens, authorization headers or request bodies.
 - Sync is opt-in and points at a server the user chooses.
 - App-data backup is a plain ZIP the user exports explicitly.
+
+
+## Design
+
+- Direction: Full — Light/Dark/OLED, six accents, app or system font
+- Palette: skill `design` — pure-grey neutrals; six accents, default blue
+- Themes: Light / Dark / OLED; first run follows the system light/dark choice;
+  OLED is opt-in
+- Type: JetBrains Mono (Latin) + Vazirmatn for Persian
+- Font setting: App / System, default App
+- Numerals: Latin digits
+- Density: house compact
+- Glass: on — app-wide quiet-field backdrop (one centered cool pool from the
+  fixed low-alpha blue primary, a circular vignette and a static grain tile);
+  floating `glass-chrome` stack on the top bar + section tabs and bottom mini
+  player + navigation/action bars (shared smoked fill and blur, 1px divider
+  only between stacked bars, one shared lift, content offset and scrolling
+  under); `glass-panel` on cards, summary panels, sheets/dialogs, the Now
+  Playing dock and sync summary; `glass-sub` on feed cards, grouped panels,
+  rows, stats cards and fields with no blur; `glass-tint` / `glass-field` /
+  `glass-track` on chips, tonal buttons, badges, inputs and segmented tracks;
+  recipe `glass`; Settings toggle, default on; approved 2026-12-16
+- Departures: Ban 2 (glass surfaces) — approved; Now Playing uses the quiet
+  field instead of an artwork backdrop; selection cards use `primary-surface`
+  + `primary-line` + check
+- Approved: 2026-12-16
 
 ## Release naming
 

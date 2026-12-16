@@ -32,10 +32,13 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
 
 - `ui/` holds Compose screens and their Hilt ViewModels; `navigation/` maps
   routes to screens. UI state is immutable and every user-visible string lives
-  in `res/values/strings.xml`. `ui/theme/` owns Light, Dark and OLED colors,
-  the App/System font modes, and the glass surfaces: the quiet field behind
-  chrome, the Haze blur on bars, panels and the Now Playing dock, and the
-  solid fallback when the Glass setting is off.
+  in `res/values/strings.xml`. `ui/theme/` owns the pure-grey Light, Dark and
+  OLED palettes, six OKLCH accents (blue default), the App/System font modes,
+  and the app-wide glass material: the quiet-field backdrop, Haze blur on the
+  panel/chrome tier only, tint-only sub/field/control tiers, and exact opaque
+  rungs with per-bar hairline chrome when Glass effects is off. Settings
+  appearance holds live theme preview cards, accent swatches, font cards and
+  the Glass effects toggle.
 - `data/db/` contains Room entities, DAOs and migrations at Room schema version
   5. The library is the source of truth for metadata, playlists, listening
   history, favourites and sync state.

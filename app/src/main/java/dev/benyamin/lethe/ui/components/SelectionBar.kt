@@ -40,13 +40,14 @@ fun SelectionHeader(
 ) {
     val colors = LocalLetheColors.current
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .testTag("selection-header"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    GlassChromeStack(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .testTag("selection-header"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         IconButton(
             onClick = onClose,
             modifier = Modifier
@@ -71,18 +72,19 @@ fun SelectionHeader(
                 .weight(1f)
                 .testTag("selection-count"),
         )
-        TextButton(
-            onClick = onSelectAll,
-            modifier = Modifier
-                .padding(end = 4.dp)
-                .heightIn(min = 48.dp)
-                .testTag("selection-select-all"),
-        ) {
-            Text(
-                text = stringResource(R.string.selection_select_all),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.primary,
-            )
+            TextButton(
+                onClick = onSelectAll,
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .heightIn(min = 48.dp)
+                    .testTag("selection-select-all"),
+            ) {
+                Text(
+                    text = stringResource(R.string.selection_select_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.primary,
+                )
+            }
         }
     }
 }

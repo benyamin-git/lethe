@@ -44,6 +44,7 @@ import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import dev.benyamin.lethe.ui.theme.glassSub
 import dev.benyamin.lethe.ui.theme.letheColors
+import dev.benyamin.lethe.ui.theme.resolve
 
 private val ThemeModes = listOf(ThemeMode.Light, ThemeMode.Dark, ThemeMode.Oled)
 private val Accents = listOf(
