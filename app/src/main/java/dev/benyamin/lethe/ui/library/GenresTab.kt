@@ -49,13 +49,16 @@ fun GenresTab(
     ListPanel(
         modifier = modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("library-genres"),
-            contentPadding = PaddingValues(vertical = 4.dp),
+            contentPadding = PaddingValues(
+                top = LocalLibraryChromeInset.current + 4.dp,
+                bottom = 4.dp,
+            ),
         ) {
             itemsIndexed(genres, key = { _, genre -> genre.name }) { index, genre ->
                 Row(

@@ -43,7 +43,10 @@ import dev.benyamin.lethe.data.stats.TopTrack
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.SectionHeader
+import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.hazeContentSource
+import dev.benyamin.lethe.ui.theme.letheMenuColor
 
 @Composable
 fun StatsScreen(
@@ -62,78 +65,17 @@ fun StatsScreen(
     }
     val summary = state.summary
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .testTag("stats-screen"),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .testTag("stats-header"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.stats_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.onSurface,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
-            Box {
-                Row(
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button) { yearMenuOpen = true }
-                        .testTag("stats-year-chip")
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = rangeLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.onSurface,
-                    )
-                    Icon(
-                        painter = painterResource(R.drawable.ic_down),
-                        contentDescription = stringResource(R.string.stats_change_year),
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-                DropdownMenu(
-                    expanded = yearMenuOpen,
-                    onDismissRequest = { yearMenuOpen = false },
-                ) {
-                    years.forEach { year ->
-                        DropdownMenuItem(
-                            text = { Text(year.toString()) },
-                            onClick = {
-                                yearMenuOpen = false
-                                actions.selectYear(year)
-                            },
-                            modifier = Modifier.testTag("stats-year-$year"),
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.stats_year_all)) },
-                        onClick = {
-                            yearMenuOpen = false
-                            actions.selectAllTime()
-                        },
-                        modifier = Modifier.testTag("stats-year-all"),
-                    )
-                }
-            }
-        }
-
         when {
-            summary == null -> Box(modifier = Modifier.weight(1f))
+            summary == null -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeContentSource(),
+            )
             summary.plays == 0 -> {
                 val title = if (state.range.allTime) {
                     stringResource(R.string.stats_empty_all_time)
@@ -142,9 +84,9 @@ fun StatsScreen(
                 }
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .fillMaxSize()
+                        .hazeContentSource()
+                        .padding(top = 48.dp, start = 16.dp, end = 16.dp),
                 ) {
                     EmptyState(
                         title = title,
@@ -157,8 +99,83 @@ fun StatsScreen(
                 summaryLabel = stringResource(R.string.stats_listening_range, rangeLabel),
                 onSeeAll = { list -> openList = list },
                 actions = actions,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeContentSource(),
             )
+        }
+
+        GlassChromeStack(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp)
+                    .testTag("stats-header"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.stats_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                )
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { yearMenuOpen = true }
+                            .testTag("stats-year-chip")
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = rangeLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.onSurface,
+                        )
+                        Icon(
+                            painter = painterResource(R.drawable.ic_down),
+                            contentDescription = stringResource(R.string.stats_change_year),
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = yearMenuOpen,
+                        onDismissRequest = { yearMenuOpen = false },
+                        containerColor = letheMenuColor(),
+                    ) {
+                        years.forEach { year ->
+                            DropdownMenuItem(
+                                text = { Text(year.toString()) },
+                                onClick = {
+                                    yearMenuOpen = false
+                                    actions.selectYear(year)
+                                },
+                                modifier = Modifier.testTag("stats-year-$year"),
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.stats_year_all)) },
+                            onClick = {
+                                yearMenuOpen = false
+                                actions.selectAllTime()
+                            },
+                            modifier = Modifier.testTag("stats-year-all"),
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -195,7 +212,12 @@ private fun StatsContent(
         modifier = modifier
             .fillMaxWidth()
             .testTag("stats-content"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 56.dp,
+            bottom = 24.dp,
+        ),
     ) {
         item {
             StatsSummaryPanel(summary = summary, label = summaryLabel)

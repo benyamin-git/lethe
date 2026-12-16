@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.benyamin.lethe.R
 
-private val JetBrainsMono = FontFamily(
+val AppFontFamily = FontFamily(
     Font(
         R.font.jetbrains_mono,
         weight = FontWeight.Normal,
@@ -101,5 +101,5 @@ fun letheTypography(fontFamily: FontFamily) = Typography(
     ),
 )
 
-val LetheTypography = letheTypography(JetBrainsMono)
+val LetheTypography = letheTypography(AppFontFamily)
 val LetheSystemTypography = letheTypography(FontFamily.Default)

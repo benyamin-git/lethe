@@ -37,6 +37,7 @@ import dev.benyamin.lethe.ui.components.DetailHeader
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun ConflictInboxScreen(
@@ -49,7 +50,7 @@ fun ConflictInboxScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("conflicts-screen"),
     ) {
         DetailHeader(

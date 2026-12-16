@@ -42,6 +42,7 @@ import dev.benyamin.lethe.data.sync.FieldChoice
 import dev.benyamin.lethe.ui.components.DetailHeader
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun ConflictDetailScreen(
@@ -61,7 +62,7 @@ fun ConflictDetailScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("conflict-detail"),
     ) {
         DetailHeader(

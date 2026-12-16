@@ -34,6 +34,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.PlaylistSummary
 import dev.benyamin.lethe.ui.playlist.PlaylistCover
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 /** Picks an existing playlist or starts a new one for the current selection. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,7 +54,7 @@ fun AddToPlaylistSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface4,
+        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = modifier.testTag("add-to-playlist-sheet"),
     ) {
@@ -210,6 +211,7 @@ fun DuplicateTracksDialog(
     onCancel: () -> Unit,
 ) {
     AlertDialog(
+            containerColor = letheSheetColor(),
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.playlist_duplicate_title)) },
         text = {

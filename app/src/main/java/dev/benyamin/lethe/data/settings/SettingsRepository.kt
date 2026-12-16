@@ -13,6 +13,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.benyamin.lethe.ui.theme.Accent
 import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import javax.inject.Inject
@@ -37,6 +38,15 @@ class SettingsRepository @Inject constructor(
 
     override suspend fun setTheme(mode: ThemeMode) {
         dataStore.edit { preferences -> preferences[THEME] = mode.name }
+    }
+
+    override val accent: Flow<Accent> = dataStore.safeData().map { preferences ->
+        Accent.entries.firstOrNull { accent -> accent.name == preferences[ACCENT] }
+            ?: Accent.Blue
+    }
+
+    override suspend fun setAccent(accent: Accent) {
+        dataStore.edit { preferences -> preferences[ACCENT] = accent.name }
     }
 
     override val font: Flow<FontMode> = dataStore.safeData().map { preferences ->
@@ -95,6 +105,7 @@ class SettingsRepository @Inject constructor(
 
     private companion object {
         val THEME = stringPreferencesKey("theme")
+        val ACCENT = stringPreferencesKey("accent")
         val FONT = stringPreferencesKey("font")
         val GLASS = booleanPreferencesKey("glass_surfaces")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")

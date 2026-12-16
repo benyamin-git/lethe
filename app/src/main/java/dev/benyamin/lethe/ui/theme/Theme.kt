@@ -1,5 +1,8 @@
 package dev.benyamin.lethe.ui.theme
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -12,9 +15,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 
 enum class ThemeMode { System, Light, Dark, Oled }
 
@@ -32,27 +32,24 @@ val LocalLetheDark = staticCompositionLocalOf { false }
 @Composable
 fun LetheTheme(
     mode: ThemeMode = ThemeMode.System,
+    accent: Accent = Accent.Blue,
     fontMode: FontMode = FontMode.App,
     glassEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val resolved = mode.resolve(isSystemInDarkTheme())
-    val colors = when (resolved) {
-        ThemeMode.Light -> lightColors
-        ThemeMode.Dark -> darkColors
-        ThemeMode.Oled -> oledColors
-        ThemeMode.System -> lightColors
-    }
+    val colors = letheColors(resolved, accent)
+    val glass = glassFor(resolved)
     val typography = if (fontMode == FontMode.System) LetheSystemTypography else LetheTypography
 
     val view = LocalView.current
-    val useDarkIcons = resolved == ThemeMode.Light
-    DisposableEffect(view, useDarkIcons) {
+    val dark = resolved != ThemeMode.Light
+    DisposableEffect(view, dark) {
         val window = view.context.findActivity()?.window
         if (window != null) {
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = useDarkIcons
-                isAppearanceLightNavigationBars = useDarkIcons
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
             }
         }
         onDispose {}
@@ -61,13 +58,14 @@ fun LetheTheme(
     ProvideSubPixelSafeBringIntoView {
         CompositionLocalProvider(
             LocalLetheColors provides colors,
+            LocalLetheGlass provides glass,
             LocalLetheTypography provides typography,
-            LocalLetheDark provides (resolved != ThemeMode.Light),
+            LocalLetheDark provides dark,
             LocalGlassEnabled provides glassEnabled,
             LocalLetheSpacing provides LetheSpacing(),
         ) {
             MaterialTheme(
-                colorScheme = colors.toMaterialColorScheme(dark = resolved != ThemeMode.Light),
+                colorScheme = colors.toMaterialColorScheme(dark = dark),
                 typography = typography,
                 shapes = LetheShapes,
                 content = content,
@@ -76,19 +74,22 @@ fun LetheTheme(
     }
 }
 
-private fun LetheColors.toMaterialColorScheme(dark: Boolean): ColorScheme {    val base = if (dark) darkColorScheme() else lightColorScheme()
+private fun LetheColors.toMaterialColorScheme(dark: Boolean): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = primary,
         onPrimary = onPrimary,
         primaryContainer = primarySurface,
-        onPrimaryContainer = primary,
+        onPrimaryContainer = onPrimary,
         inversePrimary = primaryLine,
-        secondary = primary,
-        onSecondary = onPrimary,
-        secondaryContainer = primarySurface,
-        onSecondaryContainer = onSurface,
-        tertiary = profit,
-        onTertiary = background,
+        secondary = secondary,
+        onSecondary = onSecondary,
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = onSecondaryContainer,
+        tertiary = tertiary,
+        onTertiary = onTertiary,
+        tertiaryContainer = tertiaryContainer,
+        onTertiaryContainer = onTertiaryContainer,
         background = background,
         onBackground = onSurface,
         surface = surface1,

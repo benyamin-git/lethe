@@ -45,6 +45,9 @@ import dev.benyamin.lethe.ui.components.formatListeningMinutes
 import dev.benyamin.lethe.ui.components.formatTotalDuration
 import dev.benyamin.lethe.ui.theme.LetheColors
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.accentPanel
+import dev.benyamin.lethe.ui.theme.glassTint
+import dev.benyamin.lethe.ui.theme.letheSheetColor
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
 
@@ -67,9 +70,7 @@ fun StatsSummaryPanel(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(colors.primarySurface)
-            .border(1.dp, colors.primaryLine, shape)
+            .accentPanel(shape)
             .padding(16.dp)
             .testTag("stats-summary"),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -135,9 +136,7 @@ private fun ComparisonChip(summary: StatsSummary) {
         style = MaterialTheme.typography.labelMedium,
         color = color,
         modifier = Modifier
-            .clip(shape)
-            .background(colors.surface1)
-            .border(1.dp, colors.outlineVariant, shape)
+            .glassTint(shape, showBorder = true)
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .testTag("stats-comparison"),
     )
@@ -496,7 +495,7 @@ fun StatsTopListSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface4,
+        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = Modifier.testTag("stats-see-all-sheet"),
     ) {

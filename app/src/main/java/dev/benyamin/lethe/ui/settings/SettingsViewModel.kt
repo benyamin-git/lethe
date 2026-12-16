@@ -15,6 +15,7 @@ import dev.benyamin.lethe.data.settings.SettingsRepository
 import dev.benyamin.lethe.data.sync.MirrorManager
 import dev.benyamin.lethe.data.sync.MirrorStatus
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
+import dev.benyamin.lethe.ui.theme.Accent
 import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import java.io.File
@@ -32,6 +33,7 @@ import kotlinx.coroutines.withContext
 
 data class SettingsUiState(
     val theme: ThemeMode = ThemeMode.System,
+    val accent: Accent = Accent.Blue,
     val font: FontMode = FontMode.App,
     val glass: Boolean = true,
     val librarySize: Long = 0L,
@@ -53,6 +55,7 @@ data class SettingsSyncState(
 
 data class SettingsActions(
     val setTheme: (ThemeMode) -> Unit,
+    val setAccent: (Accent) -> Unit = {},
     val setFont: (FontMode) -> Unit,
     val setGlass: (Boolean) -> Unit,
     val setPauseOnHeadphoneDisconnect: (Boolean) -> Unit,
@@ -92,8 +95,16 @@ class SettingsViewModel @Inject constructor(
         val failed: Boolean = false,
     )
 
+    private data class ThemeSettings(
+        val theme: ThemeMode,
+        val accent: Accent,
+        val font: FontMode,
+        val glass: Boolean,
+    )
+
     private data class CoreSettings(
         val theme: ThemeMode,
+        val accent: Accent,
         val font: FontMode,
         val glass: Boolean,
         val librarySize: Long,
@@ -103,20 +114,26 @@ class SettingsViewModel @Inject constructor(
 
     private val scanState = MutableStateFlow(ScanState())
 
+    private val appearance = combine(
+        settingsRepository.theme,
+        settingsRepository.accent,
+        settingsRepository.font,
+        settingsRepository.glass,
+    ) { theme, accent, font, glass -> ThemeSettings(theme, accent, font, glass) }
+
     val state: StateFlow<SettingsUiState> = combine(
         combine(
-            settingsRepository.theme,
-            settingsRepository.font,
-            settingsRepository.glass,
+            appearance,
             trackDao.observeLibrarySize(),
             combine(settingsRepository.playback, scanState) { playback, scan ->
                 playback to scan
             },
-        ) { theme, font, glass, librarySize, playbackAndScan ->
+        ) { theme, librarySize, playbackAndScan ->
             CoreSettings(
-                theme = theme,
-                font = font,
-                glass = glass,
+                theme = theme.theme,
+                accent = theme.accent,
+                font = theme.font,
+                glass = theme.glass,
                 librarySize = librarySize,
                 playback = playbackAndScan.first,
                 scan = playbackAndScan.second,
@@ -130,6 +147,7 @@ class SettingsViewModel @Inject constructor(
     ) { core, config, conflicts, storageAndExclusions ->
         SettingsUiState(
             theme = core.theme,
+            accent = core.accent,
             font = core.font,
             glass = core.glass,
             librarySize = core.librarySize,
@@ -164,6 +182,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setTheme(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setTheme(mode) }
+    }
+
+    fun setAccent(accent: Accent) {
+        viewModelScope.launch { settingsRepository.setAccent(accent) }
     }
 
     fun setFont(mode: FontMode) {

@@ -24,6 +24,7 @@ import dev.benyamin.lethe.ui.library.SelectionActions
 import dev.benyamin.lethe.ui.library.SelectionState
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun GenreScreen(
@@ -39,7 +40,7 @@ fun GenreScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("genre-screen"),
     ) {
         if (selection.active) {

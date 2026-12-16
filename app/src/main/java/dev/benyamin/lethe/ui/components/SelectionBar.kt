@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 /** Contextual header that replaces the normal screen header while selecting. */
@@ -97,17 +98,15 @@ fun SelectionBar(
 ) {
     val colors = LocalLetheColors.current
 
-    Column(
+    GlassChromeStack(
         modifier = modifier
             .fillMaxWidth()
             .testTag("selection-bar"),
     ) {
-        HorizontalDivider(color = colors.outlineVariant, thickness = 1.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .background(colors.surface4),
+                .heightIn(min = 64.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             SelectionAction(

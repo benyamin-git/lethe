@@ -38,6 +38,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.letheMenuColor
 
 @Composable
 fun SongRow(
@@ -187,6 +188,7 @@ fun SongRow(
                     )
                 }
                 DropdownMenu(
+                        containerColor = letheMenuColor(),
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                 ) {

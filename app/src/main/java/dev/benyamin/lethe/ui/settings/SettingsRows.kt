@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.glassSub
 
 @Composable
 fun SettingsSection(
@@ -54,9 +55,7 @@ fun SettingsSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surface2)
-                .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp)),
+                .glassSub(RoundedCornerShape(12.dp)),
             content = content,
         )
     }

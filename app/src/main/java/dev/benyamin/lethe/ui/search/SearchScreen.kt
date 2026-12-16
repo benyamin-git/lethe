@@ -45,6 +45,8 @@ import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
+import dev.benyamin.lethe.ui.theme.letheFieldColor
 
 @Composable
 fun SearchScreen(
@@ -69,7 +71,7 @@ fun SearchScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("search-screen"),
     ) {
         Row(
@@ -152,8 +154,8 @@ fun SearchScreen(
                 },
             ),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = colors.surface2,
-                unfocusedContainerColor = colors.surface2,
+                focusedContainerColor = letheFieldColor(),
+                unfocusedContainerColor = letheFieldColor(),
                 focusedBorderColor = colors.primary,
                 unfocusedBorderColor = colors.outlineVariant,
                 cursorColor = colors.primary,

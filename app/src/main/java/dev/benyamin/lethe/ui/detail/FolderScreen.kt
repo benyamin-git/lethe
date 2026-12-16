@@ -28,6 +28,7 @@ import dev.benyamin.lethe.ui.library.SelectionActions
 import dev.benyamin.lethe.ui.library.SelectionState
 import dev.benyamin.lethe.ui.library.folderSelectionState
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun FolderScreen(
@@ -44,7 +45,7 @@ fun FolderScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("folder-screen"),
     ) {
         if (selection.active) {

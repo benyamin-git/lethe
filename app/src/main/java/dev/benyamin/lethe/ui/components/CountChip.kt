@@ -1,6 +1,5 @@
 package dev.benyamin.lethe.ui.components
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -10,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.glassTint
 
 @Composable
 fun CountChip(text: String, modifier: Modifier = Modifier) {
@@ -21,8 +21,7 @@ fun CountChip(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.labelMedium,
         color = colors.textSecondary,
         modifier = modifier
-            .clip(shape)
-            .border(1.dp, colors.outlineVariant, shape)
+            .glassTint(shape, showBorder = true)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }

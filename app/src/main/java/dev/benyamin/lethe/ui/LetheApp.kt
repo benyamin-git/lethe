@@ -35,6 +35,7 @@ import dev.benyamin.lethe.ui.settings.SettingsViewModel
 import dev.benyamin.lethe.ui.tags.BulkEditError
 import dev.benyamin.lethe.ui.tags.BulkEditSheet
 import dev.benyamin.lethe.ui.tags.BulkEditViewModel
+import dev.benyamin.lethe.ui.theme.Accent
 import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
@@ -63,7 +64,7 @@ fun LetheApp() {
 
     val start = startDestination
     if (start == null) {
-        LetheTheme(mode = settingsState.theme) {
+        LetheTheme(mode = settingsState.theme, accent = settingsState.accent) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -77,6 +78,7 @@ fun LetheApp() {
             onToggleFavourite = playbackViewModel::setFavourite,
             onStopPlayback = playbackViewModel::clearQueue,
             themeMode = settingsState.theme,
+            accent = settingsState.accent,
             fontMode = settingsState.font,
             glassEnabled = settingsState.glass,
             conflictCount = settingsState.sync.conflictCount,
@@ -97,6 +99,7 @@ fun LetheRoot(
     onToggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
     onStopPlayback: () -> Unit = {},
     themeMode: ThemeMode = ThemeMode.System,
+    accent: Accent = Accent.Blue,
     fontMode: FontMode = FontMode.App,
     glassEnabled: Boolean = true,
     conflictCount: Int = 0,
@@ -135,7 +138,7 @@ fun LetheRoot(
         bulkEditViewModel.clearSelection()
     }
 
-    LetheTheme(mode = themeMode, fontMode = fontMode, glassEnabled = glassEnabled) {
+    LetheTheme(mode = themeMode, accent = accent, fontMode = fontMode, glassEnabled = glassEnabled) {
         LetheScaffold(
             navController = navController,
             miniPlayerVisible = playbackState.track != null,

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.data.library.AlbumSummary
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.glassPanel
 
 @Composable
 fun AlbumCard(
@@ -31,9 +32,7 @@ fun AlbumCard(
 
     Column(
         modifier = modifier
-            .clip(shape)
-            .background(colors.surface2)
-            .border(1.dp, colors.outlineVariant, shape)
+            .glassPanel(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .testTag("album-card-${album.key}")
             .padding(12.dp),

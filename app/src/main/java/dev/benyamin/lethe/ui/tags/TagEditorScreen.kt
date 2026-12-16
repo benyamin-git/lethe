@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
@@ -46,8 +47,12 @@ import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.formatTime
 import dev.benyamin.lethe.ui.components.metaLine
+import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.hazeContentSource
 import java.util.Locale
+import dev.benyamin.lethe.ui.theme.screenBackground
+import dev.benyamin.lethe.ui.theme.letheTintColor
 
 @Composable
 fun TagEditorScreen(
@@ -58,48 +63,60 @@ fun TagEditorScreen(
 ) {
     val colors = LocalLetheColors.current
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("tag-screen"),
     ) {
-        EditorHeader(onBack = onBack)
-        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
+        Column(modifier = Modifier.fillMaxSize()) {
+            when {
+                state.loading -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 52.dp)
+                        .testTag("tag-loading"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = colors.primary)
+                }
 
-        when {
-            state.loading -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("tag-loading"),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(color = colors.primary)
-            }
+                state.track == null -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 52.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EmptyState(
+                        title = stringResource(R.string.tag_missing),
+                        body = stringResource(R.string.tag_missing_body),
+                    )
+                }
 
-            state.track == null -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                EmptyState(
-                    title = stringResource(R.string.tag_missing),
-                    body = stringResource(R.string.tag_missing_body),
-                )
+                else -> {
+                    EditorFields(
+                        state = state,
+                        track = state.track!!,
+                        actions = actions,
+                        topInset = 52.dp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
+                        BottomActions(
+                            state = state,
+                            actions = actions,
+                            onBack = onBack,
+                        )
+                    }
+                }
             }
-
-            else -> {
-                EditorFields(
-                    state = state,
-                    track = state.track!!,
-                    actions = actions,
-                    modifier = Modifier.weight(1f),
-                )
-                BottomActions(
-                    state = state,
-                    actions = actions,
-                    onBack = onBack,
-                )
-            }
+        }
+        GlassChromeStack(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth(),
+        ) {
+            EditorHeader(onBack = onBack)
         }
     }
 }
@@ -155,6 +172,7 @@ private fun EditorFields(
     track: Track,
     actions: TagEditorActions,
     modifier: Modifier = Modifier,
+    topInset: Dp = 0.dp,
 ) {
     val colors = LocalLetheColors.current
     val meta = metaLine(
@@ -166,8 +184,9 @@ private fun EditorFields(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .hazeContentSource()
             .verticalScroll(rememberScrollState())
-            .padding(vertical = 8.dp),
+            .padding(start = 0.dp, end = 0.dp, top = topInset + 8.dp, bottom = 8.dp),
     ) {
         ArtworkPicker(
             title = state.title,
@@ -279,7 +298,6 @@ private fun BottomActions(
     val colors = LocalLetheColors.current
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             state.error?.let { error ->
                 Text(
@@ -302,7 +320,7 @@ private fun BottomActions(
                 shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, colors.outlineVariant),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = colors.surface2,
+                    containerColor = letheTintColor(),
                     contentColor = colors.primary,
                 ),
                 contentPadding = PaddingValues(horizontal = 12.dp),

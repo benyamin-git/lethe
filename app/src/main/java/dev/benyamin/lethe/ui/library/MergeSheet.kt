@@ -49,6 +49,9 @@ import dev.benyamin.lethe.ui.components.formatTime
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.FileSize
+import dev.benyamin.lethe.ui.theme.letheSheetColor
+import dev.benyamin.lethe.ui.theme.glassSub
+import dev.benyamin.lethe.ui.theme.letheTextFieldColors
 
 /**
  * Duplicate-track merge flow: search for the second copy, review both sides,
@@ -68,7 +71,7 @@ fun MergeSheet(
     ModalBottomSheet(
         onDismissRequest = actions.dismiss,
         sheetState = sheetState,
-        containerColor = colors.surface4,
+        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = modifier.testTag("merge-sheet"),
     ) {
@@ -129,6 +132,7 @@ fun MergeSheet(
                         onValueChange = actions.setQuery,
                         label = { Text(stringResource(R.string.merge_search)) },
                         singleLine = true,
+                        colors = letheTextFieldColors(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("merge-search"),
@@ -276,6 +280,7 @@ fun MergeSheet(
     val loser = state.loser
     if (state.confirming && loser != null && survivor != null) {
         AlertDialog(
+            containerColor = letheSheetColor(),
             onDismissRequest = actions.cancelConfirm,
             title = { Text(stringResource(R.string.merge_confirm_title, loser.title)) },
             text = { Text(stringResource(R.string.merge_confirm_body, survivor.title)) },
@@ -298,7 +303,6 @@ fun MergeSheet(
                     Text(stringResource(R.string.merge_cancel))
                 }
             },
-            containerColor = colors.surface4,
         )
     }
 }

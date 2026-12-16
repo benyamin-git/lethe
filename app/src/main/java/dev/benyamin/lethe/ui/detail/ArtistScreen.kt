@@ -32,6 +32,7 @@ import dev.benyamin.lethe.ui.library.SelectionState
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun ArtistScreen(
@@ -47,7 +48,7 @@ fun ArtistScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("artist-screen"),
     ) {
         if (selection.active) {

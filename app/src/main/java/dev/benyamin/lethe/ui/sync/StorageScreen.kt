@@ -28,6 +28,7 @@ import dev.benyamin.lethe.ui.settings.SettingsSection
 import dev.benyamin.lethe.ui.settings.SettingsValue
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.FileSize
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 /**
  * Local and server storage plus the exclusion shortcut. Every number is read
@@ -45,7 +46,7 @@ fun StorageScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("storage-screen"),
     ) {
         DetailHeader(

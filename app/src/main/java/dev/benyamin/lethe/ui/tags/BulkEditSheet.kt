@@ -58,6 +58,10 @@ import dev.benyamin.lethe.data.tags.buildBulkPatch
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
+import dev.benyamin.lethe.ui.theme.letheSheetColor
+import dev.benyamin.lethe.ui.theme.letheFieldColor
+import dev.benyamin.lethe.ui.theme.glassSub
+import dev.benyamin.lethe.ui.theme.letheTintColor
 
 /**
  * Sheet for editing several tracks at once. Only switched-on fields are sent;
@@ -82,7 +86,7 @@ fun BulkEditSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface4,
+        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = Modifier.testTag("bulk-sheet"),
     ) {
@@ -239,7 +243,7 @@ fun BulkEditSheet(
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, colors.outlineVariant),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = colors.surface2,
+                        containerColor = letheTintColor(),
                         contentColor = colors.onSurface,
                     ),
                     contentPadding = PaddingValues(horizontal = 12.dp),
@@ -272,9 +276,7 @@ private fun BulkFieldEditor(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(colors.surface2)
-            .border(1.dp, colors.outlineVariant, shape)
+            .glassSub(shape)
             .padding(horizontal = 10.dp, vertical = 2.dp),
     ) {
         Row(
@@ -325,8 +327,8 @@ private fun BulkFieldEditor(
                     imeAction = if (field == BulkField.Year) ImeAction.Done else ImeAction.Next,
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = colors.surface1,
-                    unfocusedContainerColor = colors.surface1,
+                    focusedContainerColor = letheFieldColor(),
+                    unfocusedContainerColor = letheFieldColor(),
                     focusedBorderColor = colors.primary,
                     unfocusedBorderColor = colors.outlineVariant,
                     cursorColor = colors.primary,

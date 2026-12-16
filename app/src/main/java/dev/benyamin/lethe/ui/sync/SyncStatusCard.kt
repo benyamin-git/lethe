@@ -33,6 +33,9 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.SyncOutcome
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.glassField
+import dev.benyamin.lethe.ui.theme.glassPanel
+import dev.benyamin.lethe.ui.theme.glassTint
 import dev.benyamin.lethe.util.FileSize
 
 /**
@@ -60,8 +63,7 @@ fun SyncStatusCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("sync-status-card")
-            .background(colors.surface2)
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+            .glassPanel(RoundedCornerShape(12.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -69,8 +71,7 @@ fun SyncStatusCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(colors.surface1, RoundedCornerShape(8.dp))
-                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp)),
+                    .glassTint(RoundedCornerShape(8.dp), showBorder = true),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -212,8 +213,7 @@ fun SyncChip(
 
     Row(
         modifier = modifier
-            .background(colors.surface1, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(6.dp))
+            .glassTint(RoundedCornerShape(6.dp), showBorder = true)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -31,6 +31,7 @@ import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.components.formatTotalDuration
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun AlbumScreen(
@@ -52,7 +53,7 @@ fun AlbumScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("album-screen"),
     ) {
         if (selection.active) {

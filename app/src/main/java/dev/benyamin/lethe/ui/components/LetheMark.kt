@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 // Also in ic_launcher_foreground.xml and ic_launcher_monochrome.xml.
 private const val GLYPH_PATH =
@@ -26,19 +27,17 @@ private const val GLYPH_PATH =
 
 private val Glyph: Path = PathParser().parsePathString(GLYPH_PATH).toPath()
 
-private val BrandBlue = Color(0xFF7DAEEC)
-private val BrandInk = Color(0xFF00284A)
-
 @Composable
 fun LetheMark(
     modifier: Modifier = Modifier,
     tint: Color = Color.Unspecified,
 ) {
-    val glyphColor = if (tint == Color.Unspecified) BrandInk else tint
+    val colors = LocalLetheColors.current
+    val glyphColor = if (tint == Color.Unspecified) colors.onPrimary else tint
     Canvas(modifier) {
         val extent = size.minDimension
         drawRoundRect(
-            color = BrandBlue,
+            color = colors.primary,
             size = size,
             cornerRadius = CornerRadius(extent * 0.23f),
         )

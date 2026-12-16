@@ -31,7 +31,9 @@ import dev.benyamin.lethe.ui.settings.StatsDataUiState
 import dev.benyamin.lethe.ui.settings.StatsExportJobState
 import dev.benyamin.lethe.ui.sync.NetworkSettingsActions
 import dev.benyamin.lethe.ui.sync.NetworkSettingsScreen
+import dev.benyamin.lethe.ui.theme.Accent
 import dev.benyamin.lethe.ui.theme.LetheTheme
+import dev.benyamin.lethe.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +47,13 @@ class SettingsUiTest {
 
     @Test
     fun themeChoiceUpdatesSelectionAndShowsLibrarySize() {
-        var state by mutableStateOf(SettingsUiState(librarySize = 1_048_576L, version = "0.1.0"))
+        var state by mutableStateOf(
+            SettingsUiState(
+                theme = ThemeMode.Light,
+                librarySize = 1_048_576L,
+                version = "0.1.0",
+            ),
+        )
 
         compose.setContent {
             LetheTheme {
@@ -59,17 +67,41 @@ class SettingsUiTest {
         }
 
         compose.onNodeWithTag("settings-screen")
-            .performScrollToNode(hasTestTag("settings-theme-system"))
-        compose.onNodeWithTag("settings-theme-system").assertIsSelected()
+            .performScrollToNode(hasTestTag("settings-theme-light"))
+        compose.onNodeWithTag("settings-theme-light").assertIsSelected()
         compose.onNodeWithTag("settings-screen")
             .performScrollToNode(hasTestTag("settings-theme-dark"))
         compose.onNodeWithTag("settings-theme-dark").performClick()
 
         compose.onNodeWithTag("settings-theme-dark").assertIsSelected()
-        compose.onNodeWithTag("settings-theme-system").assertIsNotSelected()
+        compose.onNodeWithTag("settings-theme-light").assertIsNotSelected()
         compose.onNodeWithTag("settings-screen")
             .performScrollToNode(hasTestTag("settings-library-size"))
         compose.onNodeWithText("1.0 MB").assertExists()
+    }
+
+    @Test
+    fun accentChoiceUpdatesSelection() {
+        var state by mutableStateOf(SettingsUiState(accent = Accent.Blue))
+
+        compose.setContent {
+            LetheTheme {
+                SettingsScreen(
+                    state = state,
+                    actions = actions(
+                        setAccent = { accent -> state = state.copy(accent = accent) },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-accent-teal"))
+        compose.onNodeWithTag("settings-accent-blue").assertIsSelected()
+        compose.onNodeWithTag("settings-accent-teal").performClick()
+
+        compose.onNodeWithTag("settings-accent-teal").assertIsSelected()
+        compose.onNodeWithTag("settings-accent-blue").assertIsNotSelected()
     }
 
     @Test
@@ -434,6 +466,7 @@ class SettingsUiTest {
 
     private fun actions(
         setTheme: (dev.benyamin.lethe.ui.theme.ThemeMode) -> Unit = {},
+        setAccent: (dev.benyamin.lethe.ui.theme.Accent) -> Unit = {},
         setFont: (dev.benyamin.lethe.ui.theme.FontMode) -> Unit = {},
         setGlass: (Boolean) -> Unit = {},
         setPause: (Boolean) -> Unit = {},
@@ -448,6 +481,7 @@ class SettingsUiTest {
         openAbout: () -> Unit = {},
     ) = SettingsActions(
         setTheme = setTheme,
+        setAccent = setAccent,
         setFont = setFont,
         setGlass = setGlass,
         setPauseOnHeadphoneDisconnect = setPause,

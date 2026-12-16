@@ -3,6 +3,7 @@ package dev.benyamin.lethe.data.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import dev.benyamin.lethe.ui.theme.Accent
 import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,7 @@ class SettingsRepositoryTest {
         val repository = SettingsRepository(FakeDataStore())
 
         assertEquals(ThemeMode.System, repository.theme.first())
+        assertEquals(Accent.Blue, repository.accent.first())
         assertEquals(FontMode.App, repository.font.first())
         assertTrue(repository.glass.first())
         assertFalse(repository.onboardingCompleted.first())
@@ -47,10 +49,12 @@ class SettingsRepositoryTest {
         val store = FakeDataStore()
 
         SettingsRepository(store).setFont(FontMode.System)
+        SettingsRepository(store).setAccent(Accent.Rose)
         SettingsRepository(store).setGlass(false)
 
         val reopened = SettingsRepository(store)
         assertEquals(FontMode.System, reopened.font.first())
+        assertEquals(Accent.Rose, reopened.accent.first())
         assertFalse(reopened.glass.first())
     }
 

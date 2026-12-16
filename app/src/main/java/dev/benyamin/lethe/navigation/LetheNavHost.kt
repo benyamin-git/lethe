@@ -369,6 +369,7 @@ fun LetheNavHost(
                 state = state,
                 actions = SettingsActions(
                     setTheme = viewModel::setTheme,
+                    setAccent = viewModel::setAccent,
                     setFont = viewModel::setFont,
                     setGlass = viewModel::setGlass,
                     setPauseOnHeadphoneDisconnect = viewModel::setPauseOnHeadphoneDisconnect,

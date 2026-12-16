@@ -29,6 +29,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.letheSheetColor
+import dev.benyamin.lethe.ui.theme.letheTextFieldColors
 
 /** Creates a playlist or edits its name and description. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,7 +52,7 @@ fun PlaylistEditSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface4,
+        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = Modifier.testTag("playlist-sheet"),
     ) {
@@ -71,6 +73,7 @@ fun PlaylistEditSheet(
                 onValueChange = { value -> name = value },
                 label = { Text(stringResource(R.string.playlist_name)) },
                 singleLine = true,
+                colors = letheTextFieldColors(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -82,6 +85,7 @@ fun PlaylistEditSheet(
                 label = { Text(stringResource(R.string.playlist_description)) },
                 minLines = 2,
                 maxLines = 4,
+                colors = letheTextFieldColors(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier
                     .fillMaxWidth()

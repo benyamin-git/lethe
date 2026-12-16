@@ -33,6 +33,9 @@ import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import dev.benyamin.lethe.ui.theme.screenBackground
+import dev.benyamin.lethe.ui.theme.letheSheetColor
+import dev.benyamin.lethe.ui.theme.glassPanel
 
 @Composable
 fun DataScreen(
@@ -59,7 +62,7 @@ fun DataScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("data-screen"),
     ) {
         DetailHeader(
@@ -232,6 +235,7 @@ private fun RestoreDialog(
     onCancel: () -> Unit,
 ) {
     AlertDialog(
+            containerColor = letheSheetColor(),
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.data_restore_confirm_title)) },
         text = {
@@ -278,9 +282,7 @@ private fun ArchiveCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surface2)
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+            .glassPanel(RoundedCornerShape(12.dp))
             .padding(14.dp)
             .testTag(tag),
     ) {

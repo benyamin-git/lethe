@@ -54,13 +54,16 @@ fun FoldersTab(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         ) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("library-folders"),
-                contentPadding = PaddingValues(vertical = 4.dp),
+                contentPadding = PaddingValues(
+                    top = LocalLibraryChromeInset.current + 4.dp,
+                    bottom = 4.dp,
+                ),
             ) {
                 itemsIndexed(folders, key = { _, folder -> folder.path }) { index, folder ->
                     FolderRow(

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.playback.RepeatMode
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.glassField
 import java.util.Locale
 
 @Composable
@@ -129,9 +130,7 @@ fun PlaybackModeSelector(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clip(shape)
-                .border(1.dp, colors.outlineVariant, shape)
-                .background(colors.surface2)
+                .glassField(shape)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {

@@ -221,6 +221,23 @@
         <item quantity="other">%d devices</item>
     </plurals>
     <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_appearance_info">Themes use Material Design 3 color roles, so every screen follows your choice.</string>
+    <string name="settings_appearance_themes">Themes</string>
+    <string name="settings_theme_light_note">Clean light surfaces for bright rooms</string>
+    <string name="settings_theme_dark_note">Low-light grey surfaces</string>
+    <string name="settings_theme_oled_note">Pure-black OLED for night sessions</string>
+    <string name="settings_appearance_accent">Accent</string>
+    <string name="settings_appearance_accent_note">Recolors primary, secondary and tertiary across every screen. Blue is the default.</string>
+    <string name="settings_accent_blue">Blue</string>
+    <string name="settings_accent_teal">Teal</string>
+    <string name="settings_accent_green">Green</string>
+    <string name="settings_accent_orange">Orange</string>
+    <string name="settings_accent_rose">Rose</string>
+    <string name="settings_accent_violet">Violet</string>
+    <string name="settings_appearance_font">Font</string>
+    <string name="settings_appearance_font_note">Bundled app font or the system UI font.</string>
+    <string name="settings_font_app_sample">Aa 123</string>
+    <string name="settings_font_system_sample">Aa 123</string>
     <string name="settings_section_permissions">Permissions</string>
     <string name="settings_permission_notifications">Notifications</string>
     <string name="settings_permission_notifications_note">Shows playback controls and sync progress.</string>
@@ -240,8 +257,8 @@
     <string name="settings_font_system">System font</string>
     <string name="settings_font_system_note">Use the device font</string>
     <string name="settings_section_effects">Effects</string>
-    <string name="settings_glass">Glass surfaces</string>
-    <string name="settings_glass_note">Blurred chrome and panels. Now Playing dims album art.</string>
+    <string name="settings_glass">Glass effects</string>
+    <string name="settings_glass_note">Translucent panels over a soft backdrop. Turn off for flat, opaque surfaces.</string>
     <string name="settings_section_data">Data &amp; About</string>
     <string name="settings_export_logs">Export debug logs</string>
     <string name="settings_export_logs_note">Creates a local log copy to share. Tokens and request bodies are never logged.</string>

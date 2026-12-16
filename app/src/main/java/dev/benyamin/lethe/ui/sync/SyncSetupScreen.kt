@@ -64,6 +64,9 @@ import dev.benyamin.lethe.ui.settings.SettingsSection
 import dev.benyamin.lethe.ui.settings.SettingsValue
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.definesPermission
+import dev.benyamin.lethe.ui.theme.screenBackground
+import dev.benyamin.lethe.ui.theme.letheSheetColor
+import dev.benyamin.lethe.ui.theme.letheTextFieldColors
 
 private enum class SyncDialog { None, ServerName, DeviceName, Token, Url, InsecureHttp }
 
@@ -152,6 +155,7 @@ fun SyncSetupScreen(
     }
     if (state.pendingInsecureHttp) {
         AlertDialog(
+            containerColor = letheSheetColor(),
             onDismissRequest = actions.dismissInsecureHttp,
             title = { Text(stringResource(R.string.sync_http_title)) },
             text = { Text(stringResource(R.string.sync_http_body)) },
@@ -179,6 +183,7 @@ fun SyncSetupScreen(
     }
     if (localNetworkDenied) {
         AlertDialog(
+            containerColor = letheSheetColor(),
             onDismissRequest = { localNetworkDenied = false },
             title = { Text(stringResource(R.string.sync_local_network_title)) },
             text = { Text(stringResource(R.string.sync_local_network_body)) },
@@ -209,7 +214,7 @@ fun SyncSetupScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("sync-setup-screen"),
     ) {
         DetailHeader(
@@ -560,6 +565,7 @@ private fun SyncNameDialog(
     var value by remember(initial) { mutableStateOf(initial) }
 
     AlertDialog(
+            containerColor = letheSheetColor(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -574,6 +580,7 @@ private fun SyncNameDialog(
                     onValueChange = { value = it },
                     label = { Text(stringResource(R.string.sync_name_field)) },
                     singleLine = true,
+                    colors = letheTextFieldColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("sync-name-field"),
@@ -605,6 +612,7 @@ private fun TokenDialog(
     var value by remember { mutableStateOf("") }
 
     AlertDialog(
+            containerColor = letheSheetColor(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sync_token_dialog_title)) },
         text = {
@@ -619,6 +627,7 @@ private fun TokenDialog(
                     onValueChange = { value = it },
                     label = { Text(stringResource(R.string.sync_token_field)) },
                     singleLine = true,
+                    colors = letheTextFieldColors(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done,

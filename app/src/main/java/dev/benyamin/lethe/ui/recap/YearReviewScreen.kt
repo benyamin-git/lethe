@@ -42,6 +42,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.io.File
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun YearReviewScreen(
@@ -66,7 +67,7 @@ fun YearReviewScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.primarySurface)
+            .screenBackground()
             .testTag("recap-screen"),
     ) {
         Row(

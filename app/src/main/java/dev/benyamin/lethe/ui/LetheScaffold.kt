@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,9 +30,11 @@ import dev.benyamin.lethe.navigation.topLevelDestinations
 import dev.benyamin.lethe.ui.components.BottomNav
 import dev.benyamin.lethe.ui.theme.LocalGlassEnabled
 import dev.benyamin.lethe.ui.theme.LocalHazeState
+import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.QuietField
 import dev.chrisbanes.haze.rememberHazeState
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 private val routesWithoutMiniPlayer = setOf(
     Destination.NowPlaying.route,
@@ -73,17 +77,21 @@ fun LetheScaffold(
     val hazeState = rememberHazeState()
     val glassEnabled = LocalGlassEnabled.current
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (glassEnabled) Modifier else Modifier.screenBackground()),
+    ) {
         if (glassEnabled) {
             QuietField(hazeState = hazeState)
         }
         CompositionLocalProvider(LocalHazeState provides hazeState) {
             Scaffold(
-                containerColor = if (glassEnabled) Color.Transparent else colors.background,
+                containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
                     if (showCard || showNav) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
                             if (showCard) {
                                 Box(
                                     modifier = if (showNav) {
@@ -94,6 +102,9 @@ fun LetheScaffold(
                                 ) {
                                     miniPlayer()
                                 }
+                            }
+                            if (showCard && showNav) {
+                                HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
                             }
                             if (showNav) {
                                 BottomNav(

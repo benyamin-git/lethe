@@ -52,13 +52,16 @@ fun ArtistsTab(
     ListPanel(
         modifier = modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("library-artists"),
-            contentPadding = PaddingValues(vertical = 4.dp),
+            contentPadding = PaddingValues(
+                top = LocalLibraryChromeInset.current + 4.dp,
+                bottom = 4.dp,
+            ),
         ) {
             itemsIndexed(artists, key = { _, artist -> artist.name }) { index, artist ->
                 ArtistRow(artist = artist, onClick = { onOpen(artist.name) })

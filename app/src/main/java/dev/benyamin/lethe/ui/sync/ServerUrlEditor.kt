@@ -38,6 +38,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.normalizeServerUrl
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.letheSheetColor
+import dev.benyamin.lethe.ui.theme.letheMenuColor
+import dev.benyamin.lethe.ui.theme.letheTextFieldColors
 
 /** Dialog for adding one server URL; the list itself stays reorderable. */
 @Composable
@@ -49,6 +52,7 @@ fun ServerUrlEditor(
     var invalid by remember { mutableStateOf(false) }
 
     AlertDialog(
+            containerColor = letheSheetColor(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sync_url_dialog_title)) },
         text = {
@@ -66,6 +70,7 @@ fun ServerUrlEditor(
                     },
                     label = { Text(stringResource(R.string.sync_url_field)) },
                     singleLine = true,
+                    colors = letheTextFieldColors(),
                     isError = invalid,
                     supportingText = if (invalid) {
                         {
@@ -181,6 +186,7 @@ fun ServerUrlRow(
                 )
             }
             DropdownMenu(
+                        containerColor = letheMenuColor(),
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
             ) {

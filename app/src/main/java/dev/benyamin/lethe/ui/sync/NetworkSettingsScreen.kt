@@ -21,6 +21,7 @@ import dev.benyamin.lethe.ui.components.DetailHeader
 import dev.benyamin.lethe.ui.settings.SettingsSection
 import dev.benyamin.lethe.ui.settings.SettingsSwitchRow
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 data class NetworkSettingsActions(
     val back: () -> Unit,
@@ -43,7 +44,7 @@ fun NetworkSettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("network-screen"),
     ) {
         DetailHeader(

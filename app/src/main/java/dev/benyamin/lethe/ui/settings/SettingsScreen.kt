@@ -11,7 +11,14 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,12 +47,15 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.benyamin.lethe.R
-import dev.benyamin.lethe.ui.theme.FontMode
+import dev.benyamin.lethe.ui.theme.GlassChromeStack
+import dev.benyamin.lethe.ui.theme.glassTint
+import dev.benyamin.lethe.ui.theme.hazeContentSource
+import dev.benyamin.lethe.ui.theme.screenBackground
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.ThemeMode
 import dev.benyamin.lethe.util.FileSize
 import dev.benyamin.lethe.util.definesPermission
 import java.io.File
+import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 @Composable
 fun SettingsScreen(
@@ -67,6 +77,7 @@ fun SettingsScreen(
 
     if (confirmLogExport) {
         AlertDialog(
+            containerColor = letheSheetColor(),
             onDismissRequest = { confirmLogExport = false },
             title = { Text(stringResource(R.string.settings_export_logs_confirm_title)) },
             text = { Text(stringResource(R.string.settings_export_logs_confirm_body)) },
@@ -92,271 +103,295 @@ fun SettingsScreen(
         )
     }
 
-    LazyColumn(
+    Box(
         modifier = Modifier
             .fillMaxSize()
+            .screenBackground()
             .testTag("settings-screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
     ) {
-        item {
-            Text(
-                text = stringResource(R.string.nav_settings),
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.onSurface,
-                modifier = Modifier
-                    .padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
-                    .semantics { heading() },
-            )
-        }
-
-        item {
-            SettingsSection(title = stringResource(R.string.settings_section_library)) {
-                SettingsRow(
-                    title = stringResource(R.string.settings_library_size),
-                    subtitle = stringResource(R.string.settings_library_size_note),
-                    showDivider = false,
-                    modifier = Modifier.testTag("settings-library-size"),
-                    trailing = { SettingsValue(FileSize.format(state.librarySize)) },
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .hazeContentSource(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 56.dp,
+                bottom = 24.dp,
+            ),
+        ) {
+            item {
+                AppearanceInfoAndThemes(
+                    theme = state.theme,
+                    accent = state.accent,
+                    onTheme = actions.setTheme,
                 )
-                SettingsRow(
-                    title = if (state.storage.lowStorage) {
-                        stringResource(R.string.settings_storage_low)
-                    } else {
-                        stringResource(R.string.settings_storage)
-                    },
-                    subtitle = if (state.storage.lowStorage) {
-                        stringResource(
-                            R.string.settings_storage_low_note,
-                            FileSize.format(state.storage.shortfallBytes),
-                        )
-                    } else {
-                        stringResource(
-                            R.string.settings_storage_free,
-                            FileSize.format(state.storage.freeBytes),
-                        )
-                    },
-                    modifier = Modifier
-                        .testTag(
-                            if (state.storage.lowStorage) {
-                                "settings-storage-warning"
-                            } else {
-                                "settings-storage"
+            }
+
+            item {
+                AppearanceAccentPanel(
+                    theme = state.theme,
+                    accent = state.accent,
+                    onAccent = actions.setAccent,
+                )
+            }
+
+            item {
+                AppearanceFontPanel(
+                    fontMode = state.font,
+                    onFont = actions.setFont,
+                )
+            }
+
+            item {
+                AppearanceGlassPanel(
+                    enabled = state.glass,
+                    onGlass = actions.setGlass,
+                )
+            }
+
+            item {
+                SettingsSection(title = stringResource(R.string.settings_section_library)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_library_size),
+                        subtitle = stringResource(R.string.settings_library_size_note),
+                        showDivider = false,
+                        modifier = Modifier.testTag("settings-library-size"),
+                        trailing = { SettingsValue(FileSize.format(state.librarySize)) },
+                    )
+                    SettingsRow(
+                        title = if (state.storage.lowStorage) {
+                            stringResource(R.string.settings_storage_low)
+                        } else {
+                            stringResource(R.string.settings_storage)
+                        },
+                        subtitle = if (state.storage.lowStorage) {
+                            stringResource(
+                                R.string.settings_storage_low_note,
+                                FileSize.format(state.storage.shortfallBytes),
+                            )
+                        } else {
+                            stringResource(
+                                R.string.settings_storage_free,
+                                FileSize.format(state.storage.freeBytes),
+                            )
+                        },
+                        modifier = Modifier
+                            .testTag(
+                                if (state.storage.lowStorage) {
+                                    "settings-storage-warning"
+                                } else {
+                                    "settings-storage"
+                                },
+                            )
+                            .clickable(role = Role.Button, onClick = actions.openStorage),
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.settings_exclusions),
+                        subtitle = pluralStringResource(
+                            R.plurals.settings_exclusions_count,
+                            state.exclusionCount,
+                            state.exclusionCount,
+                        ),
+                        modifier = Modifier.testTag("settings-exclusions"),
+                        interaction = Modifier.clickable(
+                            role = Role.Button,
+                            onClick = actions.openExclusions,
+                        ),
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.settings_rescan_library),
+                        subtitle = rescanSubtitle(state),
+                        modifier = Modifier.testTag("settings-rescan-library"),
+                        interaction = Modifier.clickable(
+                            enabled = !state.rescanRunning,
+                            role = Role.Button,
+                            onClick = actions.rescanLibrary,
+                        ),
+                        trailing = {
+                            if (state.rescanRunning) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
+                        },
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.settings_export_library),
+                        subtitle = stringResource(R.string.settings_export_library_note),
+                        modifier = Modifier.testTag("settings-export-library"),
+                        interaction = Modifier.clickable(
+                            role = Role.Button,
+                            onClick = actions.openLibraryData,
+                        ),
+                    )
+                }
+            }
+
+            item {
+                SettingsSection(title = stringResource(R.string.settings_section_playback)) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_pause_headphones),
+                        subtitle = stringResource(R.string.settings_pause_headphones_note),
+                        checked = state.playback.pauseOnHeadphoneDisconnect,
+                        onCheckedChange = actions.setPauseOnHeadphoneDisconnect,
+                        showDivider = false,
+                        modifier = Modifier.testTag("settings-pause-headphones"),
+                    )
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_keep_screen_on),
+                        subtitle = stringResource(R.string.settings_keep_screen_on_note),
+                        checked = state.playback.keepScreenOnInNowPlaying,
+                        onCheckedChange = actions.setKeepScreenOnInNowPlaying,
+                        modifier = Modifier.testTag("settings-keep-screen-on"),
+                    )
+                }
+            }
+
+            item {
+                SettingsSection(title = stringResource(R.string.settings_section_sync)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_sync_server),
+                        subtitle = if (state.sync.connected) {
+                            stringResource(
+                                R.string.settings_sync_connected,
+                                state.sync.serverName.orEmpty(),
+                            )
+                        } else {
+                            stringResource(R.string.settings_sync_server_note)
+                        },
+                        showDivider = false,
+                        modifier = Modifier.testTag("settings-sync"),
+                        interaction = Modifier.clickable(
+                            role = Role.Button,
+                            onClick = actions.openSync,
+                        ),
+                        trailing = {
+                            SettingsValue(
+                                stringResource(
+                                    if (state.sync.connected) {
+                                        R.string.settings_sync_manage
+                                    } else {
+                                        R.string.settings_sync_not_connected
+                                    },
+                                ),
+                            )
+                        },
+                    )
+                    if (state.sync.connected) {
+                        SettingsRow(
+                            title = stringResource(R.string.settings_network),
+                            subtitle = stringResource(R.string.settings_network_note),
+                            modifier = Modifier.testTag("settings-network"),
+                            interaction = Modifier.clickable(
+                                role = Role.Button,
+                                onClick = actions.openNetwork,
+                            ),
+                            trailing = {
+                                SettingsValue(stringResource(R.string.settings_network_manage))
                             },
                         )
-                        .clickable(role = Role.Button, onClick = actions.openStorage),
-                )
-                SettingsRow(
-                    title = stringResource(R.string.settings_exclusions),
-                    subtitle = pluralStringResource(
-                        R.plurals.settings_exclusions_count,
-                        state.exclusionCount,
-                        state.exclusionCount,
-                    ),
-                    modifier = Modifier.testTag("settings-exclusions"),
-                    interaction = Modifier.clickable(
-                        role = Role.Button,
-                        onClick = actions.openExclusions,
-                    ),
-                )
-                SettingsRow(
-                    title = stringResource(R.string.settings_rescan_library),
-                    subtitle = rescanSubtitle(state),
-                    modifier = Modifier.testTag("settings-rescan-library"),
-                    interaction = Modifier.clickable(
-                        enabled = !state.rescanRunning,
-                        role = Role.Button,
-                        onClick = actions.rescanLibrary,
-                    ),
-                    trailing = {
-                        if (state.rescanRunning) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        }
-                    },
-                )
-                SettingsRow(
-                    title = stringResource(R.string.settings_export_library),
-                    subtitle = stringResource(R.string.settings_export_library_note),
-                    modifier = Modifier.testTag("settings-export-library"),
-                    interaction = Modifier.clickable(
-                        role = Role.Button,
-                        onClick = actions.openLibraryData,
-                    ),
-                )
-            }
-        }
-
-        item {
-            SettingsSection(title = stringResource(R.string.settings_section_playback)) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_pause_headphones),
-                    subtitle = stringResource(R.string.settings_pause_headphones_note),
-                    checked = state.playback.pauseOnHeadphoneDisconnect,
-                    onCheckedChange = actions.setPauseOnHeadphoneDisconnect,
-                    showDivider = false,
-                    modifier = Modifier.testTag("settings-pause-headphones"),
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_keep_screen_on),
-                    subtitle = stringResource(R.string.settings_keep_screen_on_note),
-                    checked = state.playback.keepScreenOnInNowPlaying,
-                    onCheckedChange = actions.setKeepScreenOnInNowPlaying,
-                    modifier = Modifier.testTag("settings-keep-screen-on"),
-                )
-            }
-        }
-
-        item {
-            SettingsSection(title = stringResource(R.string.settings_section_sync)) {
-                SettingsRow(
-                    title = stringResource(R.string.settings_sync_server),
-                    subtitle = if (state.sync.connected) {
-                        stringResource(
-                            R.string.settings_sync_connected,
-                            state.sync.serverName.orEmpty(),
-                        )
-                    } else {
-                        stringResource(R.string.settings_sync_server_note)
-                    },
-                    showDivider = false,
-                    modifier = Modifier.testTag("settings-sync"),
-                    interaction = Modifier.clickable(
-                        role = Role.Button,
-                        onClick = actions.openSync,
-                    ),
-                    trailing = {
-                        SettingsValue(
-                            stringResource(
-                                if (state.sync.connected) {
-                                    R.string.settings_sync_manage
-                                } else {
-                                    R.string.settings_sync_not_connected
-                                },
+                    }
+                    if (state.sync.conflictCount > 0) {
+                        SettingsRow(
+                            title = stringResource(R.string.settings_conflicts),
+                            subtitle = pluralStringResource(
+                                R.plurals.conflicts_need_review,
+                                state.sync.conflictCount,
+                                state.sync.conflictCount,
                             ),
+                            modifier = Modifier.testTag("settings-conflicts"),
+                            interaction = Modifier.clickable(
+                                role = Role.Button,
+                                onClick = actions.openConflicts,
+                            ),
+                            trailing = {
+                                SettingsValue(stringResource(R.string.conflicts_review))
+                            },
                         )
-                    },
-                )
-                if (state.sync.connected) {
+                    }
+                }
+            }
+
+            item {
+                PermissionsSection()
+            }
+
+            item {
+                SettingsSection(title = stringResource(R.string.settings_section_data)) {
                     SettingsRow(
-                        title = stringResource(R.string.settings_network),
-                        subtitle = stringResource(R.string.settings_network_note),
-                        modifier = Modifier.testTag("settings-network"),
+                        title = stringResource(R.string.settings_backup),
+                        subtitle = stringResource(R.string.settings_backup_note),
+                        showDivider = false,
+                        modifier = Modifier.testTag("settings-backup"),
                         interaction = Modifier.clickable(
                             role = Role.Button,
-                            onClick = actions.openNetwork,
+                            onClick = actions.openData,
                         ),
-                        trailing = {
-                            SettingsValue(stringResource(R.string.settings_network_manage))
-                        },
                     )
-                }
-                if (state.sync.conflictCount > 0) {
                     SettingsRow(
-                        title = stringResource(R.string.settings_conflicts),
-                        subtitle = pluralStringResource(
-                            R.plurals.conflicts_need_review,
-                            state.sync.conflictCount,
-                            state.sync.conflictCount,
-                        ),
-                        modifier = Modifier.testTag("settings-conflicts"),
+                        title = stringResource(R.string.settings_stats_data),
+                        subtitle = stringResource(R.string.settings_stats_data_note),
+                        modifier = Modifier.testTag("settings-stats-data"),
                         interaction = Modifier.clickable(
                             role = Role.Button,
-                            onClick = actions.openConflicts,
+                            onClick = actions.openStatsData,
                         ),
-                        trailing = {
-                            SettingsValue(stringResource(R.string.conflicts_review))
-                        },
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.settings_export_logs),
+                        subtitle = stringResource(R.string.settings_export_logs_note),
+                        modifier = Modifier.testTag("settings-export-logs"),
+                        interaction = Modifier.clickable(
+                            role = Role.Button,
+                            onClick = { confirmLogExport = true },
+                        ),
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.settings_about),
+                        subtitle = stringResource(R.string.settings_about_note),
+                        modifier = Modifier
+                            .testTag("settings-about")
+                            .clickable(role = Role.Button, onClick = actions.openAbout),
+                        trailing = { SettingsValue(state.version) },
                     )
                 }
             }
         }
 
-        item {
-            PermissionsSection()
-        }
-
-        item {
-            SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
-                ThemeMode.entries.forEachIndexed { index, mode ->
-                    SettingsChoiceRow(
-                        title = stringResource(mode.labelRes()),
-                        selected = state.theme == mode,
-                        onClick = { actions.setTheme(mode) },
-                        showDivider = index > 0,
-                        modifier = Modifier.testTag("settings-theme-${mode.name.lowercase()}"),
-                    )
-                }
-            }
-        }
-
-        item {
-            SettingsSection(title = stringResource(R.string.settings_section_font)) {
-                FontMode.entries.forEachIndexed { index, mode ->
-                    SettingsChoiceRow(
-                        title = stringResource(mode.labelRes()),
-                        subtitle = stringResource(mode.noteRes()),
-                        selected = state.font == mode,
-                        onClick = { actions.setFont(mode) },
-                        showDivider = index > 0,
-                        modifier = Modifier.testTag("settings-font-${mode.name.lowercase()}"),
-                    )
-                }
-            }
-        }
-
-        item {
-            SettingsSection(title = stringResource(R.string.settings_section_effects)) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_glass),
-                    subtitle = stringResource(R.string.settings_glass_note),
-                    checked = state.glass,
-                    onCheckedChange = actions.setGlass,
-                    showDivider = false,
-                    modifier = Modifier.testTag("settings-glass"),
-                )
-            }
-        }
-
-        item {
-            SettingsSection(title = stringResource(R.string.settings_section_data)) {
-                SettingsRow(
-                    title = stringResource(R.string.settings_backup),
-                    subtitle = stringResource(R.string.settings_backup_note),
-                    showDivider = false,
-                    modifier = Modifier.testTag("settings-backup"),
-                    interaction = Modifier.clickable(
-                        role = Role.Button,
-                        onClick = actions.openData,
-                    ),
-                )
-                SettingsRow(
-                    title = stringResource(R.string.settings_stats_data),
-                    subtitle = stringResource(R.string.settings_stats_data_note),
-                    modifier = Modifier.testTag("settings-stats-data"),
-                    interaction = Modifier.clickable(
-                        role = Role.Button,
-                        onClick = actions.openStatsData,
-                    ),
-                )
-                SettingsRow(
-                    title = stringResource(R.string.settings_export_logs),
-                    subtitle = stringResource(R.string.settings_export_logs_note),
-                    modifier = Modifier.testTag("settings-export-logs"),
-                    interaction = Modifier.clickable(
-                        role = Role.Button,
-                        onClick = { confirmLogExport = true },
-                    ),
-                )
-                SettingsRow(
-                    title = stringResource(R.string.settings_about),
-                    subtitle = stringResource(R.string.settings_about_note),
+        GlassChromeStack(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.nav_settings),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface,
                     modifier = Modifier
-                        .testTag("settings-about")
-                        .clickable(role = Role.Button, onClick = actions.openAbout),
-                    trailing = { SettingsValue(state.version) },
+                        .weight(1f)
+                        .semantics { heading() },
                 )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .glassTint(RoundedCornerShape(6.dp), showBorder = true)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = "v${state.version}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurface,
+                    )
+                }
             }
         }
     }
@@ -480,23 +515,6 @@ private fun rescanSubtitle(state: SettingsUiState): String = when {
         state.rescanResult.missing,
     )
     else -> stringResource(R.string.settings_rescan_library_note)
-}
-
-private fun ThemeMode.labelRes(): Int = when (this) {
-    ThemeMode.System -> R.string.settings_theme_system
-    ThemeMode.Light -> R.string.settings_theme_light
-    ThemeMode.Dark -> R.string.settings_theme_dark
-    ThemeMode.Oled -> R.string.settings_theme_oled
-}
-
-private fun FontMode.labelRes(): Int = when (this) {
-    FontMode.App -> R.string.settings_font_app
-    FontMode.System -> R.string.settings_font_system
-}
-
-private fun FontMode.noteRes(): Int = when (this) {
-    FontMode.App -> R.string.settings_font_app_note
-    FontMode.System -> R.string.settings_font_system_note
 }
 
 private fun shareLogs(context: Context, file: File) {

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.DetailHeader
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun LibraryDataScreen(
@@ -40,7 +41,7 @@ fun LibraryDataScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("library-data-screen"),
     ) {
         DetailHeader(

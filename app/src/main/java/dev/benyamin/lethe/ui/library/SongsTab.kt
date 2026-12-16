@@ -63,6 +63,9 @@ import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
 import kotlinx.coroutines.flow.Flow
+import dev.benyamin.lethe.ui.theme.letheSheetColor
+import dev.benyamin.lethe.ui.theme.letheMenuColor
+import dev.benyamin.lethe.ui.theme.glassTint
 
 @Composable
 fun SongsTab(
@@ -81,7 +84,11 @@ fun SongsTab(
     var sortExpanded by remember { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(top = if (selection.active) 0.dp else LocalLibraryChromeInset.current),
+    ) {
         if (selection.active) {
             SelectionHeader(
                 count = selection.count,
@@ -137,6 +144,7 @@ fun SongsTab(
                     )
                 }
                 DropdownMenu(
+                        containerColor = letheMenuColor(),
                     expanded = sortExpanded,
                     onDismissRequest = { sortExpanded = false },
                 ) {
@@ -265,7 +273,7 @@ private fun FilterSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = colors.surface4,
+        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
     ) {
         Column(
@@ -370,11 +378,19 @@ private fun FilterGroup(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .clip(shape)
-                        .background(if (isSelected) colors.primary else colors.surface2)
-                        .border(
-                            width = 1.dp,
-                            color = if (isSelected) colors.primary else colors.outlineVariant,
-                            shape = shape,
+                        .then(
+                            if (isSelected) {
+                                Modifier.background(colors.primary, shape)
+                            } else {
+                                Modifier.glassTint(shape, showBorder = true)
+                            },
+                        )
+                        .then(
+                            if (isSelected) {
+                                Modifier.border(1.dp, colors.primary, shape)
+                            } else {
+                                Modifier
+                            },
                         )
                         .selectable(
                             selected = isSelected,

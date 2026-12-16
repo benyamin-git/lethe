@@ -31,6 +31,7 @@ import dev.benyamin.lethe.ui.components.DetailHeader
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
 
 /** Tracks kept on the server only, with one-tap download per row. */
 @Composable
@@ -46,7 +47,7 @@ fun ExclusionsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("exclusions-screen"),
     ) {
         DetailHeader(

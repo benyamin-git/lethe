@@ -51,7 +51,8 @@ fun PlaylistsTab(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = LocalLibraryChromeInset.current),
     ) {
         SectionHeader(
             title = stringResource(R.string.library_section_playlists),

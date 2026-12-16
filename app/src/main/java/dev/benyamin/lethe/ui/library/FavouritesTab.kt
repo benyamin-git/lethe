@@ -37,7 +37,11 @@ fun FavouritesTab(
     val favourites = state.favourites
     val ids = favourites.map { track -> track.id }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(top = if (selection.active) 0.dp else LocalLibraryChromeInset.current),
+    ) {
         if (selection.active) {
             SelectionHeader(
                 count = selection.count,

@@ -17,6 +17,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.DeleteScope
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 @Composable
 fun DeleteTracksDialog(
@@ -33,7 +34,7 @@ fun DeleteTracksDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("delete-dialog"),
-        containerColor = colors.surface4,
+        containerColor = letheSheetColor(),
         titleContentColor = colors.onSurface,
         textContentColor = colors.textBody,
         title = {

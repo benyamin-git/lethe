@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,7 +24,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
-import dev.benyamin.lethe.ui.theme.GlassSurface
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 @Composable
@@ -44,14 +42,8 @@ fun MiniPlayer(
         0f
     }
 
-    GlassSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RectangleShape,
-        solidColor = colors.surface1,
-        border = false,
-    ) {
-        Column(modifier = Modifier.testTag("mini-player")) {
-            LinearProgressIndicator(
+    Column(modifier = modifier.fillMaxWidth().testTag("mini-player")) {
+        LinearProgressIndicator(
             progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
@@ -135,7 +127,6 @@ fun MiniPlayer(
                     modifier = Modifier.size(22.dp),
                 )
             }
-        }
         }
     }
 }

@@ -71,7 +71,12 @@ fun HomeTab(
         modifier = modifier
             .fillMaxSize()
             .testTag("library-home"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = LocalLibraryChromeInset.current + 8.dp,
+            bottom = 24.dp,
+        ),
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -182,7 +187,6 @@ fun HomeTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home-favourites"),
-                    glass = true,
                 ) {
                     Row(
                         modifier = Modifier
@@ -233,7 +237,7 @@ fun HomeTab(
         } else {
             item {
                 val playlists = home.playlists.take(HOME_PLAYLISTS)
-                ListPanel(modifier = Modifier.fillMaxWidth(), glass = true) {
+                ListPanel(modifier = Modifier.fillMaxWidth()) {
                     Column {
                         playlists.forEachIndexed { index, playlist ->
                             PlaylistRow(
@@ -271,7 +275,6 @@ fun HomeTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home-week-card"),
-                    glass = true,
                 ) {
                     Row(
                         modifier = Modifier
@@ -315,7 +318,7 @@ fun HomeTab(
             }
         } else {
             item {
-                ListPanel(modifier = Modifier.fillMaxWidth(), glass = true) {
+                ListPanel(modifier = Modifier.fillMaxWidth()) {
                     Column {
                         home.recentlyAdded.forEachIndexed { index, track ->
                             SongRow(

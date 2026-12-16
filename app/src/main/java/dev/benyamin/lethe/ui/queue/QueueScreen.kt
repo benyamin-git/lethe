@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -58,8 +59,13 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.Artwork
 import dev.benyamin.lethe.ui.components.formatTime
 import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
-import dev.benyamin.lethe.ui.theme.GlassSurface
+import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.accentPanel
+import dev.benyamin.lethe.ui.theme.glassSub
+import dev.benyamin.lethe.ui.theme.hazeContentSource
+import dev.benyamin.lethe.ui.theme.letheMenuColor
+import dev.benyamin.lethe.ui.theme.letheSheetColor
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -77,83 +83,24 @@ fun QueueScreen(
     var draggingItemId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val rowHeightPx = with(LocalDensity.current) { 56.dp.toPx() }
+    val chromeHeight = 48.dp
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .testTag("queue-screen"),
     ) {
-        GlassSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RectangleShape,
-            solidColor = colors.surface1,
-            border = false,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.queue_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                )
-                Box {
-                    IconButton(
-                        onClick = { menuOpen = true },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("queue-more"),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_more),
-                            contentDescription = stringResource(R.string.queue_more),
-                            tint = colors.onSurface,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuOpen,
-                        onDismissRequest = { menuOpen = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.queue_save_as_playlist)) },
-                            onClick = {
-                                menuOpen = false
-                                showSaveSheet = true
-                            },
-                            enabled = state.items.isNotEmpty(),
-                            modifier = Modifier.testTag("queue-menu-save"),
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.queue_clear),
-                                    color = colors.loss,
-                                )
-                            },
-                            onClick = {
-                                menuOpen = false
-                                showClearDialog = true
-                            },
-                            enabled = state.items.isNotEmpty(),
-                            modifier = Modifier.testTag("queue-menu-clear"),
-                        )
-                    }
-                }
-            }
-        }
-        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
+                .hazeContentSource()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = chromeHeight + 16.dp,
+                    bottom = 16.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (current != null) {
@@ -221,9 +168,7 @@ fun QueueScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
-                            .background(colors.surface2),
+                            .glassSub(RoundedCornerShape(12.dp)),
                     ) {
                         state.items.forEachIndexed { index, item ->
                             if (index > 0) {
@@ -296,6 +241,73 @@ fun QueueScreen(
                 }
             }
         }
+
+        GlassChromeStack(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.queue_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                )
+                Box {
+                    IconButton(
+                        onClick = { menuOpen = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("queue-more"),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_more),
+                            contentDescription = stringResource(R.string.queue_more),
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                        containerColor = letheMenuColor(),
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.queue_save_as_playlist)) },
+                            onClick = {
+                                menuOpen = false
+                                showSaveSheet = true
+                            },
+                            enabled = state.items.isNotEmpty(),
+                            modifier = Modifier.testTag("queue-menu-save"),
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.queue_clear),
+                                    color = colors.loss,
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                showClearDialog = true
+                            },
+                            enabled = state.items.isNotEmpty(),
+                            modifier = Modifier.testTag("queue-menu-clear"),
+                        )
+                    }
+                }
+            }
+        }
     }
 
     if (showSaveSheet) {
@@ -313,6 +325,7 @@ fun QueueScreen(
 
     if (showClearDialog) {
         AlertDialog(
+            containerColor = letheSheetColor(),
             onDismissRequest = { showClearDialog = false },
             title = { Text(stringResource(R.string.queue_clear_title)) },
             text = { Text(stringResource(R.string.queue_clear_body)) },
@@ -354,9 +367,7 @@ private fun CurrentTrackPanel(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(colors.primarySurface)
-            .border(1.dp, colors.primaryLine, shape)
+            .accentPanel(shape)
             .padding(16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top,
@@ -445,13 +456,7 @@ private fun QueueRow(
             .heightIn(min = 56.dp)
             .zIndex(if (dragging) 1f else 0f)
             .graphicsLayer { translationY = dragOffset }
-            .background(
-                when {
-                    dragging -> colors.surface3
-                    item.isCurrent -> colors.primarySurface
-                    else -> colors.surface2
-                },
-            )
+            .background(if (dragging) colors.surface3 else Color.Transparent)
             .selectable(
                 selected = item.isCurrent,
                 role = Role.Button,

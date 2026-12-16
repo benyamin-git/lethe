@@ -54,6 +54,9 @@ import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
 import kotlin.math.roundToInt
+import dev.benyamin.lethe.ui.theme.screenBackground
+import dev.benyamin.lethe.ui.theme.letheSheetColor
+import dev.benyamin.lethe.ui.theme.letheMenuColor
 
 @Composable
 fun PlaylistScreen(
@@ -73,7 +76,7 @@ fun PlaylistScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("playlist-screen"),
     ) {
         if (detail == null) {
@@ -156,6 +159,7 @@ fun PlaylistScreen(
                                 )
                             }
                             DropdownMenu(
+                        containerColor = letheMenuColor(),
                                 expanded = menuOpen,
                                 onDismissRequest = { menuOpen = false },
                             ) {
@@ -352,6 +356,7 @@ private fun DeletePlaylistDialog(
     val colors = LocalLetheColors.current
 
     AlertDialog(
+            containerColor = letheSheetColor(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.playlist_delete_title)) },
         text = {

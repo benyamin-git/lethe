@@ -39,6 +39,8 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.DetailHeader
 import dev.benyamin.lethe.ui.components.LetheMark
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.screenBackground
+import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 /**
  * The install's version, the configured server's version and the licenses that
@@ -68,7 +70,7 @@ fun AboutScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .screenBackground()
             .testTag("about-screen"),
     ) {
         DetailHeader(
@@ -210,6 +212,7 @@ private fun LicensesDialog(
     val entries = stringArrayResource(R.array.about_license_entries)
 
     AlertDialog(
+            containerColor = letheSheetColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("about-licenses-dialog"),
         title = { Text(stringResource(R.string.about_licenses_title)) },

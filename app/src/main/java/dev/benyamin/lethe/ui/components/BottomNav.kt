@@ -2,22 +2,20 @@ package dev.benyamin.lethe.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.navigation.Destination
 import dev.benyamin.lethe.navigation.topLevelDestinations
-import dev.benyamin.lethe.ui.theme.GlassSurface
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.LocalLetheSpacing
 
@@ -47,39 +44,30 @@ fun BottomNav(
     conflictCount: Int = 0,
     onNavigate: (Destination) -> Unit,
 ) {
-    val colors = LocalLetheColors.current
     val spacing = LocalLetheSpacing.current
 
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RectangleShape,
-        solidColor = colors.surface1,
-        border = false,
-    ) {
-        Column(modifier = Modifier.navigationBarsPadding()) {
-            HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = spacing.sm, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-            ) {
-                topLevelDestinations.forEach { destination ->
-                    NavItem(
-                        destination = destination,
-                        selected = currentRoute == destination.route,
-                        badge = if (
-                            destination == Destination.Settings && conflictCount > 0
-                        ) {
-                            conflictCount
-                        } else {
-                            0
-                        },
-                        onClick = { onNavigate(destination) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+    Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .padding(horizontal = spacing.sm, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            topLevelDestinations.forEach { destination ->
+                NavItem(
+                    destination = destination,
+                    selected = currentRoute == destination.route,
+                    badge = if (
+                        destination == Destination.Settings && conflictCount > 0
+                    ) {
+                        conflictCount
+                    } else {
+                        0
+                    },
+                    onClick = { onNavigate(destination) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

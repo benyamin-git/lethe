@@ -27,6 +27,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.SyncPhase
 import dev.benyamin.lethe.data.sync.SyncProgress
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.glassPanel
 import dev.benyamin.lethe.util.FileSize
 
 /** Live sync progress, shown on Home and in the Sync screen. */
@@ -42,9 +43,7 @@ fun SyncProgressCard(progress: SyncProgress, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surface2)
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+            .glassPanel(RoundedCornerShape(12.dp))
             .padding(14.dp)
             .testTag("sync-progress"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
