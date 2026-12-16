@@ -39,7 +39,9 @@ fun GenresTab(
     if (genres.isEmpty()) {
         EmptyState(
             title = stringResource(R.string.library_empty_genres),
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .padding(top = LocalLibraryChromeInset.current),
         )
         return
     }

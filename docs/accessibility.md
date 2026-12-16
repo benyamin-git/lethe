@@ -67,9 +67,10 @@ is the phone (`kumiho-api36`); `emulator-5556` is the TV (`kumiho-tv-api36`).
 Performed with TalkBack on the phone emulator at the default font scale. Focus
 was moved with the keyboard (the same accessibility-focus path TalkBack uses)
 and each screen was checked for a sensible order and complete announcements.
-**Re-verification pending:** the Now Playing and Queue order below reflects the
-2026-12-16 chrome/navigation layout changes and needs a fresh TalkBack pass on
-the phone emulator before release:
+**Re-verification pending:** the pinned full-bleed chrome and scrolling changes
+of 2026-12-16 affect Library, detail/secondary pages, Now Playing, Queue, Search,
+Settings, Year Review, the tag editor and sync setup; the whole manual TalkBack
+pass below needs re-running on the phone emulator before release:
 
 - **Library.** Header, tabs, sort/filter, song rows, mini player, then bottom
   navigation. Song rows announce title, artist, album and duration; the overflow

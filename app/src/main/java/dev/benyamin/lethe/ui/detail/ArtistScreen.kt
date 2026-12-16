@@ -98,28 +98,28 @@ fun ArtistScreen(
                             PlayShuffleRow(onPlay = actions.play, onShuffle = actions.shuffle)
                         }
                     }
-                    if (state.albums.isNotEmpty()) {
-                        item(key = "albums-header") {
-                            SectionHeader(
-                                title = stringResource(R.string.detail_albums),
-                                modifier = Modifier.padding(horizontal = 24.dp),
-                            )
-                        }
-                        item(key = "albums") {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                state.albums.forEach { album ->
-                                    AlbumCard(
-                                        album = album,
-                                        onClick = { actions.openAlbum(album.key) },
-                                        modifier = Modifier.width(148.dp),
-                                    )
-                                }
+                }
+                if (state.albums.isNotEmpty()) {
+                    item(key = "albums-header") {
+                        SectionHeader(
+                            title = stringResource(R.string.detail_albums),
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        )
+                    }
+                    item(key = "albums") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            state.albums.forEach { album ->
+                                AlbumCard(
+                                    album = album,
+                                    onClick = { actions.openAlbum(album.key) },
+                                    modifier = Modifier.width(148.dp),
+                                )
                             }
                         }
                     }

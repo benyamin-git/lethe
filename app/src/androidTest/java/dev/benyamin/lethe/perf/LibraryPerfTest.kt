@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.PagingSource
 import androidx.room3.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -118,8 +119,9 @@ class LibraryPerfTest {
     private fun showSongs() {
         compose.setContent {
             LetheTheme {
+                val items = library.songs(SongSort.Title, SongFilter()).collectAsLazyPagingItems()
                 SongsTab(
-                    songs = library.songs(SongSort.Title, SongFilter()),
+                    items = items,
                     count = SeedDatabase.TRACK_COUNT,
                     sort = SongSort.Title,
                     filter = SongFilter(),

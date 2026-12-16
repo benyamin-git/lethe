@@ -1,12 +1,14 @@
 package dev.benyamin.lethe.ui
 
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -118,6 +120,23 @@ class DetailPagesTest {
             compose.onAllNodesWithTag("selection-header").fetchSemanticsNodes().isEmpty()
         }
         compose.onNodeWithTag("folder-screen").assertExists()
+    }
+
+    @Test
+    fun artistSelectionKeepsAlbumCards() {
+        compose.setContent { LetheRoot() }
+
+        selectTab("artists")
+        compose.onNodeWithTag("artist-row-Aria Dial").performClick()
+        compose.onNodeWithTag("artist-screen").assertExists()
+
+        compose.onNodeWithTag("song-row-one").performScrollTo().performTouchInput { longClick() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("selection-count").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("artist-tracks")
+            .performScrollToNode(hasTestTag("album-card-Album Artist|Glass Harbor"))
+        compose.onNodeWithTag("album-card-Album Artist|Glass Harbor").assertExists()
     }
 
     private fun selectTab(tab: String) {

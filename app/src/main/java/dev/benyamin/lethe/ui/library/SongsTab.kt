@@ -43,11 +43,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
-import androidx.paging.PagingData
-import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.AudioFormat
@@ -57,22 +55,19 @@ import dev.benyamin.lethe.data.library.SongSort
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.components.EmptyState
-import dev.benyamin.lethe.ui.components.ChromeScreen
-import dev.benyamin.lethe.ui.components.SelectionHeaderContent
 import dev.benyamin.lethe.ui.components.panelRow
 import dev.benyamin.lethe.ui.components.panelRowPosition
 import dev.benyamin.lethe.ui.components.SongRow
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
-import kotlinx.coroutines.flow.Flow
 import dev.benyamin.lethe.ui.theme.letheSheetColor
 import dev.benyamin.lethe.ui.theme.letheMenuColor
 import dev.benyamin.lethe.ui.theme.glassTint
 
 @Composable
 fun SongsTab(
-    songs: Flow<PagingData<Track>>,
+    items: LazyPagingItems<Track>,
     count: Int,
     sort: SongSort,
     filter: SongFilter,
@@ -83,185 +78,164 @@ fun SongsTab(
     selectionActions: SelectionActions = SelectionActions(),
 ) {
     val colors = LocalLetheColors.current
-    val items = songs.collectAsLazyPagingItems()
     var sortExpanded by remember { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
+    val topInset = LocalLibraryChromeInset.current
+    val refreshing = items.loadState.refresh is LoadState.Loading
 
-    val content: @Composable (Dp) -> Unit = { topInset ->
-        val refreshing = items.loadState.refresh is LoadState.Loading
-        LazyColumn(
-            modifier = modifier
-                .fillMaxSize()
-                .testTag("library-songs"),
-            contentPadding = PaddingValues(
-                top = topInset + 4.dp,
-                bottom = if (selection.active) 0.dp else 16.dp,
-            ),
-        ) {
-            item(key = "songs-header") {
-                Row(
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("library-songs"),
+        contentPadding = PaddingValues(
+            top = topInset + 4.dp,
+            bottom = if (selection.active) 0.dp else 16.dp,
+        ),
+    ) {
+        item(key = "songs-header") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.library_song_count,
+                        count,
+                        formatCount(count),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.library_song_count,
-                            count,
-                            formatCount(count),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
+                        .weight(1f)
+                        .testTag("songs-count"),
+                )
+
+                Box {
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .testTag("songs-count"),
-                    )
-
-                    Box {
-                        Row(
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
-                                .clickable(role = Role.Button) { sortExpanded = true }
-                                .testTag("songs-sort")
-                                .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sort),
-                                contentDescription = null,
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = stringResource(sort.labelRes()),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.onSurface,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
-                        }
-                        DropdownMenu(
-                            containerColor = letheMenuColor(),
-                            expanded = sortExpanded,
-                            onDismissRequest = { sortExpanded = false },
-                        ) {
-                            SongSort.entries.forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(option.labelRes())) },
-                                    onClick = {
-                                        sortExpanded = false
-                                        actions.setSongSort(option)
-                                    },
-                                    modifier = Modifier.testTag(
-                                        "songs-sort-${option.name.lowercase(Locale.ROOT)}",
-                                    ),
-                                )
-                            }
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { showFilters = true },
-                        modifier = Modifier.testTag("songs-filter"),
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { sortExpanded = true }
+                            .testTag("songs-sort")
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_filter),
-                            contentDescription = stringResource(R.string.library_filter),
-                            tint = colors.onSurface,
-                            modifier = Modifier.size(22.dp),
+                            painter = painterResource(R.drawable.ic_sort),
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(sort.labelRes()),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.onSurface,
+                            modifier = Modifier.padding(start = 8.dp),
                         )
                     }
-                }
-            }
-
-            if (items.itemCount == 0 && !refreshing) {
-                item(key = "songs-empty") {
-                    EmptyState(
-                        title = stringResource(R.string.library_empty_songs),
-                        body = stringResource(R.string.library_empty_songs_body),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 24.dp),
-                    )
-                }
-            } else {
-                items(
-                    count = items.itemCount,
-                    key = items.itemKey { track -> track.id },
-                ) { index ->
-                    val track = items[index] ?: return@items
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .panelRow(panelRowPosition(index, items.itemCount)),
+                    DropdownMenu(
+                        containerColor = letheMenuColor(),
+                        expanded = sortExpanded,
+                        onDismissRequest = { sortExpanded = false },
                     ) {
-                        SongRow(
-                            track = track,
-                            selected = if (selection.active) {
-                                track.id in selection.selectedIds
-                            } else {
-                                null
-                            },
-                            onClick = {
-                                if (selection.active) {
-                                    selectionActions.toggle(track.id)
-                                } else {
-                                    val visible = items.itemSnapshotList.items.map { it.id }
-                                    actions.playSong(visible, index)
-                                }
-                            },
-                            onLongClick = { selectionActions.enterSelection(track.id) },
-                            onMerge = if (selection.active) {
-                                null
-                            } else {
-                                { actions.openMerge(track.id) }
-                            },
-                            onRemoveFromDevice = if (selection.active) {
-                                null
-                            } else {
-                                { actions.removeFromDevice(track.id) }
-                            },
-                            onDownload = if (selection.active) {
-                                null
-                            } else {
-                                { actions.downloadTrack(track.id) }
-                            },
-                            onToggleFavourite = {
-                                actions.toggleFavourite(track.id, !track.favourite)
-                            },
-                        )
-                        if (index < items.itemCount - 1) {
-                            HorizontalDivider(
-                                color = colors.outlineSoft,
-                                thickness = 1.dp,
+                        SongSort.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(option.labelRes())) },
+                                onClick = {
+                                    sortExpanded = false
+                                    actions.setSongSort(option)
+                                },
+                                modifier = Modifier.testTag(
+                                    "songs-sort-${option.name.lowercase(Locale.ROOT)}",
+                                ),
                             )
                         }
+                    }
+                }
+
+                IconButton(
+                    onClick = { showFilters = true },
+                    modifier = Modifier.testTag("songs-filter"),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_filter),
+                        contentDescription = stringResource(R.string.library_filter),
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
+
+        if (items.itemCount == 0 && !refreshing) {
+            item(key = "songs-empty") {
+                EmptyState(
+                    title = stringResource(R.string.library_empty_songs),
+                    body = stringResource(R.string.library_empty_songs_body),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 24.dp),
+                )
+            }
+        } else {
+            items(
+                count = items.itemCount,
+                key = items.itemKey { track -> track.id },
+            ) { index ->
+                val track = items[index] ?: return@items
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .panelRow(panelRowPosition(index, items.itemCount)),
+                ) {
+                    SongRow(
+                        track = track,
+                        selected = if (selection.active) {
+                            track.id in selection.selectedIds
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            if (selection.active) {
+                                selectionActions.toggle(track.id)
+                            } else {
+                                val visible = items.itemSnapshotList.items.map { it.id }
+                                actions.playSong(visible, index)
+                            }
+                        },
+                        onLongClick = { selectionActions.enterSelection(track.id) },
+                        onMerge = if (selection.active) {
+                            null
+                        } else {
+                            { actions.openMerge(track.id) }
+                        },
+                        onRemoveFromDevice = if (selection.active) {
+                            null
+                        } else {
+                            { actions.removeFromDevice(track.id) }
+                        },
+                        onDownload = if (selection.active) {
+                            null
+                        } else {
+                            { actions.downloadTrack(track.id) }
+                        },
+                        onToggleFavourite = {
+                            actions.toggleFavourite(track.id, !track.favourite)
+                        },
+                    )
+                    if (index < items.itemCount - 1) {
+                        HorizontalDivider(
+                            color = colors.outlineSoft,
+                            thickness = 1.dp,
+                        )
                     }
                 }
             }
         }
-    }
-
-    if (selection.active) {
-        ChromeScreen(
-            chrome = {
-                SelectionHeaderContent(
-                    count = selection.count,
-                    onClose = selectionActions.clear,
-                    onSelectAll = {
-                        selectionActions.selectAll(
-                            items.itemSnapshotList.items.map { track -> track.id },
-                        )
-                    },
-                )
-            },
-            modifier = Modifier.fillMaxSize(),
-        ) { topInset -> content(topInset) }
-    } else {
-        content(LocalLibraryChromeInset.current)
     }
 
     if (showFilters) {

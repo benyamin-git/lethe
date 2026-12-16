@@ -3,8 +3,11 @@ package dev.benyamin.lethe.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,11 +16,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.benyamin.lethe.data.library.AlbumSummary
 import dev.benyamin.lethe.data.library.ArtistSummary
@@ -34,6 +40,8 @@ import dev.benyamin.lethe.ui.library.HomeUiState
 import dev.benyamin.lethe.ui.library.LibraryActions
 import dev.benyamin.lethe.ui.library.LibraryScreen
 import dev.benyamin.lethe.ui.library.LibraryUiState
+import dev.benyamin.lethe.ui.library.SelectionActions
+import dev.benyamin.lethe.ui.library.SelectionState
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -155,14 +163,26 @@ class LibraryTabsTest {
         compose.onNodeWithText("Tap the heart on any song to add it here.").assertExists()
         selectTab(LibraryTab.Albums)
         compose.onNodeWithText("No albums yet").assertExists()
+        assertTrue(
+            compose.onNodeWithText("No albums yet").getUnclippedBoundsInRoot().top > 48.dp,
+        )
         selectTab(LibraryTab.Artists)
         compose.onNodeWithText("No artists yet").assertExists()
+        assertTrue(
+            compose.onNodeWithText("No artists yet").getUnclippedBoundsInRoot().top > 48.dp,
+        )
         selectTab(LibraryTab.Genres)
         compose.onNodeWithText("No genres yet").assertExists()
+        assertTrue(
+            compose.onNodeWithText("No genres yet").getUnclippedBoundsInRoot().top > 48.dp,
+        )
         selectTab(LibraryTab.Playlists)
         compose.onNodeWithText("No playlists yet").assertExists()
         selectTab(LibraryTab.Folders)
         compose.onNodeWithText("No folders yet").assertExists()
+        assertTrue(
+            compose.onNodeWithText("No folders yet").getUnclippedBoundsInRoot().top > 48.dp,
+        )
     }
 
     @Test
@@ -301,6 +321,53 @@ class LibraryTabsTest {
         compose.onNodeWithTag("filter-genre-Rock").performClick()
         assertEquals(SongFilter(genre = "Rock"), state.songFilter)
         compose.onNodeWithTag("filter-done").performClick()
+    }
+
+    @Test
+    fun enteringSelectionKeepsScrolledSongVisible() {
+        val manySongs = (1..30).map { index ->
+            track("song-$index", "Track $index", "Aria Dial")
+        }
+        var selection by mutableStateOf(SelectionState())
+        val state = LibraryUiState(
+            selectedTab = LibraryTab.Songs,
+            songCount = manySongs.size,
+        )
+        compose.setContent {
+            LetheTheme {
+                LibraryScreen(
+                    state = state,
+                    songs = flowOf(PagingData.from(manySongs)),
+                    actions = actions(),
+                    selection = selection,
+                    selectionActions = SelectionActions(
+                        enterSelection = { id ->
+                            selection = SelectionState(active = true, selectedIds = setOf(id))
+                        },
+                        clear = { selection = SelectionState() },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("library-songs")
+            .performScrollToNode(hasTestTag("song-row-song-25"))
+        compose.onNodeWithTag("song-row-song-25").assertIsDisplayed()
+        val before = compose.onNodeWithTag("library-songs")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .value()
+        assertTrue("expected scrolled list", before > 0f)
+
+        compose.onNodeWithTag("song-row-song-25").performTouchInput { longClick() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("selection-header").fetchSemanticsNodes().isNotEmpty()
+        }
+        val after = compose.onNodeWithTag("library-songs")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .value()
+        assertTrue("expected selection to keep scroll position", after > 0f)
     }
 
     private fun selectTab(tab: LibraryTab) {

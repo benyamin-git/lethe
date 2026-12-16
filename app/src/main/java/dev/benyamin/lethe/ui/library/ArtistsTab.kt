@@ -42,7 +42,9 @@ fun ArtistsTab(
     if (artists.isEmpty()) {
         EmptyState(
             title = stringResource(R.string.library_empty_artists),
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .padding(top = LocalLibraryChromeInset.current),
         )
         return
     }

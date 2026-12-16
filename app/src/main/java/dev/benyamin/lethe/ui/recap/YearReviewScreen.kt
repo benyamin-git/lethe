@@ -112,6 +112,12 @@ fun YearReviewScreen(
                 }
             }
             HorizontalDivider(color = colors.primaryLine)
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                StoryDots(pageCount = pages.size, current = pagerState.currentPage)
+            }
         },
         modifier = modifier
             .fillMaxSize()
@@ -138,29 +144,19 @@ fun YearReviewScreen(
                 )
             }
             else -> {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .testTag("recap-pager"),
-                    ) { index ->
-                        RecapPageContent(
-                            page = pages[index],
-                            onPlay = actions.playSong,
-                            onShare = { actions.share(pages[index]) },
-                            modifier = Modifier.testTag("recap-page-$index"),
-                            topInset = topInset + 24.dp,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = topInset),
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        StoryDots(pageCount = pages.size, current = pagerState.currentPage)
-                    }
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("recap-pager"),
+                ) { index ->
+                    RecapPageContent(
+                        page = pages[index],
+                        onPlay = actions.playSong,
+                        onShare = { actions.share(pages[index]) },
+                        modifier = Modifier.testTag("recap-page-$index"),
+                        topInset = topInset,
+                    )
                 }
             }
         }

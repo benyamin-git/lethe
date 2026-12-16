@@ -30,12 +30,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.navigation.LibraryTab
 import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.components.LetheMark
 import dev.benyamin.lethe.ui.components.SelectionBar
+import dev.benyamin.lethe.ui.components.SelectionHeaderContent
 import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +55,7 @@ fun LibraryScreen(
     folderMarks: Map<String, Set<String>> = emptyMap(),
 ) {
     val colors = LocalLetheColors.current
+    val pagedSongs = songs.collectAsLazyPagingItems()
     var creatingPlaylist by rememberSaveable { mutableStateOf(false) }
     val showSelectionBar = selection.active &&
         (state.selectedTab == LibraryTab.Songs ||
@@ -102,7 +105,7 @@ fun LibraryScreen(
                     actions = actions,
                 )
                 LibraryTab.Songs -> SongsTab(
-                    songs = songs,
+                    items = pagedSongs,
                     count = state.songCount,
                     sort = state.songSort,
                     filter = state.songFilter,
@@ -145,33 +148,52 @@ fun LibraryScreen(
         }
     }
 
-    if (selection.active && showSelectionBar) {
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .testTag("library-screen"),
-        ) {
+    val selectionSelectAll: () -> Unit = when (state.selectedTab) {
+        LibraryTab.Songs -> {
+            { selectionActions.selectAll(pagedSongs.itemSnapshotList.items.map { it.id }) }
+        }
+        LibraryTab.Favourites -> {
+            { selectionActions.selectAll(state.favourites.map { it.id }) }
+        }
+        LibraryTab.Folders -> {
+            { selectionActions.selectFolders(state.folders.map { it.path }) }
+        }
+        else -> {}
+    }
+
+    ChromeScreen(
+        chrome = {
+            if (selection.active && showSelectionBar) {
+                SelectionHeaderContent(
+                    count = selection.count,
+                    onClose = selectionActions.clear,
+                    onSelectAll = selectionSelectAll,
+                )
+            } else {
+                normalChrome()
+            }
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("library-screen"),
+    ) { topInset ->
+        Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-                tabContent(0.dp)
+                tabContent(topInset)
             }
-            SelectionBar(
-                onEditTags = selectionActions.editTags,
-                onDelete = selectionActions.requestDelete,
-                onWriteTags = selectionActions.writeTags,
-                onAddToPlaylist = selectionActions.addToPlaylist,
-            )
+            if (selection.active && showSelectionBar) {
+                SelectionBar(
+                    onEditTags = selectionActions.editTags,
+                    onDelete = selectionActions.requestDelete,
+                    onWriteTags = selectionActions.writeTags,
+                    onAddToPlaylist = selectionActions.addToPlaylist,
+                )
+            }
         }
-    } else {
-        ChromeScreen(
-            chrome = normalChrome,
-            modifier = modifier
-                .fillMaxSize()
-                .testTag("library-screen"),
-        ) { topInset -> tabContent(topInset) }
     }
 
     if (creatingPlaylist) {

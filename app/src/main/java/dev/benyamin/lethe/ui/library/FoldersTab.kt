@@ -17,8 +17,6 @@ import dev.benyamin.lethe.data.library.FolderSummary
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.FolderRow
 import dev.benyamin.lethe.ui.components.ListPanel
-import dev.benyamin.lethe.ui.components.ChromeScreen
-import dev.benyamin.lethe.ui.components.SelectionHeaderContent
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 @Composable
@@ -33,70 +31,53 @@ fun FoldersTab(
     if (folders.isEmpty()) {
         EmptyState(
             title = stringResource(R.string.library_empty_folders),
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .padding(top = LocalLibraryChromeInset.current),
         )
         return
     }
 
     val colors = LocalLetheColors.current
 
-    val content: @Composable (topInset: androidx.compose.ui.unit.Dp) -> Unit = { topInset ->
-        ListPanel(
+    ListPanel(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+    ) {
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                .testTag("library-folders"),
+            contentPadding = PaddingValues(
+                top = LocalLibraryChromeInset.current + 4.dp,
+                bottom = 4.dp,
+            ),
         ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("library-folders"),
-                contentPadding = PaddingValues(
-                    top = topInset + 4.dp,
-                    bottom = 4.dp,
-                ),
-            ) {
-                itemsIndexed(folders, key = { _, folder -> folder.path }) { index, folder ->
-                    FolderRow(
-                        folder = folder,
-                        onClick = {
-                            if (selection.active) {
-                                selectionActions.toggleFolder(folder.path)
-                            } else {
-                                onOpen(folder.path)
-                            }
-                        },
-                        onLongClick = {
-                            selectionActions.enterFolderSelection(folder.path)
-                        },
-                        selected = folderSelectionState(
-                            selection = selection,
-                            folderMarks = folderMarks,
-                            path = folder.path,
-                        ),
-                    )
-                    if (index < folders.lastIndex) {
-                        HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
-                    }
+            itemsIndexed(folders, key = { _, folder -> folder.path }) { index, folder ->
+                FolderRow(
+                    folder = folder,
+                    onClick = {
+                        if (selection.active) {
+                            selectionActions.toggleFolder(folder.path)
+                        } else {
+                            onOpen(folder.path)
+                        }
+                    },
+                    onLongClick = {
+                        selectionActions.enterFolderSelection(folder.path)
+                    },
+                    selected = folderSelectionState(
+                        selection = selection,
+                        folderMarks = folderMarks,
+                        path = folder.path,
+                    ),
+                )
+                if (index < folders.lastIndex) {
+                    HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
                 }
             }
         }
-    }
-
-    if (selection.active) {
-        ChromeScreen(
-            chrome = {
-                SelectionHeaderContent(
-                    count = selection.count,
-                    onClose = selectionActions.clear,
-                    onSelectAll = {
-                        selectionActions.selectFolders(folders.map { folder -> folder.path })
-                    },
-                )
-            },
-            modifier = Modifier.fillMaxSize(),
-        ) { topInset -> content(topInset) }
-    } else {
-        content(LocalLibraryChromeInset.current)
     }
 }
 

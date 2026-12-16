@@ -3,6 +3,7 @@ package dev.benyamin.lethe.ui.library
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -25,7 +26,9 @@ fun AlbumsTab(
     if (albums.isEmpty()) {
         EmptyState(
             title = stringResource(R.string.library_empty_albums),
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .padding(top = LocalLibraryChromeInset.current),
         )
         return
     }
