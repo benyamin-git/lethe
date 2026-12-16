@@ -202,6 +202,7 @@ fun letheTextFieldColors(): androidx.compose.material3.TextFieldColors {
 private fun hazeModifier(
     tintColor: Color,
     fallbackColor: Color,
+    mask: Brush? = null,
 ): Modifier {
     val glassOn = LocalGlassEnabled.current
     val haze = LocalHazeState.current
@@ -213,8 +214,17 @@ private fun hazeModifier(
         backgroundColor = Color.Transparent
         noiseFactor = 0f
         fallbackTint = HazeTint(fallbackColor.copy(alpha = 0.96f))
+        this.mask = mask
     }
 }
+
+private val ChromeBottomFade = Brush.verticalGradient(
+    colorStops = arrayOf(
+        0f to Color.White,
+        0.85f to Color.White,
+        1f to Color.Transparent,
+    ),
+)
 
 /** Panel tier: the one blur tier, with fill, sheen, hairline, lit top edge and lift. */
 @Composable
@@ -441,6 +451,7 @@ fun Modifier.glassTint(
 @Composable
 fun GlassChromeStack(
     modifier: Modifier = Modifier,
+    fadeBottomEdge: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalLetheColors.current
@@ -468,9 +479,25 @@ fun GlassChromeStack(
         .clip(RectangleShape)
         .then(
             if (canBlur) {
-                hazeModifier(tintColor = glass.chrome, fallbackColor = colors.surface2)
+                hazeModifier(
+                    tintColor = glass.chrome,
+                    fallbackColor = colors.surface2,
+                    mask = if (fadeBottomEdge) ChromeBottomFade else null,
+                )
             } else if (glassOn) {
-                Modifier.background(glass.chrome)
+                if (fadeBottomEdge) {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0f to glass.chrome,
+                                0.85f to glass.chrome,
+                                1f to Color.Transparent,
+                            ),
+                        ),
+                    )
+                } else {
+                    Modifier.background(glass.chrome)
+                }
             } else {
                 Modifier.background(colors.surface2)
             },

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
@@ -49,22 +50,28 @@ fun LibraryTabBar(
             Box(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isSelected) colors.primary else Color.Transparent)
                     .selectable(
                         selected = isSelected,
                         role = Role.Tab,
                         onClick = { onSelect(tab) },
                     )
-                    .testTag("library-tab-${tab.name.lowercase(Locale.ROOT)}")
-                    .padding(horizontal = 16.dp),
+                    .testTag("library-tab-${tab.name.lowercase(Locale.ROOT)}"),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = stringResource(tab.labelRes()),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) colors.onPrimary else colors.textSecondary,
-                )
+                Box(
+                    modifier = Modifier
+                        .height(32.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isSelected) colors.primary else Color.Transparent)
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(tab.labelRes()),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isSelected) colors.onPrimary else colors.textSecondary,
+                    )
+                }
             }
         }
     }
