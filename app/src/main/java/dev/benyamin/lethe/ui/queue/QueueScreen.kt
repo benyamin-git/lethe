@@ -61,7 +61,6 @@ import dev.benyamin.lethe.ui.components.formatTime
 import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
 import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.accentPanel
 import dev.benyamin.lethe.ui.theme.glassSub
 import dev.benyamin.lethe.ui.theme.hazeContentSource
 import dev.benyamin.lethe.ui.theme.letheMenuColor
@@ -76,7 +75,6 @@ fun QueueScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLetheColors.current
-    val current = state.items.firstOrNull { it.isCurrent }
     var menuOpen by remember { mutableStateOf(false) }
     var showSaveSheet by rememberSaveable { mutableStateOf(false) }
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
@@ -103,13 +101,6 @@ fun QueueScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (current != null) {
-                CurrentTrackPanel(
-                    item = current,
-                    isPlaying = state.isPlaying,
-                )
-            }
-
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -353,78 +344,6 @@ fun QueueScreen(
             },
             modifier = Modifier.testTag("queue-clear-dialog"),
         )
-    }
-}
-
-@Composable
-private fun CurrentTrackPanel(
-    item: QueueItemUi,
-    isPlaying: Boolean,
-) {
-    val colors = LocalLetheColors.current
-    val shape = RoundedCornerShape(12.dp)
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .accentPanel(shape)
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.queue_now_playing).uppercase(Locale.ROOT),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.primary,
-            )
-            Text(
-                text = item.track.title,
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("queue-now-playing-title"),
-            )
-            Text(
-                text = stringResource(
-                    R.string.now_playing_byline,
-                    item.track.artist,
-                    item.track.album,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textBody,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .border(1.dp, colors.primaryLine, RoundedCornerShape(6.dp))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .background(colors.primary, RoundedCornerShape(999.dp)),
-            )
-            Text(
-                text = stringResource(
-                    if (isPlaying) R.string.queue_playing else R.string.queue_paused,
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.primary,
-                modifier = Modifier.padding(start = 6.dp),
-            )
-        }
     }
 }
 

@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -345,7 +344,6 @@ class PlaybackUiTest {
         assertEquals("q2", selected)
         compose.onNodeWithTag("queue-item-q2").assertIsSelected()
         compose.onNodeWithTag("queue-item-q1").assertIsNotSelected()
-        compose.onNodeWithTag("queue-now-playing-title").assertTextEquals("Glass Harbor")
     }
 
     @Test

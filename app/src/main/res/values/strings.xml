@@ -26,9 +26,6 @@
     <string name="now_playing_tags">Tags</string>
 
     <string name="queue_title">Queue</string>
-    <string name="queue_now_playing">Now playing</string>
-    <string name="queue_playing">Playing</string>
-    <string name="queue_paused">Paused</string>
     <string name="queue_next_up">Next up</string>
     <string name="queue_empty">The queue is empty</string>
     <string name="queue_more">Queue actions</string>
