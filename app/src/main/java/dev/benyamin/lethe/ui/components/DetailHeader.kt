@@ -25,10 +25,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.benyamin.lethe.R
-import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
 
@@ -116,13 +116,14 @@ fun DetailHeaderContent(
     artworkArtist: String = "",
     showArtwork: Boolean = artworkHash != null,
     artwork: (@Composable () -> Unit)? = null,
+    horizontalPadding: Dp = 16.dp,
 ) {
     val colors = LocalLetheColors.current
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            .padding(start = horizontalPadding, end = horizontalPadding, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (artwork != null) {
@@ -178,47 +179,5 @@ fun DetailHeaderContent(
                 )
             }
         }
-    }
-}
-
-/**
- * Temporary wrapper for screens not yet converted to ChromeScreen. New code
- * composes DetailChromeBar and DetailHeaderContent inside ChromeScreen.
- */
-@Composable
-fun DetailHeader(
-    title: String,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    meta: String? = null,
-    footnote: String? = null,
-    topLabel: String? = null,
-    artworkHash: String? = null,
-    artworkShape: Shape = RoundedCornerShape(12.dp),
-    artworkArtist: String = "",
-    showArtwork: Boolean = artworkHash != null,
-    artwork: (@Composable () -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
-            DetailChromeBar(
-                onBack = onBack,
-                topLabel = topLabel,
-                actions = actions,
-            )
-        }
-        DetailHeaderContent(
-            title = title,
-            subtitle = subtitle,
-            meta = meta,
-            footnote = footnote,
-            artworkHash = artworkHash,
-            artworkShape = artworkShape,
-            artworkArtist = artworkArtist,
-            showArtwork = showArtwork,
-            artwork = artwork,
-        )
     }
 }

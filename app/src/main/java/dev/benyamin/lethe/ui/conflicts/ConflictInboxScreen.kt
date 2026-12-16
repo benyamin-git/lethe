@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,11 +32,12 @@ import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.ConflictType
 import dev.benyamin.lethe.data.sync.ConflictUi
-import dev.benyamin.lethe.ui.components.DetailHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.DetailChromeBar
+import dev.benyamin.lethe.ui.components.DetailHeaderContent
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun ConflictInboxScreen(
@@ -47,57 +47,63 @@ fun ConflictInboxScreen(
 ) {
     val colors = LocalLetheColors.current
 
-    Column(
+    ChromeScreen(
+        chrome = { DetailChromeBar(onBack = actions.back) },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("conflicts-screen"),
-    ) {
-        DetailHeader(
-            title = stringResource(R.string.conflicts_title),
-            onBack = actions.back,
-        )
-
-        when {
-            !state.loaded -> Box(modifier = Modifier.fillMaxSize())
-            state.conflicts.isEmpty() -> EmptyState(
-                title = stringResource(R.string.conflicts_empty_title),
-                body = stringResource(R.string.conflicts_empty_body),
-                modifier = Modifier.padding(top = 32.dp),
-            )
-            else -> LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("conflict-list"),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 8.dp,
-                    bottom = 24.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item {
-                    Text(
-                        text = stringResource(R.string.conflicts_intro),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+    ) { topInset ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("conflict-list"),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = topInset + 8.dp,
+                bottom = 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "header") {
+                DetailHeaderContent(
+                    title = stringResource(R.string.conflicts_title),
+                    showArtwork = false,
+                    horizontalPadding = 0.dp,
+                )
+            }
+            when {
+                !state.loaded -> item(key = "loading") {}
+                state.conflicts.isEmpty() -> item(key = "empty") {
+                    EmptyState(
+                        title = stringResource(R.string.conflicts_empty_title),
+                        body = stringResource(R.string.conflicts_empty_body),
+                        modifier = Modifier.padding(top = 32.dp),
                     )
                 }
-                item {
-                    ListPanel(modifier = Modifier.fillMaxWidth()) {
-                        Column {
-                            state.conflicts.forEachIndexed { index, conflict ->
-                                ConflictRow(
-                                    conflict = conflict,
-                                    onClick = { actions.open(conflict.id) },
-                                )
-                                if (index < state.conflicts.lastIndex) {
-                                    HorizontalDivider(
-                                        color = colors.outlineSoft,
-                                        thickness = 1.dp,
+                else -> {
+                    item(key = "intro") {
+                        Text(
+                            text = stringResource(R.string.conflicts_intro),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                        )
+                    }
+                    item(key = "list") {
+                        ListPanel(modifier = Modifier.fillMaxWidth()) {
+                            Column {
+                                state.conflicts.forEachIndexed { index, conflict ->
+                                    ConflictRow(
+                                        conflict = conflict,
+                                        onClick = { actions.open(conflict.id) },
                                     )
+                                    if (index < state.conflicts.lastIndex) {
+                                        HorizontalDivider(
+                                            color = colors.outlineSoft,
+                                            thickness = 1.dp,
+                                        )
+                                    }
                                 }
                             }
                         }

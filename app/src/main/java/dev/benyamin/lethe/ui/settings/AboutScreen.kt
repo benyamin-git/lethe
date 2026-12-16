@@ -36,10 +36,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.benyamin.lethe.R
-import dev.benyamin.lethe.ui.components.DetailHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.DetailChromeBar
+import dev.benyamin.lethe.ui.components.DetailHeaderContent
 import dev.benyamin.lethe.ui.components.LetheMark
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.screenBackground
 import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 /**
@@ -67,24 +68,27 @@ fun AboutScreen(
         )
     }
 
-    Column(
+    ChromeScreen(
+        chrome = { DetailChromeBar(onBack = onBack) },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("about-screen"),
-    ) {
-        DetailHeader(
-            title = stringResource(R.string.about_title),
-            onBack = onBack,
-        )
+    ) { topInset ->
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
+            DetailHeaderContent(
+                title = stringResource(R.string.about_title),
+                modifier = Modifier.padding(top = topInset + 8.dp),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -201,6 +205,7 @@ fun AboutScreen(
                 )
             }
         }
+    }
     }
 }
 

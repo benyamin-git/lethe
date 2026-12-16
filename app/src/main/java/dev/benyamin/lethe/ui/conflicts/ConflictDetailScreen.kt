@@ -39,10 +39,11 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.ConflictType
 import dev.benyamin.lethe.data.sync.ConflictUi
 import dev.benyamin.lethe.data.sync.FieldChoice
-import dev.benyamin.lethe.ui.components.DetailHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.DetailChromeBar
+import dev.benyamin.lethe.ui.components.DetailHeaderContent
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.screenBackground
 
 @Composable
 fun ConflictDetailScreen(
@@ -59,59 +60,76 @@ fun ConflictDetailScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .screenBackground()
-            .testTag("conflict-detail"),
-    ) {
-        DetailHeader(
-            title = conflict?.title?.ifBlank {
-                stringResource(
-                    when (conflict.type) {
-                        ConflictType.Track -> R.string.conflicts_deleted_track
-                        ConflictType.Playlist -> R.string.conflicts_deleted_playlist
-                    },
-                )
-            } ?: stringResource(R.string.conflicts_title),
-            onBack = actions.back,
-            topLabel = stringResource(R.string.conflicts_title),
-            subtitle = conflict?.let { current ->
-                stringResource(
-                    when (current.type) {
-                        ConflictType.Track -> R.string.conflicts_track_type
-                        ConflictType.Playlist -> R.string.conflicts_playlist_type
-                    },
-                )
+    val title = conflict?.title?.ifBlank {
+        stringResource(
+            when (conflict.type) {
+                ConflictType.Track -> R.string.conflicts_deleted_track
+                ConflictType.Playlist -> R.string.conflicts_deleted_playlist
             },
         )
+    } ?: stringResource(R.string.conflicts_title)
+    val subtitle = conflict?.let { current ->
+        stringResource(
+            when (current.type) {
+                ConflictType.Track -> R.string.conflicts_track_type
+                ConflictType.Playlist -> R.string.conflicts_playlist_type
+            },
+        )
+    }
 
+    ChromeScreen(
+        chrome = {
+            DetailChromeBar(
+                onBack = actions.back,
+                topLabel = stringResource(R.string.conflicts_title),
+            )
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("conflict-detail"),
+    ) { topInset ->
         if (conflict == null) {
-            if (state.loaded) {
-                Text(
-                    text = stringResource(R.string.conflicts_error_missing),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(16.dp),
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = topInset + 8.dp),
+            ) {
+                DetailHeaderContent(
+                    title = title,
+                    showArtwork = false,
                 )
+                if (state.loaded) {
+                    Text(
+                        text = stringResource(R.string.conflicts_error_missing),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
-            return@Column
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("conflict-detail-list"),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 8.dp,
-                bottom = 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                Text(
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("conflict-detail-list"),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = topInset + 8.dp,
+                    bottom = 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "header") {
+                    DetailHeaderContent(
+                        title = title,
+                        subtitle = subtitle,
+                        showArtwork = false,
+                        horizontalPadding = 0.dp,
+                    )
+                }
+                item {
+                    Text(
                     text = stringResource(R.string.conflicts_explanation),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textBody,
@@ -219,6 +237,7 @@ fun ConflictDetailScreen(
                 }
             }
         }
+    }
     }
 }
 

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -27,11 +27,13 @@ import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.ExclusionUi
 import dev.benyamin.lethe.ui.components.Artwork
-import dev.benyamin.lethe.ui.components.DetailHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.DetailChromeBar
+import dev.benyamin.lethe.ui.components.DetailHeaderContent
 import dev.benyamin.lethe.ui.components.EmptyState
-import dev.benyamin.lethe.ui.components.ListPanel
+import dev.benyamin.lethe.ui.components.panelRow
+import dev.benyamin.lethe.ui.components.panelRowPosition
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.screenBackground
 
 /** Tracks kept on the server only, with one-tap download per row. */
 @Composable
@@ -44,49 +46,62 @@ fun ExclusionsScreen(
 ) {
     val colors = LocalLetheColors.current
 
-    Column(
+    ChromeScreen(
+        chrome = {
+            DetailChromeBar(
+                onBack = onBack,
+                actions = {
+                    if (exclusions.isNotEmpty()) {
+                        TextButton(
+                            onClick = onRestoreAll,
+                            modifier = Modifier.testTag("exclusions-restore-all"),
+                        ) {
+                            Text(stringResource(R.string.exclusions_restore_all))
+                        }
+                    }
+                },
+            )
+        },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("exclusions-screen"),
-    ) {
-        DetailHeader(
-            title = stringResource(R.string.exclusions_title),
-            onBack = onBack,
-            actions = {
-                if (exclusions.isNotEmpty()) {
-                    TextButton(
-                        onClick = onRestoreAll,
-                        modifier = Modifier.testTag("exclusions-restore-all"),
-                    ) {
-                        Text(stringResource(R.string.exclusions_restore_all))
-                    }
-                }
-            },
-        )
-        ListPanel(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) { topInset ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = topInset + 8.dp,
+                bottom = 24.dp,
+            ),
         ) {
-            if (exclusions.isEmpty()) {
-                EmptyState(
-                    title = stringResource(R.string.exclusions_empty_title),
-                    body = stringResource(R.string.exclusions_empty_body),
-                    modifier = Modifier.align(Alignment.Center),
+            item(key = "header") {
+                DetailHeaderContent(
+                    title = stringResource(R.string.exclusions_title),
+                    showArtwork = false,
                 )
+            }
+            if (exclusions.isEmpty()) {
+                item(key = "empty") {
+                    EmptyState(
+                        title = stringResource(R.string.exclusions_empty_title),
+                        body = stringResource(R.string.exclusions_empty_body),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 24.dp),
+                    )
+                }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                ) {
-                    items(exclusions, key = { item -> item.trackId }) { item ->
+                itemsIndexed(exclusions, key = { _, item -> item.trackId }) { index, item ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .panelRow(panelRowPosition(index, exclusions.size)),
+                    ) {
                         ExclusionRow(
                             item = item,
                             onRestore = { onRestore(item.trackId) },
                         )
-                        if (item != exclusions.last()) {
+                        if (index < exclusions.lastIndex) {
                             HorizontalDivider(
                                 color = colors.outlineSoft,
                                 thickness = 1.dp,

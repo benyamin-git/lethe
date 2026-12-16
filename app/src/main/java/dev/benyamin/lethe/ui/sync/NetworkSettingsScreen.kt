@@ -17,11 +17,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.settings.NetworkPolicy
-import dev.benyamin.lethe.ui.components.DetailHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.DetailChromeBar
+import dev.benyamin.lethe.ui.components.DetailHeaderContent
 import dev.benyamin.lethe.ui.settings.SettingsSection
 import dev.benyamin.lethe.ui.settings.SettingsSwitchRow
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.screenBackground
 
 data class NetworkSettingsActions(
     val back: () -> Unit,
@@ -41,24 +42,27 @@ fun NetworkSettingsScreen(
 ) {
     val colors = LocalLetheColors.current
 
-    Column(
+    ChromeScreen(
+        chrome = { DetailChromeBar(onBack = actions.back) },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("network-screen"),
-    ) {
-        DetailHeader(
-            title = stringResource(R.string.network_title),
-            onBack = actions.back,
-        )
+    ) { topInset ->
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
+            DetailHeaderContent(
+                title = stringResource(R.string.network_title),
+                modifier = Modifier.padding(top = topInset + 8.dp),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
             SettingsSection(title = stringResource(R.string.network_section_transfers)) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.network_allow_metered),
@@ -85,5 +89,6 @@ fun NetworkSettingsScreen(
                     .testTag("network-note"),
             )
         }
+    }
     }
 }

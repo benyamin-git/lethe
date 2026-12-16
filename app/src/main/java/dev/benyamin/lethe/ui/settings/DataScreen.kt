@@ -28,12 +28,13 @@ import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.backup.RestorePreview
 import dev.benyamin.lethe.data.backup.RestoreRejection
-import dev.benyamin.lethe.ui.components.DetailHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.DetailChromeBar
+import dev.benyamin.lethe.ui.components.DetailHeaderContent
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import dev.benyamin.lethe.ui.theme.screenBackground
 import dev.benyamin.lethe.ui.theme.letheSheetColor
 import dev.benyamin.lethe.ui.theme.glassPanel
 
@@ -59,24 +60,27 @@ fun DataScreen(
         )
     }
 
-    Column(
+    ChromeScreen(
+        chrome = { DetailChromeBar(onBack = actions.back) },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("data-screen"),
-    ) {
-        DetailHeader(
-            title = stringResource(R.string.data_title),
-            onBack = actions.back,
-        )
+    ) { topInset ->
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
+            DetailHeaderContent(
+                title = stringResource(R.string.data_title),
+                modifier = Modifier.padding(top = topInset + 8.dp),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             Text(
                 text = stringResource(R.string.data_body),
                 style = MaterialTheme.typography.bodyLarge,
@@ -225,6 +229,7 @@ fun DataScreen(
                 }
             }
         }
+    }
     }
 }
 

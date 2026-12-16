@@ -29,9 +29,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
-import dev.benyamin.lethe.ui.components.DetailHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.DetailChromeBar
+import dev.benyamin.lethe.ui.components.DetailHeaderContent
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.screenBackground
 import dev.benyamin.lethe.ui.theme.glassPanel
 
 @Composable
@@ -57,24 +58,27 @@ fun StatsDataScreen(
         folderPicker.launch(null)
     }
 
-    Column(
+    ChromeScreen(
+        chrome = { DetailChromeBar(onBack = onBack) },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("stats-data-screen"),
-    ) {
-        DetailHeader(
-            title = stringResource(R.string.stats_data_title),
-            onBack = onBack,
-        )
+    ) { topInset ->
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
+            DetailHeaderContent(
+                title = stringResource(R.string.stats_data_title),
+                modifier = Modifier.padding(top = topInset + 8.dp),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             Text(
                 text = stringResource(R.string.stats_data_body),
                 style = MaterialTheme.typography.bodyLarge,
@@ -115,6 +119,7 @@ fun StatsDataScreen(
                 )
             }
         }
+    }
     }
 }
 

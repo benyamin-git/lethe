@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.settings.TransferBlock
-import dev.benyamin.lethe.ui.components.DetailHeader
 import dev.benyamin.lethe.ui.settings.SettingsRow
 import dev.benyamin.lethe.ui.settings.SettingsSection
 import dev.benyamin.lethe.ui.settings.SettingsValue

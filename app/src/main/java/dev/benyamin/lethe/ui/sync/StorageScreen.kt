@@ -22,13 +22,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
-import dev.benyamin.lethe.ui.components.DetailHeader
+import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.components.DetailChromeBar
+import dev.benyamin.lethe.ui.components.DetailHeaderContent
 import dev.benyamin.lethe.ui.settings.SettingsRow
 import dev.benyamin.lethe.ui.settings.SettingsSection
 import dev.benyamin.lethe.ui.settings.SettingsValue
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.FileSize
-import dev.benyamin.lethe.ui.theme.screenBackground
 
 /**
  * Local and server storage plus the exclusion shortcut. Every number is read
@@ -43,24 +44,27 @@ fun StorageScreen(
 ) {
     val colors = LocalLetheColors.current
 
-    Column(
+    ChromeScreen(
+        chrome = { DetailChromeBar(onBack = onBack) },
         modifier = modifier
             .fillMaxSize()
-            .screenBackground()
             .testTag("storage-screen"),
-    ) {
-        DetailHeader(
-            title = stringResource(R.string.storage_title),
-            onBack = onBack,
-        )
+    ) { topInset ->
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
+            DetailHeaderContent(
+                title = stringResource(R.string.storage_title),
+                modifier = Modifier.padding(top = topInset + 8.dp),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
             SettingsSection(title = stringResource(R.string.storage_section_device)) {
                 SettingsRow(
                     title = stringResource(R.string.storage_local_library),
@@ -185,5 +189,6 @@ fun StorageScreen(
                 modifier = Modifier.padding(start = 4.dp, top = 2.dp),
             )
         }
+    }
     }
 }
