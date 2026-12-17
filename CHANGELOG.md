@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-17
+
+A top-chrome edge fix. Same signing key and server schema; no uninstall or
+server upgrade is needed.
+
+### Changed
+
+- Top chrome drops the bottom fade and returns to the flat frosted glass stack
+  with its shared lift, no border under the last bar in glass-on, and the opaque
+  hairline when glass is off
+
 ## [0.3.1] - 2026-12-16
 
 A chrome, Now Playing and navigation pass. Same signing key and server schema;
