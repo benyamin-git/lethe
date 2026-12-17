@@ -31,10 +31,7 @@ fun ChromeScreen(
         val height = constraints.maxHeight
 
         val chromePlaceables = subcompose("chrome") {
-            GlassChromeStack(
-                modifier = Modifier.fillMaxWidth(),
-                fadeBottomEdge = true,
-            ) {
+            GlassChromeStack(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
