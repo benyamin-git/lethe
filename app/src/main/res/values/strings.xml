@@ -727,7 +727,6 @@
     <string name="song_delete">Delete…</string>
     <string name="song_remove_device">Remove from this device</string>
     <string name="song_download">Download</string>
-    <string name="album_remove_device">Remove album from this device</string>
     <string name="settings_exclusions">Excluded tracks</string>
     <plurals name="settings_exclusions_count">
         <item quantity="one">%1$d track kept on the server only</item>

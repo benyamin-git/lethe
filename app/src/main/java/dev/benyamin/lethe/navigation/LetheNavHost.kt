@@ -196,7 +196,6 @@ fun LetheNavHost(
                 onBack = { navController.popBackStack() },
                 selection = selection,
                 selectionActions = selectionActions,
-                onRemoveFromDevice = viewModel::removeAlbumFromDevice,
             )
         }
         composable(ARTIST_ROUTE) {

@@ -1,15 +1,11 @@
 package dev.benyamin.lethe.ui.detail
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,7 +14,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
-import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.components.DetailChromeBar
 import dev.benyamin.lethe.ui.components.DetailHeaderContent
@@ -31,7 +26,6 @@ import dev.benyamin.lethe.ui.components.formatTotalDuration
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.library.SelectionActions
 import dev.benyamin.lethe.ui.library.SelectionState
-import dev.benyamin.lethe.ui.theme.LocalLetheColors
 
 @Composable
 fun AlbumScreen(
@@ -41,9 +35,7 @@ fun AlbumScreen(
     modifier: Modifier = Modifier,
     selection: SelectionState = SelectionState(),
     selectionActions: SelectionActions = SelectionActions(),
-    onRemoveFromDevice: (() -> Unit)? = null,
 ) {
-    val colors = LocalLetheColors.current
     val songCount = pluralStringResource(
         R.plurals.library_song_count,
         state.tracks.size,
@@ -98,28 +90,7 @@ fun AlbumScreen(
                     }
                     if (state.tracks.isNotEmpty()) {
                         item(key = "actions") {
-                            Column {
-                                PlayShuffleRow(onPlay = actions.play, onShuffle = actions.shuffle)
-                                val removable = state.tracks
-                                    .filter { track -> track.availability != TrackAvailability.Excluded }
-                                if (onRemoveFromDevice != null &&
-                                    removable.isNotEmpty() &&
-                                    removable.all { track -> track.canExclude }
-                                ) {
-                                    TextButton(
-                                        onClick = onRemoveFromDevice,
-                                        modifier = Modifier
-                                            .padding(start = 8.dp)
-                                            .testTag("album-remove-device"),
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.album_remove_device),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = colors.textSecondary,
-                                        )
-                                    }
-                                }
-                            }
+                            PlayShuffleRow(onPlay = actions.play, onShuffle = actions.shuffle)
                         }
                     }
                 }

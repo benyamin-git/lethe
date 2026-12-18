@@ -4,7 +4,6 @@ import dev.benyamin.lethe.data.FakeExclusionDao
 import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.db.entity.ExclusionEntity
 import dev.benyamin.lethe.data.trackEntity
-import dev.benyamin.lethe.data.trackRecord
 import dev.benyamin.lethe.data.sync.MirrorTrigger
 import dev.benyamin.lethe.util.Clock
 import java.io.File
@@ -71,29 +70,6 @@ class ExclusionRepositoryTest {
         assertTrue(exclusionDao.exclusions.isEmpty())
         assertEquals(file.absolutePath, trackDao.storedById.getValue("track-1").filePath)
         assertEquals(0, mirrorRequests)
-    }
-
-    @Test
-    fun excludeAlbumExpandsEveryTrack() = runBlocking {
-        val first = writeFile("Artist/Album/one.flac")
-        val second = writeFile("Artist/Album/two.flac")
-        val firstTrack = syncedTrack(id = "track-1", filePath = first.absolutePath)
-        val secondTrack = syncedTrack(id = "track-2", filePath = second.absolutePath)
-            .copy(title = "Other")
-        trackDao.upsert(firstTrack)
-        trackDao.upsert(secondTrack)
-        trackDao.albumTrackRecords = listOf(
-            trackRecord(firstTrack),
-            trackRecord(secondTrack),
-        )
-
-        repository.excludeAlbum("Artist|Album")
-
-        assertEquals(setOf("track-1", "track-2"), exclusionDao.exclusions.map { it.trackId }.toSet())
-        assertFalse(first.exists())
-        assertFalse(second.exists())
-        assertEquals("", trackDao.storedById.getValue("track-1").filePath)
-        assertEquals("", trackDao.storedById.getValue("track-2").filePath)
     }
 
     @Test

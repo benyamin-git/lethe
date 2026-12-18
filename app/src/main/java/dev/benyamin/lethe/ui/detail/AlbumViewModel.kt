@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.benyamin.lethe.data.artwork.albumArtwork
-import dev.benyamin.lethe.data.library.ExclusionRepository
 import dev.benyamin.lethe.data.library.LibraryRepository
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.playback.PlaybackController
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 data class AlbumUiState(
     val key: String = "",
@@ -30,7 +28,6 @@ data class AlbumUiState(
 class AlbumViewModel @Inject constructor(
     libraryRepository: LibraryRepository,
     private val playbackController: PlaybackController,
-    private val exclusions: ExclusionRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -54,10 +51,6 @@ class AlbumViewModel @Inject constructor(
 
     fun playSong(ids: List<String>, startIndex: Int) {
         playbackController.playTracks(ids, startIndex)
-    }
-
-    fun removeAlbumFromDevice() {
-        viewModelScope.launch { exclusions.excludeAlbum(key) }
     }
 }
 

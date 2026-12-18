@@ -11,7 +11,6 @@ import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** One device-local exclusion joined with the live track it hides. */
@@ -61,15 +60,6 @@ class ExclusionRepository @Inject constructor(
     suspend fun excludeTrack(trackId: String) = withContext(Dispatchers.IO) {
         val track = trackDao.getById(trackId) ?: return@withContext
         if (exclude(track, clock.now())) {
-            mirror.request()
-        }
-    }
-
-    suspend fun excludeAlbum(albumKey: String) = withContext(Dispatchers.IO) {
-        val tracks = trackDao.observeAlbumTracks(albumKey).first()
-        val now = clock.now()
-        val changed = tracks.map { record -> exclude(record.track, now) }.any { it }
-        if (changed) {
             mirror.request()
         }
     }
