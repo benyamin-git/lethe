@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-18
+
+A small album-screen cleanup. Same signing key and server schema; no uninstall
+or server upgrade is needed.
+
+### Removed
+
+- The grey "Remove album from this device" button and its one-tap exclusion
+  path; remove albums from a device through selection mode (Select all, then
+  remove) with the existing confirmation
+
 ## [0.3.2] - 2026-12-17
 
 A top-chrome edge fix. Same signing key and server schema; no uninstall or
