@@ -12,6 +12,8 @@ Rust with Axum and SQLite.
 - Server image: `ghcr.io/benyamin-git/lethe-server`
 - Server host port: `7412` (container port `8080`)
 - Default branch: `main`
+- Public repository (`benyamin-git/lethe`): GitHub Actions minutes are free,
+  so CI is the default home for builds, tests, screenshots and heavy checks.
 
 ## Layout
 
