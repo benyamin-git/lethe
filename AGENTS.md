@@ -122,8 +122,10 @@ of those builds requires uninstalling it once.
 - Font setting: App / System, default App
 - Numerals: Latin digits
 - Density: house compact
-- Glass: on — app-wide quiet-field backdrop (one centered cool pool from the
-  fixed low-alpha blue primary, a circular vignette and a static grain tile);
+- Glass: on — app-wide quiet-field backdrop (one centered accent pool from
+  the active accent's theme primary at the fixed per-theme alphas — Light
+  .32/.15, Dark .141/.05, OLED .09/.032 — default blue; a circular vignette
+  and a static grain tile);
   pinned full-bleed `glass-chrome` top chrome on every shell screen (via
   `ChromeScreen`; spans behind the status bar, one shared lift, divider only
   between stacked bars) with whole-page content scrolling under it and Haze
@@ -134,9 +136,9 @@ of those builds requires uninstalling it once.
   `glass-panel` on cards, summary panels, sheets/dialogs, the Now Playing dock
   and sync summary; `glass-sub` on feed cards, grouped panels, rows, stats
   cards and fields with no blur; `glass-tint` / `glass-field` / `glass-track`
-  on chips, tonal buttons, badges, inputs and segmented tracks; recipe `glass`;
-  Settings toggle, default on; Onboarding keeps its non-glass full-screen flow;
-  approved 2026-12-16
+  on chips, tonal buttons, badges, inputs and segmented tracks; recipe `glass`
+  copied from ClyTrade v0.13.7; Settings toggle, default on; Onboarding keeps
+  its non-glass full-screen flow; approved 2026-12-19
 - Navigation: bottom bar destinations are Library · Queue · Playing · Stats
   · Settings (Now Playing centre as the "Now Playing" page, bottom-bar label
   "Playing", new outline play-in-circle nav icon); tab taps use tab navigation

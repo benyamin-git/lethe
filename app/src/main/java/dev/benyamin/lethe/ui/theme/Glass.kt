@@ -65,85 +65,100 @@ data class LetheGlass(
 private fun color(hex: Int): Color = Color(hex.toLong())
 private fun color(hex: Long): Color = Color(hex)
 
-fun glassFor(mode: ThemeMode): LetheGlass = when (mode) {
-    ThemeMode.Light, ThemeMode.System -> LetheGlass(
-        panel = color(0x5CFFFFFF),
-        sheet = color(0xBDFFFFFF),
-        menu = color(0xA3FFFFFF),
-        chrome = color(0xA3FFFFFF),
-        panelSub = color(0x3DFFFFFF),
-        tint = color(0x2EFFFFFF),
-        tile = color(0x0B1C1C1C),
-        hover = color(0xADE2E2E2),
-        sheen = color(0x29FFFFFF),
-        sheenSub = color(0x24FFFFFF),
-        edge = color(0x73FFFFFF),
-        controlSheen = color(0x70FFFFFF),
-        controlSheenSoft = color(0x1FFFFFFF),
-        controlEdge = color(0xCCFFFFFF),
-        controlShade = color(0x0D000000),
-        shadow = Color.Black.copy(alpha = 0.22f),
-        lift = 8.dp,
-        chromeLift = 6.dp,
-        subLift = 2.dp,
-        blur = 9.dp,
-        poolA = color(0x3835639C),
-        poolB = color(0x1A35639C),
-        vignette = color(0x291C1C1C),
-        noiseAlpha = 0.04f,
-    )
-    ThemeMode.Dark -> LetheGlass(
-        panel = color(0x24141414),
-        sheet = color(0x24141414),
-        menu = color(0xAD141414),
-        chrome = color(0xAD141414),
-        panelSub = color(0x1A0A0A0A),
-        tint = color(0x0EFFFFFF),
-        tile = color(0x0BFFFFFF),
-        hover = color(0x422D2D2D),
-        sheen = color(0x08FFFFFF),
-        sheenSub = color(0x06FFFFFF),
-        edge = color(0x12FFFFFF),
-        controlSheen = color(0x2BFFFFFF),
-        controlSheenSoft = color(0x0DFFFFFF),
-        controlEdge = color(0x3DFFFFFF),
-        controlShade = color(0x66000000),
-        shadow = Color.Black.copy(alpha = 0.55f),
-        lift = 8.dp,
-        chromeLift = 6.dp,
-        subLift = 2.dp,
-        blur = 9.dp,
-        poolA = color(0x247DAEEC),
-        poolB = color(0x0D7DAEEC),
-        vignette = color(0x73000000),
-        noiseAlpha = 0.03f,
-    )
-    ThemeMode.Oled -> LetheGlass(
-        panel = color(0x24141414),
-        sheet = color(0x24141414),
-        menu = color(0xAD141414),
-        chrome = color(0xAD000000),
-        panelSub = color(0x1A0A0A0A),
-        tint = color(0x0FFFFFFF),
-        tile = color(0x0FFFFFFF),
-        hover = color(0x422D2D2D),
-        sheen = color(0x08FFFFFF),
-        sheenSub = color(0x06FFFFFF),
-        edge = color(0x12FFFFFF),
-        controlSheen = color(0x2EFFFFFF),
-        controlSheenSoft = color(0x0EFFFFFF),
-        controlEdge = color(0x40FFFFFF),
-        controlShade = color(0x6B000000),
-        shadow = Color.Black.copy(alpha = 0.50f),
-        lift = 8.dp,
-        chromeLift = 6.dp,
-        subLift = 2.dp,
-        blur = 9.dp,
-        poolA = color(0x247DAEEC),
-        poolB = color(0x0D7DAEEC),
-        vignette = color(0x73000000),
-        noiseAlpha = 0.03f,
-    )
+private fun accentPool(mode: ThemeMode, accent: Accent): Pair<Color, Color> {
+    val primary = letheColors(mode, accent).primary
+    return when (mode) {
+        ThemeMode.Light, ThemeMode.System ->
+            primary.copy(alpha = 0.32f) to primary.copy(alpha = 0.15f)
+        ThemeMode.Dark ->
+            primary.copy(alpha = 0.141f) to primary.copy(alpha = 0.05f)
+        ThemeMode.Oled ->
+            primary.copy(alpha = 0.09f) to primary.copy(alpha = 0.032f)
+    }
+}
+
+fun glassFor(mode: ThemeMode, accent: Accent = Accent.Blue): LetheGlass {
+    val (poolColorA, poolColorB) = accentPool(mode, accent)
+    return when (mode) {
+        ThemeMode.Light, ThemeMode.System -> LetheGlass(
+            panel = color(0x5CFFFFFF),
+            sheet = color(0xBDFFFFFF),
+            menu = color(0xA3FFFFFF),
+            chrome = color(0xA3FFFFFF),
+            panelSub = color(0x3DFFFFFF),
+            tint = color(0x2EFFFFFF),
+            tile = color(0x0B1C1C1C),
+            hover = color(0xADE2E2E2),
+            sheen = color(0x29FFFFFF),
+            sheenSub = color(0x24FFFFFF),
+            edge = color(0x73FFFFFF),
+            controlSheen = color(0x70FFFFFF),
+            controlSheenSoft = color(0x1FFFFFFF),
+            controlEdge = color(0xCCFFFFFF),
+            controlShade = color(0x0D000000),
+            shadow = Color.Black.copy(alpha = 0.22f),
+            lift = 8.dp,
+            chromeLift = 6.dp,
+            subLift = 2.dp,
+            blur = 9.dp,
+            poolA = poolColorA,
+            poolB = poolColorB,
+            vignette = color(0x291C1C1C),
+            noiseAlpha = 0.04f,
+        )
+        ThemeMode.Dark -> LetheGlass(
+            panel = color(0x24141414),
+            sheet = color(0x24141414),
+            menu = color(0xAD141414),
+            chrome = color(0xAD141414),
+            panelSub = color(0x1A0A0A0A),
+            tint = color(0x0EFFFFFF),
+            tile = color(0x0BFFFFFF),
+            hover = color(0x422D2D2D),
+            sheen = color(0x08FFFFFF),
+            sheenSub = color(0x06FFFFFF),
+            edge = color(0x12FFFFFF),
+            controlSheen = color(0x2BFFFFFF),
+            controlSheenSoft = color(0x0DFFFFFF),
+            controlEdge = color(0x3DFFFFFF),
+            controlShade = color(0x66000000),
+            shadow = Color.Black.copy(alpha = 0.55f),
+            lift = 8.dp,
+            chromeLift = 6.dp,
+            subLift = 2.dp,
+            blur = 9.dp,
+            poolA = poolColorA,
+            poolB = poolColorB,
+            vignette = color(0x73000000),
+            noiseAlpha = 0.03f,
+        )
+        ThemeMode.Oled -> LetheGlass(
+            panel = color(0x24141414),
+            sheet = color(0x24141414),
+            menu = color(0xAD141414),
+            chrome = color(0xAD000000),
+            panelSub = color(0x1A0A0A0A),
+            tint = color(0x0FFFFFFF),
+            tile = color(0x0FFFFFFF),
+            hover = color(0x422D2D2D),
+            sheen = color(0x08FFFFFF),
+            sheenSub = color(0x06FFFFFF),
+            edge = color(0x12FFFFFF),
+            controlSheen = color(0x2EFFFFFF),
+            controlSheenSoft = color(0x0EFFFFFF),
+            controlEdge = color(0x40FFFFFF),
+            controlShade = color(0x6B000000),
+            shadow = Color.Black.copy(alpha = 0.50f),
+            lift = 8.dp,
+            chromeLift = 6.dp,
+            subLift = 2.dp,
+            blur = 9.dp,
+            poolA = poolColorA,
+            poolB = poolColorB,
+            vignette = color(0x73000000),
+            noiseAlpha = 0.03f,
+        )
+    }
 }
 
 val LocalLetheGlass = staticCompositionLocalOf { glassFor(ThemeMode.Light) }
@@ -527,7 +542,7 @@ private fun createNoiseBrush(): ShaderBrush {
     return ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
 }
 
-/** One quiet field behind the whole shell: centered cool pool, vignette, grain. */
+/** One quiet field behind the whole shell: centered accent pool, vignette, grain. */
 @Composable
 fun QuietField(
     modifier: Modifier = Modifier,

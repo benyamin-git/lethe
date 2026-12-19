@@ -39,7 +39,7 @@ fun LetheTheme(
 ) {
     val resolved = mode.resolve(isSystemInDarkTheme())
     val colors = letheColors(resolved, accent)
-    val glass = glassFor(resolved)
+    val glass = glassFor(resolved, accent)
     val typography = if (fontMode == FontMode.System) LetheSystemTypography else LetheTypography
 
     val view = LocalView.current

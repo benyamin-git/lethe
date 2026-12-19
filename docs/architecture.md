@@ -34,7 +34,8 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   routes to screens. UI state is immutable and every user-visible string lives
   in `res/values/strings.xml`. `ui/theme/` owns the pure-grey Light, Dark and
   OLED palettes, six OKLCH accents (blue default), the App/System font modes,
-  and the app-wide glass material: the quiet-field backdrop, Haze blur on the
+  and the app-wide glass material: the quiet-field backdrop whose pool follows
+  the active accent's theme primary at fixed per-theme alphas, Haze blur on the
   panel/chrome tier only, tint-only sub/field/control tiers, and exact opaque
   rungs with per-bar hairline chrome when Glass effects is off. Settings
   appearance holds live theme preview cards, accent swatches, font cards and
