@@ -134,7 +134,7 @@ class SyncSetupTest {
             exclusionDao = database.exclusionDao(),
             storage = storage,
             preflight = StoragePreflight(FreeSpace { 1_000_000_000L }),
-            downloads = DownloadQueue(
+            downloadQueue = DownloadQueue(
                 BlobDownloader { hash, _, _ -> TransferResult.Success(hash, 0) },
             ),
             gate = MirrorGate { false },

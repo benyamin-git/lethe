@@ -36,7 +36,7 @@ class MirrorManager @Inject constructor(
     private val exclusionDao: ExclusionDao,
     private val storage: LibraryStorage,
     private val preflight: StoragePreflight,
-    private val downloads: DownloadQueue,
+    private val downloadQueue: DownloadQueue,
     private val gate: MirrorGate,
 ) {
 
@@ -259,7 +259,7 @@ class MirrorManager @Inject constructor(
                             )
                         }
                         var lastPercent = -2
-                        val result = downloads.download(ref, destination) { done, fileTotal ->
+                        val result = downloadQueue.download(ref, destination) { done, fileTotal ->
                             val percent = if (fileTotal > 0) {
                                 ((done * 100) / fileTotal).toInt().coerceIn(0, 100)
                             } else {

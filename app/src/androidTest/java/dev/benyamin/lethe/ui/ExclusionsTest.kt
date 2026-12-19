@@ -74,7 +74,7 @@ class ExclusionsTest {
             exclusionDao = database.exclusionDao(),
             storage = storage,
             preflight = StoragePreflight(FreeSpace { 10L * 1024 * 1024 * 1024 }),
-            downloads = DownloadQueue(
+            downloadQueue = DownloadQueue(
                 BlobDownloader { hash, destination, _ ->
                     destination.parentFile?.mkdirs()
                     destination.writeBytes(byteArrayOf(1, 2, 3))

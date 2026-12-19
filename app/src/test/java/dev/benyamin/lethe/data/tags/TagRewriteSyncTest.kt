@@ -210,7 +210,7 @@ class TagRewriteSyncTest {
             exclusionDao = exclusions,
             storage = storage,
             preflight = StoragePreflight(FreeSpace { 1_000_000_000 }),
-            downloads = DownloadQueue(
+            downloadQueue = DownloadQueue(
                 BlobDownloader { hash, destination, _ ->
                     if (fail) {
                         TransferResult.Failure(hash, SyncError.Network("offline"))

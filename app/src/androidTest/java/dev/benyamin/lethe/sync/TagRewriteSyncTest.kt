@@ -326,7 +326,7 @@ class TagRewriteSyncTest {
         exclusionDao = database.exclusionDao(),
         storage = storage,
         preflight = StoragePreflight(FreeSpace { 10L * 1024 * 1024 * 1024 }),
-        downloads = DownloadQueue(
+        downloadQueue = DownloadQueue(
             BlobDownloader { hash, destination, onProgress ->
                 transfers.download(hash, destination, onProgress)
             },

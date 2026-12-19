@@ -132,7 +132,7 @@ class MirrorTest {
             exclusionDao = database.exclusionDao(),
             storage = storage,
             preflight = StoragePreflight(FreeSpace { freeBytes }),
-            downloads = DownloadQueue(
+            downloadQueue = DownloadQueue(
                 BlobDownloader { hash, destination, onProgress ->
                     transfers.download(hash, destination, onProgress)
                 },

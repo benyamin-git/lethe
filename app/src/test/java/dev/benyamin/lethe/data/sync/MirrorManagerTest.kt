@@ -39,7 +39,7 @@ class MirrorManagerTest {
             exclusionDao = exclusions,
             storage = storage,
             preflight = StoragePreflight(FreeSpace { freeBytes }),
-            downloads = DownloadQueue(
+            downloadQueue = DownloadQueue(
                 BlobDownloader { hash, _, _ -> TransferResult.Success(hash, 0) },
             ),
             gate = MirrorGate { true },
@@ -95,7 +95,7 @@ class MirrorManagerTest {
             exclusionDao = exclusions,
             storage = storage,
             preflight = StoragePreflight(FreeSpace { freeBytes }),
-            downloads = DownloadQueue(
+            downloadQueue = DownloadQueue(
                 BlobDownloader { hash, destination, onProgress ->
                     onProgress(2, 4)
                     started.complete(Unit)
@@ -290,7 +290,7 @@ class MirrorManagerTest {
             exclusionDao = exclusions,
             storage = storage,
             preflight = StoragePreflight(FreeSpace { freeBytes }),
-            downloads = DownloadQueue(
+            downloadQueue = DownloadQueue(
                 BlobDownloader { hash, destination, _ ->
                     destination.parentFile?.mkdirs()
                     destination.writeBytes(byteArrayOf(1, 2, 3))
@@ -316,7 +316,7 @@ class MirrorManagerTest {
             exclusionDao = exclusions,
             storage = storage,
             preflight = StoragePreflight(FreeSpace { 1 }),
-            downloads = DownloadQueue(
+            downloadQueue = DownloadQueue(
                 BlobDownloader { hash, _, _ -> TransferResult.Success(hash, 0) },
             ),
             gate = MirrorGate { false },
