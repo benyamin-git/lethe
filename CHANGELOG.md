@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-19
+
+The quiet-field backdrop pool now follows the selected accent, and the Light
+and OLED pool alphas match the ClyTrade v0.13.7 calibration. Same signing key
+and server schema; no uninstall or server upgrade is needed.
+
+### Changed
+
+- Glass backdrop pool tracks the active accent's theme primary (blue by
+  default) in Light, Dark and OLED, updating live when the accent changes in
+  Settings
+- Light and OLED pool alphas now match ClyTrade v0.13.7 (Light .32/.15, Dark
+  .141/.05, OLED .09/.032), replacing the stale Light .22/.10 and OLED
+  .141/.05 values
+
 ## [0.4.0] - 2026-12-19
 
 A live sync dashboard on the server page. Same signing key and server schema;
