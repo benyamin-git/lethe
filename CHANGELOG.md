@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
+A live sync dashboard on the server page. Same signing key and server schema;
+no uninstall or server upgrade is needed.
+
+### Added
+
+- Live backend activity on the server page: active uploads and mirror
+  downloads with per-file track/cover metadata, progress bars, byte counters
+  and failure counts, plus a Syncing status while mirror downloads run
+- A Missing on this device section listing planned missing audio files and
+  cover art with metadata, size, live download state and progress, low-space
+  guidance, server-vs-device track counts and a Sync now pull hint for server
+  tracks not yet in the local library
+- A Conflicts section showing pending conflicts with type, title and summary,
+  direct review links to each conflict and a Review all action, with the
+  conflict count highlighted and server track/playlist counts on the status
+  card
+
 ## [0.3.3] - 2026-12-18
 
 A small album-screen cleanup. Same signing key and server schema; no uninstall
