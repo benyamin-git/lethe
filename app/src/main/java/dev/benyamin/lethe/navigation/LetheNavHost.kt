@@ -488,6 +488,16 @@ fun LetheNavHost(
                             launchSingleTop = true
                         }
                     },
+                    openConflicts = {
+                        navController.navigate(Destination.Conflicts.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    openConflict = { id ->
+                        navController.navigate(Destination.ConflictDetail(id).route) {
+                            launchSingleTop = true
+                        }
+                    },
                 ),
             )
         }

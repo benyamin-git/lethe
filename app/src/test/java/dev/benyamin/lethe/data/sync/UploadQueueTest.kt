@@ -6,9 +6,12 @@ import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.data.trackEntity
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -155,6 +158,48 @@ class UploadQueueTest {
 
         assertEquals(listOf("track-1"), requests.map { request -> request.trackId })
         assertEquals(listOf(hash('a')), requests.map { request -> request.hash })
+    }
+
+    @Test
+    fun anActiveUploadExposesItsTrackAndProgress() = runBlocking {
+        add("track-1", 'a')
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val liveQueue = UploadQueue(
+            trackDao = trackDao,
+            exclusionDao = exclusions,
+            storage = storage,
+            uploader = BlobUploader { hash, _, onProgress ->
+                onProgress(1, 1)
+                started.complete(Unit)
+                release.await()
+                TransferResult.Success(hash, 1)
+            },
+        )
+
+        val job = launch { liveQueue.drain() }
+        started.await()
+        val mid = liveQueue.transfers.first { activity ->
+            activity.active.any { transfer -> transfer.hash == hash('a') }
+        }
+
+        assertTrue(mid.running)
+        assertEquals(1, mid.filesTotal)
+        assertEquals(0, mid.filesDone)
+        assertEquals(1, mid.bytesTotal)
+        assertEquals(1, mid.bytesDone)
+        assertEquals("Song", mid.active.single().title)
+        assertEquals("Artist", mid.active.single().artist)
+
+        release.complete(Unit)
+        job.join()
+
+        val after = liveQueue.transfers.value
+        assertFalse(after.running)
+        assertTrue(after.active.isEmpty())
+        assertEquals(1, after.filesDone)
+        assertEquals(0, after.filesFailed)
+        assertEquals(1L, after.bytesDone)
     }
 
     private suspend fun add(

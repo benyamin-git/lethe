@@ -4,9 +4,14 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.benyamin.lethe.data.db.dao.ConflictDao
+import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.entity.SyncStateEntity
 import dev.benyamin.lethe.data.settings.TransferBlock
+import dev.benyamin.lethe.data.sync.BlobRef
+import dev.benyamin.lethe.data.sync.ConflictRepository
+import dev.benyamin.lethe.data.sync.ConflictUi
+import dev.benyamin.lethe.data.sync.MirrorManager
+import dev.benyamin.lethe.data.sync.MirrorStatus
 import dev.benyamin.lethe.data.sync.PendingSyncChanges
 import dev.benyamin.lethe.data.sync.ServerConfig
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
@@ -21,6 +26,8 @@ import dev.benyamin.lethe.data.sync.SyncStateRepository
 import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.TestResult
 import dev.benyamin.lethe.data.sync.TokenStore
+import dev.benyamin.lethe.data.sync.TransferActivity
+import dev.benyamin.lethe.data.sync.UploadQueue
 import dev.benyamin.lethe.data.sync.normalizeServerUrl
 import java.util.UUID
 import javax.inject.Inject
@@ -47,6 +54,12 @@ data class SyncSetupUiState(
     val pendingInsecureHttp: Boolean = false,
     val progress: SyncProgress = SyncProgress(),
     val pendingChanges: Int = 0,
+    val conflicts: List<ConflictUi> = emptyList(),
+    val missing: List<BlobRef> = emptyList(),
+    val mirrorStatus: MirrorStatus = MirrorStatus(),
+    val downloads: TransferActivity = TransferActivity(),
+    val uploads: TransferActivity = TransferActivity(),
+    val localTracks: Int = 0,
 )
 
 data class SyncStatus(
@@ -56,6 +69,8 @@ data class SyncStatus(
     val storageUsedBytes: Long,
     val quotaBytes: Long?,
     val conflictCount: Int,
+    val serverTracks: Int = 0,
+    val serverPlaylists: Int = 0,
 )
 
 data class ServerUrlUi(val url: String, val lastWorking: Boolean)
@@ -89,6 +104,8 @@ data class SyncSetupActions(
     val dismissInsecureHttp: () -> Unit,
     val syncNow: () -> Unit,
     val openNetwork: () -> Unit = {},
+    val openConflicts: () -> Unit = {},
+    val openConflict: (String) -> Unit = {},
 )
 
 /**
@@ -103,10 +120,13 @@ class SyncViewModel @Inject constructor(
     private val selector: ServerUrlSelector,
     private val apiFactory: SyncApiFactory,
     private val syncState: SyncStateRepository,
-    private val conflictDao: ConflictDao,
+    private val conflictRepository: ConflictRepository,
     private val progressStore: SyncProgressStore,
     pendingChanges: PendingSyncChanges,
     private val syncTrigger: SyncTrigger,
+    private val trackDao: TrackDao,
+    private val mirrorManager: MirrorManager,
+    private val uploadQueue: UploadQueue,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -130,20 +150,45 @@ class SyncViewModel @Inject constructor(
         val config: ServerConfig?,
         val revoked: Boolean,
         val sync: SyncStateEntity?,
-        val conflicts: Int,
+        val conflicts: List<ConflictUi>,
         val acknowledged: Boolean,
         val progress: SyncProgress,
         val pendingChanges: Int,
+        val live: LiveState,
+    )
+
+    private data class LiveState(
+        val mirror: MirrorStatus = MirrorStatus(),
+        val missing: List<BlobRef> = emptyList(),
+        val downloads: TransferActivity = TransferActivity(),
+        val uploads: TransferActivity = TransferActivity(),
+        val localTracks: Int = 0,
     )
 
     init {
+        viewModelScope.launch { mirrorManager.refreshStatus() }
         viewModelScope.launch {
+            val live = combine(
+                mirrorManager.status,
+                mirrorManager.missing,
+                mirrorManager.downloads,
+                uploadQueue.transfers,
+                trackDao.observeCount(),
+            ) { mirror, missing, downloads, uploads, localTracks ->
+                LiveState(
+                    mirror = mirror,
+                    missing = missing,
+                    downloads = downloads,
+                    uploads = uploads,
+                    localTracks = localTracks,
+                )
+            }
             combine(
                 combine(
                     configRepository.config,
                     configRepository.authRevoked,
                     syncState.observe(),
-                    conflictDao.observeCount(),
+                    conflictRepository.observeAll(),
                     configRepository.insecureHttpAcknowledged,
                 ) { config, revoked, sync, conflicts, acknowledged ->
                     Snapshot(
@@ -154,12 +199,18 @@ class SyncViewModel @Inject constructor(
                         acknowledged = acknowledged,
                         progress = SyncProgress(),
                         pendingChanges = 0,
+                        live = LiveState(),
                     )
                 },
                 progressStore.progress,
                 pendingChanges.observe(),
-            ) { snapshot, progress, pending ->
-                snapshot.copy(progress = progress, pendingChanges = pending)
+                live,
+            ) { snapshot, progress, pending, currentLive ->
+                snapshot.copy(
+                    progress = progress,
+                    pendingChanges = pending,
+                    live = currentLive,
+                )
             }.collect { snapshot -> apply(snapshot) }
         }
         viewModelScope.launch {
@@ -345,7 +396,7 @@ class SyncViewModel @Inject constructor(
 
     private suspend fun apply(snapshot: Snapshot) {
         httpAcknowledged = snapshot.acknowledged
-        conflictCount = snapshot.conflicts
+        conflictCount = snapshot.conflicts.size
         val incomingSyncAt = listOfNotNull(
             snapshot.sync?.lastPullAt,
             snapshot.sync?.lastPushAt,
@@ -372,6 +423,7 @@ class SyncViewModel @Inject constructor(
                     )
                 }
                 refreshStatus()
+                refreshMirrorStatus()
             }
         }
 
@@ -385,11 +437,22 @@ class SyncViewModel @Inject constructor(
                 progress = progress,
                 pendingChanges = snapshot.pendingChanges,
                 busy = progress.running,
+                conflicts = snapshot.conflicts,
+                missing = snapshot.live.missing,
+                mirrorStatus = snapshot.live.mirror,
+                downloads = snapshot.live.downloads,
+                uploads = snapshot.live.uploads,
+                localTracks = snapshot.live.localTracks,
             )
         }
         if (syncCompleted && !configChanged && config != null) {
             refreshStatus()
+            refreshMirrorStatus()
         }
+    }
+
+    private fun refreshMirrorStatus() {
+        viewModelScope.launch { mirrorManager.refreshStatus() }
     }
 
     private fun refreshStatus() {
@@ -457,6 +520,8 @@ class SyncViewModel @Inject constructor(
         storageUsedBytes = remoteStatus?.storageUsedBytes ?: 0L,
         quotaBytes = remoteStatus?.quotaBytes,
         conflictCount = conflictCount,
+        serverTracks = remoteStatus?.tracks ?: 0,
+        serverPlaylists = remoteStatus?.playlists ?: 0,
     )
 
     private fun markActive(urls: List<ServerUrlUi>, active: String?): List<ServerUrlUi> =

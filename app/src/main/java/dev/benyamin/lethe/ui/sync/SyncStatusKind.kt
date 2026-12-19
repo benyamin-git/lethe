@@ -12,10 +12,11 @@ internal fun syncStatusKind(
     online: Boolean,
     progress: SyncProgress,
     pendingChanges: Int,
+    downloading: Boolean = false,
 ): SyncStatusKind = when {
     authRevoked -> SyncStatusKind.Reconnect
     !configured -> SyncStatusKind.NotConnected
-    progress.running -> SyncStatusKind.Syncing
+    progress.running || downloading -> SyncStatusKind.Syncing
     progress.outcome == SyncOutcome.Success && pendingChanges == 0 -> SyncStatusKind.Synced
     online -> SyncStatusKind.Online
     else -> SyncStatusKind.Offline

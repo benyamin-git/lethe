@@ -6,7 +6,6 @@ import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.LibraryPaths
 import dev.benyamin.lethe.data.library.LibraryStorage
 import java.io.File
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /** Keeps the mirror idle when no server has been configured on this device. */
@@ -43,11 +43,18 @@ class MirrorManager @Inject constructor(
     private val _status = MutableStateFlow(MirrorStatus())
     val status: StateFlow<MirrorStatus> = _status.asStateFlow()
 
+    private val _missing = MutableStateFlow<List<BlobRef>>(emptyList())
+    val missing: StateFlow<List<BlobRef>> = _missing.asStateFlow()
+
+    private val _downloads = MutableStateFlow(TransferActivity())
+    val downloads: StateFlow<TransferActivity> = _downloads.asStateFlow()
+
     suspend fun refreshStatus(): MirrorStatus = plan().toStatus()
 
     suspend fun plan(): MirrorPlan {
         val plan = computePlan()
         _status.value = plan.toStatus()
+        _missing.value = plan.missing
         return plan
     }
 
@@ -92,6 +99,9 @@ class MirrorManager @Inject constructor(
                 kind = BlobKind.Audio,
                 trackId = track.id,
                 relativePath = relativePath,
+                title = track.title,
+                artist = track.artist,
+                album = track.album,
             )
             if (countedAudio.add(hash)) {
                 bytesNeeded += size
@@ -110,7 +120,14 @@ class MirrorManager @Inject constructor(
             if (storage.artworkFile(hash).isFile) {
                 continue
             }
-            missing += BlobRef(hash = hash, size = 0, kind = BlobKind.Artwork)
+            missing += BlobRef(
+                hash = hash,
+                size = 0,
+                kind = BlobKind.Artwork,
+                title = track.title,
+                artist = track.artist,
+                album = track.album,
+            )
         }
 
         val assessment = preflight.assess(bytesNeeded, freeBytes)
@@ -133,10 +150,15 @@ class MirrorManager @Inject constructor(
         onProgress: (Long, Long) -> Unit = { _, _ -> },
     ): MirrorDownloadResult {
         if (plan.missing.isEmpty()) {
+            _status.value = plan.toStatus()
+            _missing.value = plan.missing
+            _downloads.value = TransferActivity()
             return MirrorDownloadResult(downloaded = 0, failed = 0)
         }
         if (!plan.canProceed) {
             _status.value = plan.toStatus()
+            _missing.value = plan.missing
+            _downloads.value = TransferActivity()
             return MirrorDownloadResult(
                 downloaded = 0,
                 failed = 0,
@@ -145,66 +167,159 @@ class MirrorManager @Inject constructor(
         }
 
         val total = plan.bytesNeeded
-        val completed = AtomicLong(0)
-        val outcomes = coroutineScope {
-            plan.missing.map { ref ->
-                async(Dispatchers.IO) {
-                    val destination = destinationFor(ref)
-                    if (destination == null) {
-                        return@async Outcome(
-                            ref,
-                            TransferResult.Failure(
-                                ref.hash,
-                                SyncError.InvalidResponse("A missing blob had no local path"),
-                            ),
-                        )
-                    }
-                    var lastBytes = 0L
-                    val result = downloads.download(ref, destination) { done, fileTotal ->
-                        val overall = completed.get() + done - lastBytes
-                        lastBytes = done
-                        onProgress(overall, total)
-                    }
-                    val bytes = (result as? TransferResult.Success)?.bytes ?: 0L
-                    if (bytes > 0) {
-                        completed.addAndGet(bytes)
-                    }
-                    Outcome(ref, result)
-                }
-            }.awaitAll()
+        _downloads.value = TransferActivity(
+            running = true,
+            filesTotal = plan.missing.size,
+            bytesTotal = total,
+        )
+
+        fun publishProgress() {
+            onProgress(_downloads.value.bytesDone, total)
         }
 
-        var downloaded = 0
-        var failedAudio = 0
-        var firstError: SyncError? = null
-        for (outcome in outcomes) {
-            when (val result = outcome.result) {
-                is TransferResult.Success -> {
-                    if (outcome.ref.kind == BlobKind.Audio) {
-                        applyDownloaded(outcome.ref)
-                        downloaded++
-                    }
+        fun addActive(ref: BlobRef, key: String) {
+            _downloads.update { current ->
+                current.copy(
+                    active = current.active + ActiveTransfer(
+                        key = key,
+                        hash = ref.hash,
+                        kind = ref.kind,
+                        title = ref.title.orEmpty(),
+                        artist = ref.artist,
+                        album = ref.album,
+                        trackId = ref.trackId,
+                        bytesTotal = if (ref.kind == BlobKind.Audio) ref.size else 0L,
+                    ),
+                )
+            }
+        }
+
+        fun updateActive(key: String, done: Long, fileTotal: Long) {
+            _downloads.update { current ->
+                val index = current.active.indexOfFirst { transfer -> transfer.key == key }
+                if (index < 0) {
+                    return@update current
                 }
-                is TransferResult.Failure -> {
-                    if (outcome.ref.kind == BlobKind.Audio) {
-                        markUnavailable(outcome.ref)
-                        failedAudio++
-                        if (firstError == null || result.error.severity() > firstError.severity()) {
-                            firstError = result.error
+                val old = current.active[index]
+                val updated = old.copy(
+                    bytesDone = done.coerceAtLeast(0L),
+                    bytesTotal = fileTotal.coerceAtLeast(0L),
+                )
+                val delta = if (updated.kind == BlobKind.Audio) {
+                    updated.bytesDone - old.bytesDone
+                } else {
+                    0L
+                }
+                current.copy(
+                    active = current.active.toMutableList().also { it[index] = updated },
+                    bytesDone = (current.bytesDone + delta).coerceAtLeast(0L),
+                )
+            }
+        }
+
+        fun finishActive(ref: BlobRef, key: String, success: Boolean, bytes: Long) {
+            _downloads.update { current ->
+                val item = current.active.firstOrNull { transfer -> transfer.key == key }
+                val active = current.active.filterNot { transfer -> transfer.key == key }
+                val finalBytes = if (success && ref.kind == BlobKind.Audio) {
+                    when {
+                        bytes > 0 -> bytes
+                        ref.size > 0 -> ref.size
+                        else -> item?.bytesTotal ?: 0L
+                    }
+                } else {
+                    0L
+                }
+                val inFlight = if (item?.kind == BlobKind.Audio) item.bytesDone else 0L
+                current.copy(
+                    active = active,
+                    filesDone = current.filesDone + 1,
+                    filesFailed = current.filesFailed + if (success) 0 else 1,
+                    bytesDone = (current.bytesDone - inFlight + finalBytes).coerceAtLeast(0L),
+                )
+            }
+        }
+
+        try {
+            val outcomes = coroutineScope {
+                plan.missing.map { ref ->
+                    async(Dispatchers.IO) {
+                        val key = "${ref.kind.name}:${ref.hash}:${ref.trackId.orEmpty()}"
+                        addActive(ref, key)
+                        val destination = destinationFor(ref)
+                        if (destination == null) {
+                            finishActive(ref, key, success = false, bytes = 0)
+                            publishProgress()
+                            return@async Outcome(
+                                ref,
+                                TransferResult.Failure(
+                                    ref.hash,
+                                    SyncError.InvalidResponse("A missing blob had no local path"),
+                                ),
+                            )
+                        }
+                        var lastPercent = -2
+                        val result = downloads.download(ref, destination) { done, fileTotal ->
+                            val percent = if (fileTotal > 0) {
+                                ((done * 100) / fileTotal).toInt().coerceIn(0, 100)
+                            } else {
+                                -1
+                            }
+                            if (percent != lastPercent || done >= fileTotal) {
+                                lastPercent = percent
+                                updateActive(key, done, fileTotal)
+                                publishProgress()
+                            }
+                        }
+                        val success = result is TransferResult.Success
+                        val bytes = (result as? TransferResult.Success)?.bytes ?: 0L
+                        finishActive(ref, key, success = success, bytes = bytes)
+                        publishProgress()
+                        Outcome(ref, result)
+                    }
+                }.awaitAll()
+            }
+
+            var downloaded = 0
+            var failedAudio = 0
+            var firstError: SyncError? = null
+            for (outcome in outcomes) {
+                when (val result = outcome.result) {
+                    is TransferResult.Success -> {
+                        if (outcome.ref.kind == BlobKind.Audio) {
+                            applyDownloaded(outcome.ref)
+                            downloaded++
+                        }
+                    }
+                    is TransferResult.Failure -> {
+                        if (outcome.ref.kind == BlobKind.Audio) {
+                            markUnavailable(outcome.ref)
+                            failedAudio++
+                            if (firstError == null || result.error.severity() > firstError.severity()) {
+                                firstError = result.error
+                            }
                         }
                     }
                 }
             }
-        }
 
-        val refreshed = plan()
-        _status.value = refreshed.toStatus()
-        return MirrorDownloadResult(
-            downloaded = downloaded,
-            failed = failedAudio,
-            blocked = refreshed.missing.isNotEmpty() && !refreshed.canProceed,
-            error = firstError,
-        )
+            val refreshed = plan()
+            _downloads.update { it.copy(running = false, active = emptyList()) }
+            return MirrorDownloadResult(
+                downloaded = downloaded,
+                failed = failedAudio,
+                blocked = refreshed.missing.isNotEmpty() && !refreshed.canProceed,
+                error = firstError,
+            )
+        } finally {
+            _downloads.update { current ->
+                if (current.running || current.active.isNotEmpty()) {
+                    current.copy(running = false, active = emptyList())
+                } else {
+                    current
+                }
+            }
+        }
     }
 
     private suspend fun applyDownloaded(ref: BlobRef) {

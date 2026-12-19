@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.ui
 
 import android.Manifest
+import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,20 +15,34 @@ import androidx.compose.ui.test.performTextInput
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.room3.Room
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.benyamin.lethe.data.db.LetheDatabase
 import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.dao.SyncStateDao
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
 import dev.benyamin.lethe.data.db.entity.SyncStateEntity
+import dev.benyamin.lethe.data.library.LibraryStorage
+import dev.benyamin.lethe.data.sync.BlobDownloader
+import dev.benyamin.lethe.data.sync.BlobUploader
+import dev.benyamin.lethe.data.sync.ConflictRepository
+import dev.benyamin.lethe.data.sync.DownloadQueue
+import dev.benyamin.lethe.data.sync.FreeSpace
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
+import dev.benyamin.lethe.data.sync.MirrorGate
+import dev.benyamin.lethe.data.sync.MirrorManager
 import dev.benyamin.lethe.data.sync.PendingSyncChanges
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.data.sync.ServerUrlSelector
+import dev.benyamin.lethe.data.sync.StoragePreflight
 import dev.benyamin.lethe.data.sync.SyncProgressStore
 import dev.benyamin.lethe.data.sync.SyncStateRepository
 import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.TokenStore
+import dev.benyamin.lethe.data.sync.TransferResult
+import dev.benyamin.lethe.data.sync.UploadQueue
 import dev.benyamin.lethe.data.settings.TransferBlock
 import dev.benyamin.lethe.ui.sync.SyncSetupActions
 import dev.benyamin.lethe.ui.sync.SyncSetupError
@@ -36,6 +51,7 @@ import dev.benyamin.lethe.ui.sync.SyncSetupUiState
 import dev.benyamin.lethe.ui.sync.SyncViewModel
 import dev.benyamin.lethe.ui.theme.LetheTheme
 import dev.benyamin.lethe.util.Clock
+import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -69,6 +85,7 @@ class SyncSetupTest {
     private lateinit var dataStore: TestPreferencesDataStore
     private lateinit var tokens: TestTokenStore
     private lateinit var repository: ServerConfigRepository
+    private lateinit var database: LetheDatabase
     private lateinit var viewModel: SyncViewModel
 
     @Before
@@ -106,6 +123,28 @@ class SyncSetupTest {
             client = OkHttpClient(),
             json = json,
         )
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        database = Room.inMemoryDatabaseBuilder(context, LetheDatabase::class.java).build()
+        val storage = SyncTestStorage(
+            File(context.cacheDir, "sync-setup-test").apply { deleteRecursively() },
+        )
+        val trackDao = database.trackDao()
+        val mirror = MirrorManager(
+            trackDao = trackDao,
+            exclusionDao = database.exclusionDao(),
+            storage = storage,
+            preflight = StoragePreflight(FreeSpace { 1_000_000_000L }),
+            downloads = DownloadQueue(
+                BlobDownloader { hash, _, _ -> TransferResult.Success(hash, 0) },
+            ),
+            gate = MirrorGate { false },
+        )
+        val uploads = UploadQueue(
+            trackDao = trackDao,
+            exclusionDao = database.exclusionDao(),
+            storage = storage,
+            uploader = BlobUploader { hash, _, _ -> TransferResult.Success(hash, 0) },
+        )
         val clock = Clock { 1_700_000_000_000L }
         viewModel = SyncViewModel(
             configRepository = repository,
@@ -113,16 +152,20 @@ class SyncSetupTest {
             selector = ServerUrlSelector(repository, dataStore, clock),
             apiFactory = HttpSyncApiFactory(OkHttpClient(), json),
             syncState = SyncStateRepository(TestSyncStateDao(), clock),
-            conflictDao = TestConflictDao(),
+            conflictRepository = ConflictRepository(TestConflictDao(), trackDao),
             progressStore = SyncProgressStore(dataStore, json, clock),
             pendingChanges = PendingSyncChanges { flowOf(0) },
             syncTrigger = SyncTrigger { _ -> },
+            trackDao = trackDao,
+            mirrorManager = mirror,
+            uploadQueue = uploads,
         )
     }
 
     @After
     fun tearDown() {
         server.close()
+        database.close()
     }
 
     private fun grantLocalNetworkAccess() {
@@ -283,6 +326,15 @@ private class TestTokenStore(var token: String? = null) : TokenStore {
     override suspend fun clear() {
         token = null
     }
+}
+
+private class SyncTestStorage(root: File) : LibraryStorage {
+    override val musicDir: File = File(root, "music").apply { mkdirs() }
+    override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
+
+    override fun fileFor(relativePath: String): File = File(musicDir, relativePath)
+
+    override fun artworkFile(hash: String): File = File(artworkDir, hash)
 }
 
 private class TestSyncStateDao : SyncStateDao {

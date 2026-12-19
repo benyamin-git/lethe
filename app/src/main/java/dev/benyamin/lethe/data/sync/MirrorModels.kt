@@ -18,6 +18,9 @@ data class BlobRef(
     val kind: BlobKind,
     val trackId: String? = null,
     val relativePath: String? = null,
+    val title: String? = null,
+    val artist: String? = null,
+    val album: String? = null,
 )
 
 /**

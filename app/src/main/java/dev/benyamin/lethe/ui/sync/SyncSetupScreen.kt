@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +80,7 @@ fun SyncSetupScreen(
 ) {
     val colors = LocalLetheColors.current
     var dialog by remember { mutableStateOf(SyncDialog.None) }
+    var missingExpanded by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     var pendingNetworkAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var localNetworkDenied by remember { mutableStateOf(false) }
@@ -259,19 +261,52 @@ fun SyncSetupScreen(
                 top = topInset + 8.dp,
                 bottom = 24.dp,
             ),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
+        ) {
+        item(key = "status") {
             SyncStatusCard(state = state)
         }
 
         if (state.progress.running) {
-            item {
-                SyncProgressCard(state.progress)
+            item(key = "progress") {
+                SyncProgressCard(
+                    progress = state.progress,
+                    modifier = Modifier.padding(top = 8.dp),
+                    uploads = state.uploads,
+                )
             }
         }
 
-        item {
+        if (state.downloads.running) {
+            item(key = "downloads") {
+                SyncDownloadCard(
+                    activity = state.downloads,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+
+        if (state.configured && state.conflicts.isNotEmpty()) {
+            item(key = "conflicts") {
+                SyncConflictsSection(
+                    conflicts = state.conflicts,
+                    onReviewAll = actions.openConflicts,
+                    onOpen = actions.openConflict,
+                )
+            }
+        }
+
+        if (state.configured && !state.authRevoked &&
+            (state.missing.isNotEmpty() || state.localTracks > 0 ||
+                state.status?.online == true)
+        ) {
+            syncMissingItems(
+                state = state,
+                expanded = missingExpanded,
+                onToggleExpanded = { missingExpanded = !missingExpanded },
+            )
+        }
+
+        item(key = "server-section") {
             SettingsSection(title = stringResource(R.string.sync_section_server)) {
                 SettingsRow(
                     title = state.serverName.ifBlank {
@@ -340,7 +375,7 @@ fun SyncSetupScreen(
             }
         }
 
-        item {
+        item(key = "urls") {
             SettingsSection(title = stringResource(R.string.sync_urls)) {
                 Text(
                     text = stringResource(R.string.sync_urls_note),
@@ -371,14 +406,17 @@ fun SyncSetupScreen(
             }
         }
 
-        item {
-            AddUrlRow(onClick = { dialog = SyncDialog.Url })
+        item(key = "add-url") {
+            AddUrlRow(
+                onClick = { dialog = SyncDialog.Url },
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
 
         if (state.insecureHttp) {
-            item {
+            item(key = "insecure") {
                 Row(
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SyncChip(
@@ -390,7 +428,7 @@ fun SyncSetupScreen(
             }
         }
 
-        item {
+        item(key = "actions") {
             SyncActions(
                 state = state,
                 actions = actions.copy(
@@ -402,7 +440,7 @@ fun SyncSetupScreen(
         }
 
         state.error?.let { error ->
-            item {
+            item(key = "error") {
                 Text(
                     text = error.message(),
                     style = MaterialTheme.typography.bodyMedium,
@@ -426,6 +464,7 @@ private fun SyncHeaderChip(state: SyncSetupUiState) {
         online = state.status?.online == true,
         progress = state.progress,
         pendingChanges = state.pendingChanges,
+        downloading = state.downloads.running,
     )
     val (text, color) = when (kind) {
         SyncStatusKind.Reconnect -> stringResource(R.string.sync_status_reconnect) to colors.loss
@@ -444,11 +483,14 @@ private fun SyncHeaderChip(state: SyncSetupUiState) {
 }
 
 @Composable
-private fun AddUrlRow(onClick: () -> Unit) {
+private fun AddUrlRow(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalLetheColors.current
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
             .glassField(RoundedCornerShape(12.dp), showBorder = false)

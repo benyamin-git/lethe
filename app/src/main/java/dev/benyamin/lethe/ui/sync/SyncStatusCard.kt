@@ -138,6 +138,25 @@ fun SyncStatusCard(
 
         if (state.configured) {
             HorizontalDivider(color = colors.outlineSoft)
+            if (status.serverTracks > 0 || status.serverPlaylists > 0) {
+                Text(
+                    text = metaLine(
+                        pluralStringResource(
+                            R.plurals.sync_server_tracks,
+                            status.serverTracks,
+                            status.serverTracks,
+                        ),
+                        pluralStringResource(
+                            R.plurals.sync_server_playlists,
+                            status.serverPlaylists,
+                            status.serverPlaylists,
+                        ),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    modifier = Modifier.testTag("sync-status-library"),
+                )
+            }
             Row(modifier = Modifier.fillMaxWidth()) {
                 StatusStat(
                     label = stringResource(R.string.sync_status_storage),
@@ -147,6 +166,7 @@ fun SyncStatusCard(
                 StatusStat(
                     label = stringResource(R.string.sync_status_conflicts),
                     value = status.conflictCount.toString(),
+                    valueColor = if (status.conflictCount > 0) colors.warning else null,
                     modifier = Modifier.weight(1f).testTag("sync-status-conflicts"),
                 )
             }
@@ -159,6 +179,7 @@ private fun StatusStat(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    valueColor: Color? = null,
 ) {
     val colors = LocalLetheColors.current
 
@@ -171,7 +192,7 @@ private fun StatusStat(
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurface,
+            color = valueColor ?: colors.onSurface,
         )
     }
 }

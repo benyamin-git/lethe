@@ -12,6 +12,33 @@ sealed interface TransferResult {
 /** Size of a published blob, from the server's HEAD response. */
 data class BlobHead(val size: Long)
 
+/**
+ * One transfer currently in flight. Lives in memory only; the server page
+ * shows it while a sync or mirror pass is running.
+ */
+data class ActiveTransfer(
+    val key: String,
+    val hash: String,
+    val kind: BlobKind,
+    val title: String,
+    val artist: String? = null,
+    val album: String? = null,
+    val trackId: String? = null,
+    val bytesDone: Long = 0L,
+    val bytesTotal: Long = 0L,
+)
+
+/** Observable state of one upload or download pass. */
+data class TransferActivity(
+    val running: Boolean = false,
+    val active: List<ActiveTransfer> = emptyList(),
+    val filesTotal: Int = 0,
+    val filesDone: Int = 0,
+    val filesFailed: Int = 0,
+    val bytesTotal: Long = 0L,
+    val bytesDone: Long = 0L,
+)
+
 @Serializable
 data class UploadSession(
     @SerialName("upload_id") val uploadId: String?,

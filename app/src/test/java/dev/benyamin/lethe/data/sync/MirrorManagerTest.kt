@@ -6,6 +6,9 @@ import dev.benyamin.lethe.data.db.entity.ExclusionEntity
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.data.trackEntity
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,12 +49,13 @@ class MirrorManagerTest {
     @Test
     fun missingAudioAndArtworkArePlanned() = runBlocking {
         trackDao.upsert(
-            trackEntity(id = "track-1").copy(
-                blobHash = HASH_A,
-                fileSize = 1_024,
-                artworkHash = HASH_ART,
-                filePath = "",
-            ),
+            trackEntity(id = "track-1", title = "Nightfall", artist = "Aria Dial")
+                .copy(
+                    blobHash = HASH_A,
+                    fileSize = 1_024,
+                    artworkHash = HASH_ART,
+                    filePath = "",
+                ),
         )
 
         val plan = mirror.plan()
@@ -62,9 +66,73 @@ class MirrorManagerTest {
         assertEquals(1_024L, audio.size)
         assertEquals("track-1", audio.trackId)
         assertEquals("Root/track-1.flac", audio.relativePath)
+        assertEquals("Nightfall", audio.title)
+        assertEquals("Aria Dial", audio.artist)
         val artwork = plan.missing.single { ref -> ref.kind == BlobKind.Artwork }
         assertEquals(HASH_ART, artwork.hash)
         assertEquals(1_024L, plan.bytesNeeded)
+        assertEquals("Nightfall", artwork.title)
+        assertEquals("Aria Dial", artwork.artist)
+        assertEquals(plan.missing, mirror.missing.value)
+    }
+
+    @Test
+    fun aLiveDownloadExposesActiveFileAndProgress() = runBlocking {
+        trackDao.upsert(
+            trackEntity(id = "track-1", title = "Nightfall", artist = "Aria Dial")
+                .copy(
+                    blobHash = HASH_A,
+                    fileSize = 4,
+                    artworkHash = null,
+                    filePath = "",
+                    relativePath = "Root/song.flac",
+                ),
+        )
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val liveMirror = MirrorManager(
+            trackDao = trackDao,
+            exclusionDao = exclusions,
+            storage = storage,
+            preflight = StoragePreflight(FreeSpace { freeBytes }),
+            downloads = DownloadQueue(
+                BlobDownloader { hash, destination, onProgress ->
+                    onProgress(2, 4)
+                    started.complete(Unit)
+                    release.await()
+                    destination.parentFile?.mkdirs()
+                    destination.writeBytes(byteArrayOf(1, 2, 3, 4))
+                    TransferResult.Success(hash, 4)
+                },
+            ),
+            gate = MirrorGate { true },
+        )
+
+        val plan = liveMirror.plan()
+        val job = launch { liveMirror.download(plan) }
+        started.await()
+        val mid = liveMirror.downloads.first { activity ->
+            activity.active.any { transfer -> transfer.hash == HASH_A && transfer.bytesDone == 2L }
+        }
+
+        assertTrue(mid.running)
+        assertEquals(1, mid.filesTotal)
+        assertEquals(0, mid.filesDone)
+        assertEquals(4L, mid.bytesTotal)
+        assertEquals(2L, mid.bytesDone)
+        assertEquals("Nightfall", mid.active.single().title)
+        assertEquals("Aria Dial", mid.active.single().artist)
+
+        release.complete(Unit)
+        job.join()
+
+        val after = liveMirror.downloads.value
+        assertFalse(after.running)
+        assertTrue(after.active.isEmpty())
+        assertEquals(1, after.filesDone)
+        assertEquals(0, after.filesFailed)
+        assertEquals(4L, after.bytesDone)
+        assertTrue(liveMirror.missing.value.isEmpty())
     }
 
     @Test

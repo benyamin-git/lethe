@@ -54,8 +54,10 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   Keystore-backed device token, revision-based pulls/pushes, conflict records,
   a full-mirror download queue and resumable blob transfers. The current pass
   writes its phase, file and byte counters to the `sync` DataStore so progress
-  survives the app being closed. The track payload carries the favourite flag,
-  so it follows the same revision rules and appears in the conflict inbox.
+  survives the app being closed; per-file upload/download activity and the
+  missing-blob plan stay in memory and feed the server page's live indicators.
+  The track payload carries the favourite flag, so it follows the same revision
+  rules and appears in the conflict inbox.
 - `playback/` wraps Media3 ExoPlayer and a `MediaSessionService`; the queue,
   position, shuffle and repeat state survive process death. Bottom destinations
   are Library, Queue, Playing (the Now Playing page), Stats and Settings (Now

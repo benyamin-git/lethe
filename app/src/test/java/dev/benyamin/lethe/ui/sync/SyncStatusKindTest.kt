@@ -48,6 +48,20 @@ class SyncStatusKindTest {
     }
 
     @Test
+    fun aLiveMirrorDownloadShowsSyncing() {
+        val kind = syncStatusKind(
+            configured = true,
+            authRevoked = false,
+            online = true,
+            progress = SyncProgress(outcome = SyncOutcome.Success),
+            pendingChanges = 0,
+            downloading = true,
+        )
+
+        assertEquals(SyncStatusKind.Syncing, kind)
+    }
+
+    @Test
     fun reachableWithoutASuccessfulRunIsNotSynced() {
         val kind = syncStatusKind(
             configured = true,

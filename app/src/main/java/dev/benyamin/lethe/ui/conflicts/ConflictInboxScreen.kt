@@ -128,12 +128,7 @@ private fun ConflictRow(
             },
         )
     }
-    val type = stringResource(
-        when (conflict.type) {
-            ConflictType.Track -> R.string.conflicts_track_type
-            ConflictType.Playlist -> R.string.conflicts_playlist_type
-        },
-    )
+    val type = conflictTypeLabel(conflict.type)
     val summary = conflictSummary(conflict)
 
     Row(
@@ -193,7 +188,15 @@ private fun ConflictRow(
 }
 
 @Composable
-private fun conflictSummary(conflict: ConflictUi): String = when {
+internal fun conflictTypeLabel(type: ConflictType): String = stringResource(
+    when (type) {
+        ConflictType.Track -> R.string.conflicts_track_type
+        ConflictType.Playlist -> R.string.conflicts_playlist_type
+    },
+)
+
+@Composable
+internal fun conflictSummary(conflict: ConflictUi): String = when {
     conflict.serverDeleted && !conflict.mineDeleted ->
         stringResource(R.string.conflicts_deleted_elsewhere)
     conflict.mineDeleted -> stringResource(R.string.conflicts_deleted_here)

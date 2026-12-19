@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -26,13 +27,18 @@ import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.SyncPhase
 import dev.benyamin.lethe.data.sync.SyncProgress
+import dev.benyamin.lethe.data.sync.TransferActivity
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.glassPanel
 import dev.benyamin.lethe.util.FileSize
 
 /** Live sync progress, shown on Home and in the Sync screen. */
 @Composable
-fun SyncProgressCard(progress: SyncProgress, modifier: Modifier = Modifier) {
+fun SyncProgressCard(
+    progress: SyncProgress,
+    modifier: Modifier = Modifier,
+    uploads: TransferActivity = TransferActivity(),
+) {
     val colors = LocalLetheColors.current
     val fraction = if (progress.bytesTotal > 0) {
         (progress.bytesDone.toFloat() / progress.bytesTotal).coerceIn(0f, 1f)
@@ -122,6 +128,12 @@ fun SyncProgressCard(progress: SyncProgress, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
+        }
+        if (uploads.active.isNotEmpty()) {
+            HorizontalDivider(color = colors.outlineSoft)
+            uploads.active.forEach { transfer ->
+                TransferProgressRow(transfer, uploading = true)
+            }
         }
     }
 }

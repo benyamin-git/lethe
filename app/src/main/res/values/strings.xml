@@ -136,6 +136,49 @@
     <string name="sync_status_conflicts">Conflicts</string>
     <string name="sync_status_last_result_partial">The last sync did not finish</string>
     <string name="sync_status_last_result_failed">The last sync failed</string>
+    <plurals name="sync_server_tracks">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+    <plurals name="sync_server_playlists">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+    <string name="sync_conflicts_review_all">Review all</string>
+    <string name="sync_download_title">Downloading from server</string>
+    <string name="sync_transfer_percent">%1$d%%</string>
+    <string name="sync_transfer_failed">%1$d failed</string>
+    <string name="sync_transfer_audio">Audio file</string>
+    <string name="sync_transfer_artwork">Cover art</string>
+    <string name="sync_transfer_starting">Starting…</string>
+    <string name="sync_missing_title">Missing on this device</string>
+    <string name="sync_missing_comparison">Server %1$s · This device %2$s</string>
+    <string name="sync_missing_empty">Everything on the server is on this device.</string>
+    <string name="sync_missing_cover">Cover art</string>
+    <string name="sync_missing_unknown_track">Unknown track</string>
+    <string name="sync_missing_state_downloading">Downloading %1$d%%</string>
+    <string name="sync_missing_state_starting">Downloading…</string>
+    <string name="sync_missing_state_queued">Queued</string>
+    <string name="sync_missing_state_waiting">Waiting</string>
+    <string name="sync_missing_state_blocked">No space</string>
+    <string name="sync_missing_show_all">Show all</string>
+    <string name="sync_missing_show_less">Show less</string>
+    <plurals name="sync_missing_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <plurals name="sync_missing_summary">
+        <item quantity="one">%1$d file from the server is not on this device yet (%2$s).</item>
+        <item quantity="other">%1$d files from the server are not on this device yet (%2$s).</item>
+    </plurals>
+    <plurals name="sync_missing_summary_no_size">
+        <item quantity="one">%1$d file from the server is not on this device yet.</item>
+        <item quantity="other">%1$d files from the server are not on this device yet.</item>
+    </plurals>
+    <plurals name="sync_missing_pull_hint">
+        <item quantity="one">%1$d track on the server is not in this device\'s library yet. Run Sync now to pull it.</item>
+        <item quantity="other">%1$d tracks on the server are not in this device\'s library yet. Run Sync now to pull them.</item>
+    </plurals>
     <string name="sync_notification_title">Syncing library</string>
     <string name="sync_channel_name">Sync</string>
     <string name="sync_channel_description">Library sync progress</string>
