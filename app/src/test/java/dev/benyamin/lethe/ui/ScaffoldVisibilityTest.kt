@@ -38,6 +38,7 @@ class ScaffoldVisibilityTest {
         Destination.NetworkSettings.route,
         Destination.Data.route,
         Destination.About.route,
+        Destination.Download.route,
     )
 
     private val detailRoutes = parameterisedDetailRoutes + staticDetailRoutes

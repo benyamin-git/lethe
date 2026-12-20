@@ -38,6 +38,8 @@ import dev.benyamin.lethe.ui.detail.AlbumViewModel
 import dev.benyamin.lethe.ui.detail.ArtistScreen
 import dev.benyamin.lethe.ui.detail.ArtistViewModel
 import dev.benyamin.lethe.ui.detail.DetailActions
+import dev.benyamin.lethe.ui.download.DownloadScreen
+import dev.benyamin.lethe.ui.download.DownloadViewModel
 import dev.benyamin.lethe.ui.detail.FolderScreen
 import dev.benyamin.lethe.ui.detail.FolderViewModel
 import dev.benyamin.lethe.ui.detail.GenreScreen
@@ -162,6 +164,11 @@ fun LetheNavHost(
                     },
                     openSearch = {
                         navController.navigate(Destination.Search.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    openDownload = {
+                        navController.navigate(Destination.Download.route) {
                             launchSingleTop = true
                         }
                     },
@@ -317,6 +324,17 @@ fun LetheNavHost(
                     toggleFavourite = onToggleFavourite,
                 ),
                 onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Destination.Download.route) {
+            val viewModel: DownloadViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+
+            DownloadScreen(
+                state = state,
+                actions = viewModel.actions.copy(
+                    back = { navController.popBackStack() },
+                ),
             )
         }
         composable(Destination.Stats.route) {

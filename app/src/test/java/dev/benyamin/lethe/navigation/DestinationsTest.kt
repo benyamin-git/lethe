@@ -12,4 +12,9 @@ class DestinationsTest {
             topLevelDestinations.map { destination -> destination.route },
         )
     }
+
+    @Test
+    fun downloadPageHasItsOwnRouteOutsideTheBottomBar() {
+        assertEquals("download", Destination.Download.route)
+    }
 }

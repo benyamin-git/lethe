@@ -13,6 +13,10 @@ sealed interface Destination {
         override val route = "search"
     }
 
+    data object Download : Destination {
+        override val route = "download"
+    }
+
     data object Stats : Destination {
         override val route = "stats"
     }

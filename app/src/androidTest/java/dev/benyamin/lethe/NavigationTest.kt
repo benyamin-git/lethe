@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -75,6 +76,33 @@ class NavigationTest {
         compose.onNodeWithTag("nav-library").performClick()
         compose.onNodeWithTag("library-screen").assertExists()
 
+        listOf(
+            "nav-library",
+            "nav-queue",
+            "nav-now-playing",
+            "nav-stats",
+            "nav-settings",
+        ).forEach { tag -> compose.onNodeWithTag(tag).assertExists() }
+    }
+
+    @Test
+    fun downloadIconOpensPageWithBackAndKeepsFiveBottomDestinations() {
+        compose.setContent { LetheRoot() }
+
+        compose.onNodeWithTag("library-download").assertExists().performClick()
+        compose.onNodeWithTag("download-screen").assertExists()
+        compose.onNodeWithTag("download-back").assertExists()
+        compose.onNodeWithText("Download").assertExists()
+        listOf(
+            "nav-library",
+            "nav-queue",
+            "nav-now-playing",
+            "nav-stats",
+            "nav-settings",
+        ).forEach { tag -> compose.onNodeWithTag(tag).assertDoesNotExist() }
+
+        compose.onNodeWithTag("download-back").performClick()
+        compose.onNodeWithTag("library-screen").assertExists()
         listOf(
             "nav-library",
             "nav-queue",

@@ -81,6 +81,7 @@ data class LibraryActions(
     val openFolder: (String) -> Unit,
     val openStats: () -> Unit,
     val openSearch: () -> Unit,
+    val openDownload: () -> Unit = {},
     val openConflicts: () -> Unit,
     val setSongSort: (SongSort) -> Unit,
     val setSongFilter: (SongFilter) -> Unit,

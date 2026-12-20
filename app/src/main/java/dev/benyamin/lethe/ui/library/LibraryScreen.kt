@@ -82,6 +82,17 @@ fun LibraryScreen(
                     .semantics { heading() },
             )
             IconButton(
+                onClick = actions.openDownload,
+                modifier = Modifier.testTag("library-download"),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_download),
+                    contentDescription = stringResource(R.string.download_title),
+                    tint = colors.onSurface,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            IconButton(
                 onClick = actions.openSearch,
                 modifier = Modifier.testTag("library-search"),
             ) {
