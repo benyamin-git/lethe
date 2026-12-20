@@ -15,7 +15,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AudioConverterTest {
 
-    private val context = InstrumentationRegistry.getInstrumentation().context
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
 
     @Test
     fun convertsWavToMp3M4aOpusAndOriginalFallback() = runBlocking {
@@ -25,7 +26,7 @@ class AudioConverterTest {
         }
         try {
             val source = File(root, "sample.wav")
-            context.assets.open("audio/sample.wav").use { input ->
+            instrumentation.context.assets.open("audio/sample.wav").use { input ->
                 source.outputStream().use { output -> input.copyTo(output) }
             }
             val converter = FfmpegKitConverter()
