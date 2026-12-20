@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.data.download
 
 import dev.benyamin.lethe.data.FakeExclusionDao
+import dev.benyamin.lethe.data.FakeDownloadDao
 import dev.benyamin.lethe.data.FakeFolderDao
 import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.artwork.ArtworkProcessor
