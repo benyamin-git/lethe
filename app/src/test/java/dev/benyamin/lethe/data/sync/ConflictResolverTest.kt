@@ -76,6 +76,7 @@ class ConflictResolverTest {
         blobHash = "local-blob",
         artworkHash = "local-art",
         favourite = true,
+        youtubeId = "local-youtube",
     )
 
     private val server = mine.copy(
@@ -88,6 +89,7 @@ class ConflictResolverTest {
         blobHash = "server-blob",
         artworkHash = "server-art",
         favourite = false,
+        youtubeId = "server-youtube",
     )
 
     @Test
@@ -118,12 +120,14 @@ class ConflictResolverTest {
             assertEquals("server-blob", payload.blobHash)
             assertEquals(200_000L, payload.durationMs)
             assertFalse(payload.favourite)
+            assertEquals("local-youtube", payload.youtubeId)
 
             val stored = tracks.storedById.getValue(TRACK_ID)
             assertEquals("Local Title", stored.title)
             assertEquals("server-blob", stored.downloadHash)
             assertEquals("blob-track-1", stored.blobHash)
             assertFalse(stored.favourite)
+            assertEquals("local-youtube", stored.youtubeId)
             assertEquals(10L, stored.baseRevision)
             assertTrue(conflicts.rows.isEmpty())
         }
@@ -145,7 +149,35 @@ class ConflictResolverTest {
             assertEquals("server-blob", stored.downloadHash)
             assertEquals("blob-track-1", stored.blobHash)
             assertEquals("/music/track-1.flac", stored.filePath)
+            assertEquals("server-youtube", stored.youtubeId)
             assertEquals(9L, stored.baseRevision)
+            assertTrue(conflicts.rows.isEmpty())
+        }
+    }
+
+    @Test
+    fun perFieldChoiceKeepsServerYoutubeIdWhenLocalHasNone(): Unit = runBlocking {
+        val pusher = RecordingPusher()
+        resolver(pusher).also { resolver ->
+            conflicts.insert(
+                conflict(
+                    payload = json.encodeToJsonElement(mine.copy(youtubeId = null)),
+                    serverChange = serverChange(server.copy(youtubeId = "server-youtube")),
+                ),
+            )
+            tracks.upsert(trackEntity(id = TRACK_ID, title = "Local Title"))
+
+            val result = resolver.resolve(CONFLICT_ID, Resolution.PerField(emptyMap()))
+
+            assertEquals(ResolutionResult.Resolved, result)
+            val payload = json.decodeFromJsonElement<TrackPayload>(
+                pusher.pushed.single().payload!!,
+            )
+            assertEquals("server-youtube", payload.youtubeId)
+            assertEquals(
+                "server-youtube",
+                tracks.storedById.getValue(TRACK_ID).youtubeId,
+            )
             assertTrue(conflicts.rows.isEmpty())
         }
     }

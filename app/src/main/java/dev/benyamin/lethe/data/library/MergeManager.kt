@@ -121,6 +121,7 @@ class MergeManager @Inject constructor(
             MergeSide.Loser -> loser
         }
         return survivor.copy(
+            youtubeId = survivor.youtubeId ?: loser.youtubeId,
             title = metadata.title,
             artist = metadata.artist,
             album = metadata.album,
@@ -209,5 +210,6 @@ class MergeManager @Inject constructor(
         blobHash = blobHash,
         artworkHash = artworkHash,
         favourite = favourite,
+        youtubeId = youtubeId,
     )
 }

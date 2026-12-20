@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +52,7 @@ class AppDataArchiveTest {
             dirty = false,
             updatedAt = 1_500L,
             favourite = true,
+            youtubeId = "dQw4w9WgXcQ",
         )
         val tombstone = trackEntity(id = "track-2", filePath = "").copy(
             deletedAt = 1_700L,
@@ -163,7 +165,7 @@ class AppDataArchiveTest {
     fun incompatibleVersionIsRejectedBeforeAnythingChanges() = runBlocking {
         val bytes = zipOf(
             mapOf(
-                "manifest.json" to manifestJson(version = 3),
+                "manifest.json" to manifestJson(version = 4),
             ),
         )
         val target = FakeArchiveStore().apply {
@@ -213,6 +215,46 @@ class AppDataArchiveTest {
 
         assertTrue(result is RestoreResult.Success)
         assertFalse(target.tracks.single().favourite)
+    }
+
+    @Test
+    fun aVersionTwoArchiveImportsTracksWithoutYoutubeId() = runBlocking {
+        val tracksJson = """
+            [{
+              "id": "old",
+              "title": "Old Song",
+              "artist": "Artist",
+              "album": "Album",
+              "albumArtist": "Artist",
+              "durationMs": 1000,
+              "format": "mp3",
+              "relativePath": "Root/old.mp3",
+              "fileSize": 1,
+              "importedAt": 1,
+              "addedAt": 1,
+              "updatedAt": 1,
+              "dirty": false,
+              "favourite": true
+            }]
+        """.trimIndent().encodeToByteArray()
+        val bytes = zipOf(
+            mapOf(
+                "manifest.json" to manifestJson(version = 2),
+                "tracks.json" to tracksJson,
+                "playlists.json" to "[]".encodeToByteArray(),
+                "play_events.json" to "[]".encodeToByteArray(),
+                "settings.json" to "[]".encodeToByteArray(),
+            ),
+        )
+        val target = FakeArchiveStore()
+
+        val result = AppDataArchive(target, clock)
+            .importFrom({ ByteArrayInputStream(bytes) })
+
+        assertTrue(result is RestoreResult.Success)
+        val restored = target.tracks.single()
+        assertTrue(restored.favourite)
+        assertNull(restored.youtubeId)
     }
 
     @Test

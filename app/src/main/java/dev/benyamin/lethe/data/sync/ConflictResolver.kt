@@ -93,12 +93,21 @@ class ConflictResolver @Inject constructor(
         parsed: ParsedConflict,
         mine: TrackPayload,
         resolution: Resolution,
-    ): TrackPayload? = when (resolution) {
-        Resolution.KeepAllServer -> parsed.serverTrack
-        Resolution.KeepAllMine, Resolution.RestoreTrack -> mine
-        is Resolution.KeepOrder -> mine
-        is Resolution.PerField -> mergeTrack(mine, parsed.serverTrack, resolution.choices)
-        Resolution.ConfirmDeletion -> null
+    ): TrackPayload? {
+        val server = parsed.serverTrack
+        return when (resolution) {
+            Resolution.KeepAllServer -> server?.copy(
+                youtubeId = server.youtubeId ?: mine.youtubeId,
+            )
+            Resolution.KeepAllMine, Resolution.RestoreTrack -> mine.copy(
+                youtubeId = mine.youtubeId ?: server?.youtubeId,
+            )
+            is Resolution.KeepOrder -> mine.copy(
+                youtubeId = mine.youtubeId ?: server?.youtubeId,
+            )
+            is Resolution.PerField -> mergeTrack(mine, server, resolution.choices)
+            Resolution.ConfirmDeletion -> null
+        }
     }
 
     private fun mergeTrack(
@@ -112,6 +121,7 @@ class ConflictResolver @Inject constructor(
         fun String.serverChosen(): Boolean = choices[this] == FieldChoice.Server
 
         var target = mine.copy(
+            youtubeId = mine.youtubeId ?: server?.youtubeId,
             title = if ("title".serverChosen()) server.title else mine.title,
             artist = if ("artist".serverChosen()) server.artist else mine.artist,
             album = if ("album".serverChosen()) server.album else mine.album,
@@ -221,7 +231,11 @@ class ConflictResolver @Inject constructor(
                 ?: return ResolutionResult.Failure(
                     SyncError.InvalidResponse("The server change had no track fields"),
                 )
-            applyTrackTarget(parsed, payload, change.revision)
+            applyTrackTarget(
+                parsed,
+                payload.copy(youtubeId = payload.youtubeId ?: parsed.mineTrack?.youtubeId),
+                change.revision,
+            )
         }
         clearConflicts(parsed)
         return ResolutionResult.Resolved

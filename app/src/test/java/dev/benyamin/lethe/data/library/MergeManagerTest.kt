@@ -70,11 +70,13 @@ class MergeManagerTest {
         assertEquals("Lossy", payload.track.artist)
         assertEquals("survivor-blob", payload.track.blobHash)
         assertEquals(111L, payload.track.fileSize)
+        assertEquals("survivor-yt", payload.track.youtubeId)
 
         val survivor = tracks.storedById.getValue(SURVIVOR_ID)
         assertEquals("Loser Title", survivor.title)
         assertEquals("Lossy", survivor.artist)
         assertEquals("survivor-blob", survivor.blobHash)
+        assertEquals("survivor-yt", survivor.youtubeId)
         assertEquals(SURVIVOR_ID, survivor.id)
         assertEquals(11L, survivor.baseRevision)
         assertFalse(survivor.dirty)
@@ -93,6 +95,27 @@ class MergeManagerTest {
             events.events.single().trackId,
         )
         assertEquals(listOf("loser-blob"), trash.inserted.map { row -> row.hash })
+    }
+
+    @Test
+    fun mergeCarriesLoserYoutubeIdWhenSurvivorHasNone(): Unit = runBlocking {
+        val pusher = RecordingPusher()
+        seedPair()
+        tracks.upsert(tracks.storedById.getValue(SURVIVOR_ID).copy(youtubeId = null))
+
+        val result = manager(pusher).merge(
+            MergeChoice(
+                survivorId = SURVIVOR_ID,
+                loserId = LOSER_ID,
+                keepMetadataFrom = MergeSide.Survivor,
+                keepBlobFrom = MergeSide.Survivor,
+            ),
+        )
+
+        assertEquals(MergeResult.Success(SURVIVOR_ID, 11L), result)
+        val payload = json.decodeFromJsonElement<MergePayload>(pusher.pushed.single().payload!!)
+        assertEquals("loser-yt", payload.track.youtubeId)
+        assertEquals("loser-yt", tracks.storedById.getValue(SURVIVOR_ID).youtubeId)
     }
 
     @Test
@@ -264,6 +287,7 @@ class MergeManagerTest {
                     relativePath = "Root/survivor.flac",
                     format = "flac",
                     durationMs = 200_000L,
+                    youtubeId = "survivor-yt",
                 ),
         )
         tracks.upsert(
@@ -277,6 +301,7 @@ class MergeManagerTest {
                     relativePath = "Root/loser.mp3",
                     format = "mp3",
                     durationMs = 180_000L,
+                    youtubeId = "loser-yt",
                 ),
         )
         playlists.items[PLAYLIST_ID] = mutableListOf(

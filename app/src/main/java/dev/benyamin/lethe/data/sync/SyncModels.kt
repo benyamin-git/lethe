@@ -79,6 +79,7 @@ data class TrackPayload(
     @SerialName("blob_hash") val blobHash: String? = null,
     @SerialName("artwork_hash") val artworkHash: String? = null,
     @SerialName("favourite") val favourite: Boolean = false,
+    @SerialName("youtube_id") val youtubeId: String? = null,
 )
 
 @Serializable

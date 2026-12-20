@@ -17,6 +17,7 @@ fun trackEntity(
     addedAt: Long = 1_000L,
     durationMs: Long = 180_000L,
     artworkHash: String? = null,
+    youtubeId: String? = null,
 ): TrackEntity = TrackEntity(
     id = id,
     title = title,
@@ -46,6 +47,7 @@ fun trackEntity(
     baseRevision = null,
     dirty = true,
     deletedAt = null,
+    youtubeId = youtubeId,
 )
 
 fun trackRecord(

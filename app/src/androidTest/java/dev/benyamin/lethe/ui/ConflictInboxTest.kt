@@ -400,6 +400,7 @@ class ConflictInboxTest {
         fileSize = 1_000,
         blobHash = "blob-mine",
         artworkHash = null,
+        youtubeId = null,
     )
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.scrollDetailTo(tag: String) {

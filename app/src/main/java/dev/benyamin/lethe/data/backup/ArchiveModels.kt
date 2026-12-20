@@ -7,7 +7,7 @@ import dev.benyamin.lethe.data.db.entity.TrackEntity
 import kotlinx.serialization.Serializable
 
 const val APP_DATA_FORMAT = "lethe-app-data"
-const val APP_DATA_VERSION = 2
+const val APP_DATA_VERSION = 3
 
 /** The only metadata a person needs to understand an archive at a glance. */
 @Serializable
@@ -50,6 +50,7 @@ data class ArchiveTrack(
     val deletedAt: Long? = null,
     val downloadHash: String? = null,
     val favourite: Boolean = false,
+    val youtubeId: String? = null,
 )
 
 @Serializable
@@ -229,6 +230,7 @@ internal fun TrackEntity.toArchive(): ArchiveTrack = ArchiveTrack(
     deletedAt = deletedAt,
     downloadHash = downloadHash,
     favourite = favourite,
+    youtubeId = youtubeId,
 )
 
 /**
@@ -267,6 +269,7 @@ internal fun ArchiveTrack.toEntity(filePath: String): TrackEntity = TrackEntity(
     deletedAt = deletedAt,
     downloadHash = downloadHash,
     favourite = favourite,
+    youtubeId = youtubeId,
 )
 
 internal fun PlaylistEntity.toArchive(

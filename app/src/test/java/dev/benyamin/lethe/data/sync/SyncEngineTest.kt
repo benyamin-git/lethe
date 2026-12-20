@@ -391,6 +391,57 @@ class SyncEngineTest {
     }
 
     @Test
+    fun youtubeIdIsPushedAndAppliedFromTheServer() = runBlocking {
+        val localId = UUID.randomUUID().toString()
+        tracks.storedById[localId] = trackEntity(id = localId, title = "Local Download")
+            .copy(updatedAt = 100, baseRevision = 0, youtubeId = "local-youtube-id")
+        val remoteId = UUID.randomUUID().toString()
+        val remotePayload = mutations.trackPayload(
+            trackEntity(id = remoteId, title = "Remote Download").copy(
+                blobHash = "d".repeat(64),
+                dirty = false,
+                youtubeId = "remote-youtube-id",
+            ),
+        )
+        val api = FakeSyncApi(
+            pullHandler = { _, _ ->
+                PullResponse(
+                    changes = listOf(
+                        Change(
+                            entityType = EntityType.Track,
+                            entityId = remoteId,
+                            revision = 5,
+                            track = remotePayload,
+                        ),
+                    ),
+                    nextCursor = 5,
+                    hasMore = false,
+                )
+            },
+        )
+        api.pushHandler = { batch ->
+            PushResponse(
+                batch.map { mutation ->
+                    MutationResult(
+                        mutationId = mutation.mutationId,
+                        status = MutationStatus.Applied,
+                        revision = 6,
+                    )
+                },
+            )
+        }
+        factory.apiForUrl = { api }
+
+        assertEquals(SyncResult.Success(pulled = 1, pushed = 1), engine.sync())
+
+        val pushed = json.decodeFromJsonElement<TrackPayload>(
+            api.pushes.single().single().payload!!,
+        )
+        assertEquals("local-youtube-id", pushed.youtubeId)
+        assertEquals("remote-youtube-id", tracks.storedById.getValue(remoteId).youtubeId)
+    }
+
+    @Test
     fun conflictIsStoredAndTheLocalRowStaysDirty() = runBlocking {
         val localId = UUID.randomUUID().toString()
         tracks.storedById[localId] = trackEntity(id = localId, title = "Local")
