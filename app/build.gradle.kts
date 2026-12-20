@@ -155,7 +155,7 @@ chaquopy {
 }
 
 val buildQuickJs = tasks.register<Exec>("buildQuickJs") {
-    val ndkDir = android.sdkComponents.ndkDirectory.get().asFile
+    val ndkDir = androidComponents.sdkComponents.ndkDirectory.get().asFile
     val script = rootProject.layout.projectDirectory.file("scripts/build-quickjs-android.sh")
     val outDir = layout.buildDirectory.dir("generated/quickjs")
     inputs.dir(rootProject.layout.projectDirectory.dir("third_party/quickjs-ng"))
