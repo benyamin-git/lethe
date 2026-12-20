@@ -11,6 +11,8 @@ import dev.benyamin.lethe.data.download.OkHttpThumbnailFetcher
 import dev.benyamin.lethe.data.download.PreviewEngine
 import dev.benyamin.lethe.data.download.ThumbnailFetcher
 import dev.benyamin.lethe.data.download.TrackDownloadEngine
+import dev.benyamin.lethe.work.DownloadScheduler
+import dev.benyamin.lethe.work.WorkManagerDownloadScheduler
 import javax.inject.Singleton
 
 @Module
@@ -32,4 +34,10 @@ abstract class DownloadModule {
     @Binds
     @Singleton
     abstract fun bindThumbnailFetcher(fetcher: OkHttpThumbnailFetcher): ThumbnailFetcher
+
+    @Binds
+    @Singleton
+    abstract fun bindDownloadScheduler(
+        scheduler: WorkManagerDownloadScheduler,
+    ): DownloadScheduler
 }

@@ -11,12 +11,17 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-@Singleton
-class DownloadScheduler @Inject constructor(
-    @ApplicationContext private val context: Context,
-) {
+interface DownloadScheduler {
+    fun enqueue()
+    fun cancel()
+}
 
-    fun enqueue() {
+@Singleton
+class WorkManagerDownloadScheduler @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : DownloadScheduler {
+
+    override fun enqueue() {
         WorkManager.getInstance(context).enqueueUniqueWork(
             WORK_NAME,
             ExistingWorkPolicy.KEEP,
@@ -24,7 +29,7 @@ class DownloadScheduler @Inject constructor(
         )
     }
 
-    fun cancel() {
+    override fun cancel() {
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
     }
 
