@@ -3,8 +3,8 @@ package dev.benyamin.lethe.data.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.toMutablePreferences
 import dev.benyamin.lethe.data.download.DownloadFormat
 import dev.benyamin.lethe.data.download.DownloadOptions
 import dev.benyamin.lethe.ui.theme.Accent
@@ -104,10 +104,10 @@ class SettingsRepositoryTest {
     @Test
     fun unknownDownloadFormatFallsBackToMp3() = runBlocking {
         val store = FakeDataStore()
-        store.updateData { preferences ->
-            preferences.toMutablePreferences().apply {
-                this[stringPreferencesKey("download_format")] = "bogus"
-            }
+        store.updateData {
+            mutablePreferencesOf(
+                Preferences.Pair(stringPreferencesKey("download_format"), "bogus"),
+            )
         }
 
         assertEquals(DownloadFormat.Mp3, SettingsRepository(store).downloadOptions.first().format)

@@ -950,7 +950,7 @@ async fn youtube_id_round_trips_through_upsert_and_pull() {
 
 #[tokio::test]
 async fn older_payload_without_youtube_id_preserves_stored_value() {
-    let (state, _dir, token_a,_token_b, _device_b) = fixture().await;
+    let (state, _dir, token_a, _token_b, _device_b) = fixture().await;
     let track_id = Uuid::new_v4();
     let mut payload = track_payload("Original");
     payload["youtube_id"] = json!("keep-this-id");
@@ -971,10 +971,7 @@ async fn older_payload_without_youtube_id_preserves_stored_value() {
     let revision = result(&body, 0)["revision"].as_i64().expect("revision");
 
     let mut older = track_payload("Updated By Older Client");
-    older
-        .as_object_mut()
-        .expect("object")
-        .remove("youtube_id");
+    older.as_object_mut().expect("object").remove("youtube_id");
     let body = push(
         &state,
         &token_a,
@@ -992,7 +989,10 @@ async fn older_payload_without_youtube_id_preserves_stored_value() {
 
     let (status, page) = pull(&state, &token_b, 0, 500).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(page["changes"][0]["track"]["title"], "Updated By Older Client");
+    assert_eq!(
+        page["changes"][0]["track"]["title"],
+        "Updated By Older Client"
+    );
     assert_eq!(page["changes"][0]["track"]["youtube_id"], "keep-this-id");
 }
 
@@ -1085,7 +1085,9 @@ async fn merge_carries_and_preserves_youtube_id() {
         }]),
     )
     .await;
-    let survivor2_rev = result(&body, 0)["revision"].as_i64().expect("survivor2 rev");
+    let survivor2_rev = result(&body, 0)["revision"]
+        .as_i64()
+        .expect("survivor2 rev");
 
     let mut payload3 = track_payload("Loser 2");
     payload3["blob_hash"] = json!("d".repeat(64));

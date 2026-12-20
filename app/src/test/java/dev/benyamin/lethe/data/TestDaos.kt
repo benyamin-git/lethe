@@ -218,13 +218,13 @@ class FakeTrackDao(
     }
 }
 
-class FakeDownloadDao(items: List<DownloadItemEntity> = emptyList()) : DownloadDao {
+class FakeDownloadDao(initialItems: List<DownloadItemEntity> = emptyList()) : DownloadDao {
 
     val items: MutableMap<String, DownloadItemEntity> =
         LinkedHashMap<String, DownloadItemEntity>().apply {
-            items.forEach { item -> put(item.id, item) }
+            initialItems.forEach { item -> put(item.id, item) }
         }
-    private val state = MutableStateFlow(items.values.toList())
+    private val state = MutableStateFlow(initialItems)
 
     private fun publish() {
         state.value = items.values.toList()
