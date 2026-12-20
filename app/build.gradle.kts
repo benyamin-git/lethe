@@ -76,7 +76,9 @@ android {
     }
 
     sourceSets {
-        getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/quickjs"))
+        getByName("main").jniLibs.srcDir(
+            layout.buildDirectory.dir("generated/quickjs").get().asFile,
+        )
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
 
