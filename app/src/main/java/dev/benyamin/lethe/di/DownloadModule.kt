@@ -1,0 +1,29 @@
+package dev.benyamin.lethe.di
+
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dev.benyamin.lethe.data.download.AudioConverter
+import dev.benyamin.lethe.data.download.ChaquopyDownloadEngine
+import dev.benyamin.lethe.data.download.FfmpegKitConverter
+import dev.benyamin.lethe.data.download.PreviewEngine
+import dev.benyamin.lethe.data.download.TrackDownloadEngine
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class DownloadModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindPreviewEngine(engine: ChaquopyDownloadEngine): PreviewEngine
+
+    @Binds
+    @Singleton
+    abstract fun bindTrackDownloadEngine(engine: ChaquopyDownloadEngine): TrackDownloadEngine
+
+    @Binds
+    @Singleton
+    abstract fun bindAudioConverter(converter: FfmpegKitConverter): AudioConverter
+}
