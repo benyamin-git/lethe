@@ -950,7 +950,7 @@ async fn youtube_id_round_trips_through_upsert_and_pull() {
 
 #[tokio::test]
 async fn older_payload_without_youtube_id_preserves_stored_value() {
-    let (state, _dir, token_a, _token_b, _device_b) = fixture().await;
+    let (state, _dir, token_a, token_b, _device_b) = fixture().await;
     let track_id = Uuid::new_v4();
     let mut payload = track_payload("Original");
     payload["youtube_id"] = json!("keep-this-id");
