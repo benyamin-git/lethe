@@ -63,6 +63,8 @@ JavaScript runtime.
 - ffmpeg-kit-audio 8.1.7 — GNU Lesser General Public License 3.0, including
   FFmpeg and bundled audio codec notices under the AAR's `res/raw/`
   (https://github.com/ffmpegkit-maintained/ffmpeg/releases)
+- smart-exception-java 0.2.1 and smart-exception-common 0.2.1 — BSD-3-Clause
+  (https://github.com/tanersener/smart-exception)
 - mutagen is not shipped. Full texts and inventory: `docs/licenses.md`.
 
 ## JetBrains Mono

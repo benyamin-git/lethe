@@ -52,6 +52,8 @@ from the upstream project. The human-readable summary is in
 | quickjs-ng (vendored) | 0.18.0 | MIT |
 | ffmpeg-kit-audio (AAR) | 8.1.7 | LGPL-3.0 |
 | FFmpeg and bundled audio codecs (in ffmpeg-kit-audio) | 8.1 line | LGPL-3.0 and component licenses |
+| smart-exception-java | 0.2.1 | BSD-3-Clause |
+| smart-exception-common | 0.2.1 | BSD-3-Clause |
 | TagLib | 2.3.2 | LGPL-2.1 or MPL-1.1 |
 | utfcpp (vendored with TagLib) | bundled | BSL-1.0 |
 | JetBrains Mono | bundled | OFL-1.1 |
@@ -139,6 +141,10 @@ launcher mark; the complete license text is
   FFmpeg, LAME, Opus, Ogg/Vorbis and other codec notices under `res/raw/`
   (`license.txt`, `license_lame.txt`, `license_opus.txt`, `license_libogg.txt`,
   `license_libvorbis.txt` and the other codec license resources).
+- **smart-exception-java 0.2.1** and **smart-exception-common 0.2.1**
+  (BSD-3-Clause) — FFmpegKit's exception serialization runtime; the AAR POM
+  omits this required dependency, so it is declared explicitly. Source:
+  <https://github.com/tanersener/smart-exception>.
 - **mutagen** is not installed or shipped.
 
 ## Rust sync server

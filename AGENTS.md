@@ -125,8 +125,9 @@ of those builds requires uninstalling it once.
   items. Downloaded rows carry a synced nullable `youtubeId` (hidden from the
   Tag editor) through Room v6, server schema v3 and archive v3; history is
   device-local. Never log YouTube URLs or raw yt-dlp/FFmpeg output. The engine
-  licenses are Chaquopy MIT, quickjs-ng MIT and FFmpegKit Audio LGPL-3.0;
-  mutagen is never shipped — keep `NOTICE` and `docs/licenses.md` in sync.
+  licenses are Chaquopy MIT, quickjs-ng MIT, FFmpegKit Audio LGPL-3.0 and
+  smart-exception BSD-3-Clause; mutagen is never shipped — keep `NOTICE` and
+  `docs/licenses.md` in sync.
 
 ## Privacy rules
 

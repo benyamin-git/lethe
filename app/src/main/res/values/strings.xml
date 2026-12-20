@@ -941,6 +941,7 @@
         <item>idna 3.22 — BSD-3-Clause</item>
         <item>quickjs-ng 0.18.0 — MIT License</item>
         <item>FFmpegKit Audio 8.1.7 and FFmpeg — LGPL-3.0 and bundled codec notices</item>
+        <item>smart-exception-java 0.2.1 and smart-exception-common 0.2.1 — BSD-3-Clause</item>
         <item>JUnit 4 — Eclipse Public License 1.0</item>
         <item>Rust dependencies — MIT, Apache-2.0 and other permissive licenses; see NOTICE</item>
     </string-array>
