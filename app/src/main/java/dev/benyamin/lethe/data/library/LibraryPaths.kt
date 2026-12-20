@@ -49,3 +49,25 @@ object LibraryPaths {
             .ifBlank { "_" }
     }
 }
+
+/** Appends a short hash suffix until the library path does not exist yet. */
+internal fun uniqueRelativePath(
+    storage: LibraryStorage,
+    relativePath: String,
+    hash: String,
+): String {
+    val slash = relativePath.lastIndexOf('/')
+    val dot = relativePath.lastIndexOf('.')
+    val hasExtension = dot > slash + 1
+    val stem = if (hasExtension) relativePath.substring(0, dot) else relativePath
+    val extension = if (hasExtension) relativePath.substring(dot) else ""
+    val suffix = hash.take(8)
+
+    var candidate = "$stem ($suffix)$extension"
+    var counter = 2
+    while (storage.fileFor(candidate).exists()) {
+        candidate = "$stem ($suffix-$counter)$extension"
+        counter++
+    }
+    return candidate
+}

@@ -7,7 +7,9 @@ import dagger.hilt.components.SingletonComponent
 import dev.benyamin.lethe.data.download.AudioConverter
 import dev.benyamin.lethe.data.download.ChaquopyDownloadEngine
 import dev.benyamin.lethe.data.download.FfmpegKitConverter
+import dev.benyamin.lethe.data.download.OkHttpThumbnailFetcher
 import dev.benyamin.lethe.data.download.PreviewEngine
+import dev.benyamin.lethe.data.download.ThumbnailFetcher
 import dev.benyamin.lethe.data.download.TrackDownloadEngine
 import javax.inject.Singleton
 
@@ -26,4 +28,8 @@ abstract class DownloadModule {
     @Binds
     @Singleton
     abstract fun bindAudioConverter(converter: FfmpegKitConverter): AudioConverter
+
+    @Binds
+    @Singleton
+    abstract fun bindThumbnailFetcher(fetcher: OkHttpThumbnailFetcher): ThumbnailFetcher
 }

@@ -20,6 +20,11 @@ import javax.inject.Singleton
 interface LibraryStorage {
     val musicDir: File
     val artworkDir: File
+
+    /** Scratch space for in-progress downloads; never scanned as library audio. */
+    val downloadWorkDir: File
+        get() = File(artworkDir.parentFile ?: artworkDir, "download-work").apply { mkdirs() }
+
     fun fileFor(relativePath: String): File
     fun artworkFile(hash: String): File
 }
@@ -31,6 +36,8 @@ class AndroidLibraryStorage @Inject constructor(
 
     override val musicDir: File = LibraryPaths.musicDir(context).apply { mkdirs() }
     override val artworkDir: File = LibraryPaths.artworkDir(context).apply { mkdirs() }
+    override val downloadWorkDir: File =
+        File(context.filesDir, "download-work").apply { mkdirs() }
 
     override fun fileFor(relativePath: String): File = File(musicDir, relativePath)
 

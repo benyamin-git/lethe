@@ -299,6 +299,7 @@ private class TestLibraryStorage(root: File) : LibraryStorage {
 
     override val musicDir: File = File(root, "music").apply { mkdirs() }
     override val artworkDir: File = File(root, "artwork").apply { mkdirs() }
+    override val downloadWorkDir: File = File(root, "download-work").apply { mkdirs() }
 
     override fun fileFor(relativePath: String): File = File(musicDir, relativePath)
 
