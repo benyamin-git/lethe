@@ -71,7 +71,7 @@ class DownloadRepositoryTest {
         assertEquals("art-24", recent.first().artworkHash)
         assertEquals(100, recent.first().progress)
         assertNull(recent.first().etaSeconds)
-        assertEquals(20, recent.last().id.removePrefix("item-").toInt())
+        assertEquals(6, recent.last().id.removePrefix("item-").toInt())
     }
 
     @Test

@@ -198,11 +198,11 @@ class DownloadQueueRunnerTest {
     fun startResetsInFlightRowsAndClearsStaleWorkDir() = runBlocking {
         val env = PipelineEnvironment(temporaryFolder.newFolder("library"), clock)
         val stale = File(env.storage.downloadWorkDir, "stale.bin").apply { writeBytes(byteArrayOf(1)) }
-        val staleItemDir = File(env.storage.downloadWorkDir, "interrupted").apply { mkdirs() }
+        val staleItemDir = File(env.storage.downloadWorkDir, "stale-item").apply { mkdirs() }
         File(staleItemDir, "partial").writeBytes(byteArrayOf(2))
         env.engine.behavior = { _, entry, workDir, _ ->
             assertFalse(File(env.storage.downloadWorkDir, "stale.bin").exists())
-            assertFalse(File(env.storage.downloadWorkDir, "interrupted").exists())
+            assertFalse(File(env.storage.downloadWorkDir, "stale-item").exists())
             val file = File(workDir, "raw.webm").apply { writeBytes(entry.youtubeId.toByteArray()) }
             EngineDownload(file, entry.title, entry.artist, entry.durationMs, null, 2024)
         }
@@ -221,6 +221,7 @@ class DownloadQueueRunnerTest {
         runner(env, freeBytes = Long.MAX_VALUE).run { }
 
         assertFalse(stale.exists())
+        assertFalse(staleItemDir.exists())
         assertEquals(DownloadItemStatus.Completed.wireName, env.downloadDao.items.getValue("interrupted").status)
         assertEquals(1, env.engine.attempts)
         assertEquals(1, env.trackDao.storedById.size)

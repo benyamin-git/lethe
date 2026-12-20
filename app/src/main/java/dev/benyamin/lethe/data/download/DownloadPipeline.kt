@@ -70,7 +70,7 @@ class DownloadPipeline @Inject constructor(
         resetWorkDir(workDir)
         try {
             coroutineScope {
-                val updates = Channel<ProgressUpdate>(Channel.CONFLATED)
+                val updates = Channel<ProgressUpdate>(Channel.UNLIMITED)
                 val collector = launch {
                     for (update in updates) {
                         onProgress(update.status, update.progress, update.etaSeconds)

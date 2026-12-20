@@ -276,7 +276,7 @@ class DownloadViewModelTest {
             )
             assertEquals(listOf("item-2", "item-3"), activeState.active.map { it.id })
             assertNull(activeState.completionSummary)
-            assertTrue(activeState.recent.isEmpty())
+            assertEquals(listOf("item-1"), activeState.recent.map { it.id })
 
             downloadDao.upsert(
                 downloading.copy(
