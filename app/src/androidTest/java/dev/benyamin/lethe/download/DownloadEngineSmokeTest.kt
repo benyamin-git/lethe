@@ -3,6 +3,7 @@ package dev.benyamin.lethe.download
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.arthenica.ffmpegkit.FFmpegKit
+import com.arthenica.ffmpegkit.ReturnCode
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import java.io.File
@@ -67,7 +68,7 @@ class DownloadEngineSmokeTest {
         val session = FFmpegKit.execute("-version")
         assertTrue(
             "FFmpegKit failed: ${session.failStackTrace.orEmpty()}",
-            session.returnCode.isSuccess,
+            ReturnCode.isSuccess(session.returnCode),
         )
     }
 }
