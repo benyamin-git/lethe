@@ -37,8 +37,21 @@ class DownloadPipeline @Inject constructor(
     private val storage: LibraryStorage,
     private val trackDao: TrackDao,
     private val clock: Clock,
-    private val retryDelayMs: Long = 2_000L,
 ) {
+    private var retryDelayMs: Long = DEFAULT_RETRY_DELAY_MS
+
+    constructor(
+        engine: TrackDownloadEngine,
+        converter: AudioConverter,
+        importer: DownloadImporter,
+        repository: DownloadRepository,
+        storage: LibraryStorage,
+        trackDao: TrackDao,
+        clock: Clock,
+        retryDelayMs: Long,
+    ) : this(engine, converter, importer, repository, storage, trackDao, clock) {
+        this.retryDelayMs = retryDelayMs
+    }
 
     suspend fun process(
         item: DownloadItemEntity,
@@ -240,6 +253,7 @@ class DownloadPipeline @Inject constructor(
     )
 
     private companion object {
+        const val DEFAULT_RETRY_DELAY_MS = 2_000L
         const val DOWNLOAD_PERCENT_MAX = 80
         const val CONVERSION_PERCENT_MAX = 95
     }
