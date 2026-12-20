@@ -1,0 +1,1401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lethe — Download page mockups (Dark)</title>
+<style>
+  /* ---------- canonical fonts ---------- */
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("assets/fonts/Vazirmatn-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+
+  /* ---------- house tokens: Dark theme (matches Color.kt / Glass.kt) ---------- */
+  .theme-dark {
+    color-scheme: dark;
+    --bg: #141414;
+    --surface-1: #171717;
+    --surface-2: #1a1a1a;
+    --surface-3: #1d1d1d;
+    --surface-4: #202020;
+    --surface-5: #232323;
+    --on-surface: #e3e3e3;
+    --text-2: #a6a6a6;
+    --text-body: #c5c5c5;
+    --outline: #919191;
+    --outline-variant: #343434;
+    --outline-soft: #232323;
+    --primary: #7daeec;
+    --on-primary: #203550;
+    --primary-surface: #161d27;
+    --primary-line: #2c3e56;
+    --profit: #6dd58c;
+    --loss: #f2b8b5;
+    --warning: #ffdf9e;
+    --scrim: rgba(0, 0, 0, .62);
+
+    --glass-panel: rgba(20, 20, 20, .14);
+    --glass-sheet: rgba(20, 20, 20, .14);
+    --glass-menu: rgba(20, 20, 20, .68);
+    --glass-chrome: rgba(20, 20, 20, .68);
+    --glass-panel-sub: rgba(10, 10, 10, .10);
+    --glass-tint: rgba(255, 255, 255, .055);
+    --glass-tile: rgba(255, 255, 255, .045);
+    --glass-hover: rgba(45, 45, 45, .26);
+    --glass-sheen: rgba(255, 255, 255, .03);
+    --glass-sheen-sub: rgba(255, 255, 255, .025);
+    --glass-edge: rgba(255, 255, 255, .07);
+    --glass-control-sheen: rgba(255, 255, 255, .17);
+    --glass-control-sheen-soft: rgba(255, 255, 255, .05);
+    --glass-control-edge: rgba(255, 255, 255, .24);
+    --glass-control-shade: rgba(0, 0, 0, .40);
+    --glass-blur: 9px;
+    --glass-lift: 0 14px 36px rgba(0, 0, 0, .22);
+    --glass-sub-lift: 0 2px 10px rgba(0, 0, 0, .12);
+    --glass-chrome-lift: 0 10px 24px -8px rgba(0, 0, 0, .50), 0 2px 8px rgba(0, 0, 0, .24);
+
+    --backdrop-pool-a: rgba(125, 174, 236, .141);
+    --backdrop-pool-b: rgba(125, 174, 236, .05);
+    --backdrop-vignette: radial-gradient(circle 75vmax at 50% 46%, transparent 55%, rgba(0, 0, 0, .45) 100%);
+    --backdrop-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    --backdrop-noise-opacity: .03;
+  }
+
+  /* ---------- shared page frame ---------- */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #0b0b0d;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: flex-start;
+    -webkit-font-smoothing: antialiased;
+  }
+  .screen {
+    --font-ui: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--on-surface);
+    border: 1px solid #2a2a30;
+    border-radius: 18px;
+    font-family: var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    isolation: isolate;
+  }
+  .frame-android { width: 411px; height: 891px; }
+  .font-probe {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    opacity: 0; pointer-events: none; font-family: "Vazirmatn";
+  }
+  button, input { font-family: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .input:focus-visible { outline: none; }
+  h1, p { margin: 0; }
+  .icon { width: 20px; height: 20px; display: block; flex: 0 0 auto; }
+  .icon-sm { width: 16px; height: 16px; }
+  .icon-lg { width: 24px; height: 24px; }
+  .grow { flex: 1 1 auto; min-width: 0; }
+  .spread { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .center { text-align: center; }
+
+  /* ---------- type roles ---------- */
+  .t-label {
+    font-size: 12px; line-height: 16px; font-weight: 500;
+    letter-spacing: .14em; text-transform: uppercase;
+  }
+  .t-micro { font-size: 12px; line-height: 16px; font-weight: 400; }
+  .t-heading {
+    font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.02em;
+  }
+  .muted { color: var(--text-2); }
+  .body-text { color: var(--text-body); }
+  .primary-text { color: var(--primary); }
+
+  /* ---------- quiet-field glass backdrop ---------- */
+  .backdrop {
+    position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    background-color: var(--bg);
+    background-image:
+      var(--backdrop-vignette),
+      radial-gradient(circle 62dvh at 50% 46%, var(--backdrop-pool-a) 0%, var(--backdrop-pool-b) 52%, transparent 78%);
+  }
+  .backdrop::after {
+    content: ""; position: absolute; inset: 0;
+    background-image: var(--backdrop-noise); background-size: 160px 160px;
+    opacity: var(--backdrop-noise-opacity);
+  }
+
+  /* ---------- floating glass chrome stacks ---------- */
+  .chrome-stack, .bottom-stack {
+    position: absolute; left: 0; right: 0; z-index: 4;
+    display: flex; flex-direction: column;
+    background-color: var(--glass-chrome);
+    background-image: linear-gradient(160deg, var(--glass-sheen), rgba(255, 255, 255, 0) 46%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    box-shadow: var(--glass-chrome-lift);
+  }
+  .chrome-stack { top: 0; }
+  .bottom-stack { bottom: 0; }
+  .chrome-stack > *, .bottom-stack > * {
+    background: transparent;
+    border-left: 0; border-right: 0;
+  }
+  .chrome-stack > .tabbar { border-top: 1px solid var(--outline-soft); border-bottom: 0; }
+  .bottom-stack > .bottom-nav { border-top: 1px solid var(--outline-soft); }
+
+  .statusbar {
+    flex: 0 0 28px; height: 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; font-size: 12px; line-height: 16px; color: var(--text-2);
+  }
+  .status-icons { display: flex; align-items: center; gap: 5px; color: var(--text-2); }
+  .s-icon { height: 11px; width: auto; display: block; }
+
+  .app-head {
+    min-height: 48px; display: flex; align-items: center; gap: 4px;
+    padding: 0 12px 0 4px;
+    border-top: 0; border-bottom: 0;
+  }
+  .app-head .headline {
+    flex: 1 1 auto; min-width: 0;
+    font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.02em;
+    color: var(--on-surface);
+  }
+  .icon-btn {
+    position: relative; width: 40px; height: 40px; flex: 0 0 40px;
+    display: grid; place-items: center; padding: 0;
+    border: 0; border-radius: 8px; background: transparent; color: var(--on-surface);
+    cursor: pointer;
+  }
+  .icon-btn::after { content: ""; position: absolute; inset: -4px; border-radius: 10px; }
+  .icon-btn:hover { background: var(--glass-hover); }
+  .app-head .icon-btn, .bottom-stack .icon-btn { width: 48px; height: 48px; flex-basis: 48px; }
+  .app-head .icon-btn::after, .bottom-stack .icon-btn::after { display: none; }
+
+  /* ---------- scrolling content ---------- */
+  .content {
+    position: relative; z-index: 1; flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; scrollbar-width: none;
+    padding: calc(var(--top-h, 0px) + 8px) 16px 12px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .content > * { flex-shrink: 0; }
+  .content::-webkit-scrollbar { display: none; }
+  .screen.has-bottom .content { padding-bottom: calc(var(--bottom-h, 0px) + 16px); }
+  .gesture-bar { flex: 0 0 24px; height: 24px; display: grid; place-items: center; position: relative; z-index: 1; }
+  .gesture-bar span { width: 108px; height: 4px; border-radius: 999px; background: var(--outline-variant); }
+
+  /* ---------- surfaces ---------- */
+  .glass-panel {
+    background-color: var(--glass-panel);
+    background-image: linear-gradient(160deg, var(--glass-sheen), rgba(255, 255, 255, 0) 46%);
+    border: 1px solid var(--outline-variant);
+    border-radius: 12px;
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-lift);
+    overflow: hidden;
+  }
+  .glass-sub {
+    background-color: var(--glass-panel-sub);
+    background-image: linear-gradient(160deg, var(--glass-sheen-sub), rgba(255, 255, 255, 0) 52%);
+    border: 1px solid var(--outline-variant);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-sub-lift);
+  }
+  .panel { border-radius: 12px; overflow: hidden; }
+  .accent-panel {
+    background-color: var(--glass-panel);
+    background-image: linear-gradient(160deg, var(--glass-sheen), rgba(255, 255, 255, 0) 46%);
+    border: 1px solid var(--primary-line);
+    border-radius: 12px;
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-lift);
+    overflow: hidden;
+  }
+
+  /* ---------- section heads ---------- */
+  .section { display: flex; flex-direction: column; gap: 6px; }
+  .section-head {
+    min-height: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 0 2px;
+  }
+  .section-title { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+  .count {
+    min-width: 22px; height: 22px; padding: 0 6px;
+    display: inline-grid; place-items: center;
+    border: 1px solid var(--outline-variant); border-radius: 6px;
+    background-color: var(--glass-tint);
+    background-image: linear-gradient(160deg, var(--glass-control-sheen), var(--glass-control-sheen-soft) 42%, rgba(255, 255, 255, 0) 72%);
+    box-shadow: inset 0 1px 0 var(--glass-control-edge), inset 0 -1px 0 var(--glass-control-shade);
+    color: var(--text-2); font-size: 12px; line-height: 16px; letter-spacing: 0;
+  }
+  .link-action {
+    border: 0; background: transparent; color: var(--primary);
+    font: 600 12px/16px var(--font-ui); letter-spacing: .04em; text-transform: uppercase;
+    display: inline-flex; align-items: center; height: 48px; min-height: 48px;
+    padding: 0 8px; margin-top: -10px; margin-bottom: -10px; margin-inline-end: -8px;
+    cursor: pointer; white-space: nowrap;
+  }
+
+  /* ---------- controls ---------- */
+  .btn {
+    min-height: 48px; padding: 0 16px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid transparent; background: transparent; color: var(--on-surface);
+    font: 600 14px/20px var(--font-ui); letter-spacing: 0; cursor: pointer; white-space: nowrap;
+  }
+  .btn-primary { background: var(--primary); color: var(--on-primary); }
+  .btn-tonal {
+    background-color: var(--glass-tint);
+    background-image: linear-gradient(160deg, var(--glass-control-sheen), var(--glass-control-sheen-soft) 42%, rgba(255, 255, 255, 0) 72%);
+    box-shadow: inset 0 1px 0 var(--glass-control-edge), inset 0 -1px 0 var(--glass-control-shade);
+    border: 1px solid var(--outline-variant);
+    color: var(--on-surface);
+  }
+  .btn:disabled { opacity: .38; cursor: default; }
+  .btn-block { width: 100%; }
+  .text-action {
+    border: 0; background: transparent; color: var(--primary);
+    font: 600 14px/20px var(--font-ui);
+    min-height: 48px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+  }
+  .spinner {
+    width: 20px; height: 20px; flex: 0 0 20px; display: block;
+    border-radius: 50%; border: 2px solid var(--outline-variant); border-top-color: var(--primary);
+  }
+  .spinner-sm { width: 14px; height: 14px; flex-basis: 14px; }
+
+  /* ---------- fields ---------- */
+  .field-block { display: flex; flex-direction: column; }
+  .field-label {
+    display: block; margin-bottom: 6px;
+    font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .04em;
+    color: var(--text-2);
+  }
+  .link-row { display: flex; align-items: flex-start; gap: 8px; }
+  .input-wrap { position: relative; flex: 1 1 auto; min-width: 0; }
+  .input {
+    width: 100%; height: 48px; padding: 0 12px;
+    border-radius: 6px;
+    background-color: var(--glass-panel-sub);
+    background-image: linear-gradient(160deg, var(--glass-sheen-sub), rgba(255, 255, 255, 0) 52%);
+    border: 1px solid var(--outline-variant);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-sub-lift);
+    color: var(--on-surface);
+    font: 400 14px/20px var(--font-ui);
+    text-overflow: ellipsis;
+    appearance: none;
+  }
+  .input::placeholder { color: var(--text-2); opacity: 1; }
+  .input.has-clear { padding-right: 40px; }
+  .input.focused, .input:focus {
+    border-color: var(--primary);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 2px var(--bg), 0 0 0 4px var(--primary);
+  }
+  .input.invalid { border-color: var(--loss); }
+  .input-clear {
+    position: absolute; inset-inline-end: 2px; top: 4px;
+    width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px;
+    background: transparent; color: var(--text-2); display: grid; place-items: center; cursor: pointer;
+  }
+  .input-clear::after { content: ""; position: absolute; inset: -4px; }
+  .helper {
+    display: flex; align-items: flex-start; gap: 6px;
+    margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--text-2);
+  }
+  .helper.error { color: var(--loss); }
+  .helper .icon { width: 14px; height: 14px; flex: 0 0 14px; margin-top: 1px; }
+
+  /* ---------- options panel ---------- */
+  .row-icon {
+    width: 36px; height: 36px; flex: 0 0 36px; border-radius: 8px;
+    display: grid; place-items: center; color: var(--text-2);
+    background-color: var(--glass-tint);
+    background-image: linear-gradient(160deg, var(--glass-control-sheen), var(--glass-control-sheen-soft) 42%, rgba(255, 255, 255, 0) 72%);
+    border: 1px solid var(--outline-variant);
+    box-shadow: inset 0 1px 0 var(--glass-control-edge), inset 0 -1px 0 var(--glass-control-shade);
+  }
+  .options-head {
+    width: 100%; min-height: 56px; padding: 8px 12px;
+    display: flex; align-items: center; gap: 10px;
+    border: 0; background: transparent; color: var(--on-surface); text-align: left; cursor: pointer;
+  }
+  .row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .row-title { font-size: 14px; line-height: 20px; color: var(--on-surface); }
+  .row-sub { font-size: 12px; line-height: 16px; color: var(--text-2); }
+  .options-head .chevron { color: var(--text-2); }
+  .options-head .chevron.up { transform: rotate(180deg); }
+  .options-body {
+    border-top: 1px solid var(--outline-soft);
+    padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .option-field { display: flex; flex-direction: column; }
+  .segmented {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    height: 48px; padding: 4px; border-radius: 6px;
+    border: 1px solid var(--outline-variant);
+    background-color: var(--glass-panel-sub);
+    background-image: linear-gradient(160deg, var(--glass-sheen-sub), rgba(255, 255, 255, 0) 52%);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-sub-lift);
+  }
+  .seg-option {
+    position: relative;
+    border: 1px solid transparent; border-radius: 4px; background: transparent;
+    color: var(--text-2); font: 500 12px/16px var(--font-ui);
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 2px; white-space: nowrap; cursor: pointer;
+  }
+  .seg-option::after { content: ""; position: absolute; inset: -4px 0; }
+  .seg-option.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .divider-soft { height: 1px; border: 0; background: var(--outline-soft); margin: 0; }
+  .switch-row { display: flex; align-items: center; gap: 12px; }
+  .switch {
+    position: relative; width: 32px; height: 20px; flex: 0 0 32px; padding: 0;
+    border-radius: 999px; border: 1px solid var(--outline-variant);
+    background: var(--surface-3); cursor: pointer;
+  }
+  .switch::before { content: ""; position: absolute; inset: -14px -8px; }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; inset-inline-start: 2px;
+    width: 14px; height: 14px; border-radius: 999px; background: var(--text-2);
+  }
+  .switch.on { background: var(--primary); border-color: var(--primary); }
+  .switch.on::after { background: var(--on-primary); inset-inline-start: 14px; }
+
+  /* ---------- playlist preview ---------- */
+  .preview-head { display: flex; align-items: center; gap: 12px; padding: 8px 14px 6px; }
+  .cover {
+    display: grid; place-items: center; flex: 0 0 auto;
+    background: var(--surface-3); border: 1px solid var(--outline-variant);
+    border-radius: 8px; color: var(--primary);
+    font-size: 14px; line-height: 20px; font-weight: 600;
+  }
+  .cover-40 { width: 40px; height: 40px; }
+  .cover-32 { width: 32px; height: 32px; border-radius: 7px; font-size: 12px; line-height: 16px; }
+  .cover-64 { width: 64px; height: 64px; border-radius: 12px; font-size: 24px; line-height: 30px; }
+  .cover-alt { background: var(--primary-surface); border-color: var(--primary-line); }
+  .preview-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .preview-title {
+    font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.01em;
+    color: var(--on-surface); overflow-wrap: anywhere;
+  }
+  .preview-creator { font-size: 14px; line-height: 20px; color: var(--text-body); }
+  .preview-meta { font-size: 12px; line-height: 16px; color: var(--text-2); }
+  .preview-select {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 36px; height: 36px; padding: 0 14px 0 4px;
+  }
+  .preview-select .text-action { height: 48px; min-height: 48px; margin-top: -6px; margin-bottom: -6px; }
+  .preview-tracks { border-top: 1px solid var(--outline-soft); }
+  .track-row {
+    min-height: 56px; display: flex; align-items: center; gap: 8px;
+    padding: 4px 12px 4px 4px;
+  }
+  .track-row + .track-row { border-top: 1px solid var(--outline-soft); }
+  .check-hit {
+    position: relative;
+    width: 40px; height: 48px; flex: 0 0 40px; padding: 0;
+    display: grid; place-items: center;
+    border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+  }
+  .check-hit::after { content: ""; position: absolute; inset: 0 -4px; }
+  .checkbox {
+    width: 20px; height: 20px; border-radius: 4px;
+    border: 1px solid var(--outline); background: var(--surface-1);
+    display: grid; place-items: center; color: var(--on-primary);
+  }
+  .checkbox .icon { width: 14px; height: 14px; }
+  .checkbox.checked { background: var(--primary); border-color: var(--primary); }
+  .checkbox:not(.checked) .icon { display: none; }
+  .track-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .track-row .row-title,
+  .track-row .row-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .duration { flex: 0 0 auto; font-size: 12px; line-height: 16px; color: var(--text-2); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 24px; padding: 0 8px; border-radius: 6px;
+    border: 1px solid var(--outline-variant);
+    background-color: var(--glass-tint);
+    background-image: linear-gradient(160deg, var(--glass-control-sheen), var(--glass-control-sheen-soft) 42%, rgba(255, 255, 255, 0) 72%);
+    box-shadow: inset 0 1px 0 var(--glass-control-edge), inset 0 -1px 0 var(--glass-control-shade);
+    font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap;
+  }
+  .chip-primary { color: var(--primary); border-color: var(--primary-line); }
+  .chip-profit { color: var(--profit); }
+  .chip .dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 999px; background: currentColor; }
+  .show-all {
+    width: 100%; min-height: 48px; padding: 0 14px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 0; border-top: 1px solid var(--outline-soft);
+    background: transparent; color: var(--primary);
+    font: 600 14px/20px var(--font-ui); cursor: pointer;
+  }
+  .preview-footer { padding: 6px 14px 10px; display: flex; flex-direction: column; }
+
+  /* ---------- active downloads ---------- */
+  .active-panel { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .active-head { display: flex; align-items: center; gap: 8px; }
+  .active-title { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--on-surface); }
+  .progress-track { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+  .progress-track > span { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+  .progress-track.sm { height: 4px; }
+  .active-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .active-rows { display: flex; flex-direction: column; }
+  .active-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; }
+  .active-row + .active-row { border-top: 1px solid var(--outline-soft); }
+  .active-row > .icon { margin-top: 2px; color: var(--primary); }
+  .active-row.queued > .icon { color: var(--text-2); }
+  .active-row .row-main { gap: 4px; }
+  .active-row .spread { align-items: baseline; }
+  .active-row .spread .row-title { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .active-row .row-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .active-row .icon-btn { flex: 0 0 40px; width: 40px; height: 40px; margin: -8px -4px 0 0; color: var(--text-2); }
+
+  /* ---------- completed / recent ---------- */
+  .done-panel { padding: 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .accent-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .accent-label { color: var(--text-2); }
+  .accent-value { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.01em; color: var(--primary); }
+  .accent-note { color: var(--text-body); }
+  .done-mark { color: var(--primary); display: grid; place-items: center; padding-top: 2px; }
+  .recent-row { min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+  .recent-row + .recent-row { border-top: 1px solid var(--outline-soft); }
+  .recent-row .row-title,
+  .recent-row .row-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent-trail { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; color: var(--text-2); }
+  .recent-trail .icon { color: var(--profit); }
+  .empty-state { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 24px 16px; }
+  .empty-title { font-size: 14px; line-height: 20px; color: var(--text-2); }
+  .empty-body { font-size: 12px; line-height: 16px; color: var(--text-2); }
+
+  /* ---------- fetching skeleton ---------- */
+  .loading-panel { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .loading-head { display: flex; align-items: flex-start; gap: 10px; }
+  .loading-head .spinner { margin-top: 1px; }
+  .skeleton-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .skeleton { display: block; background: var(--surface-3); border-radius: 6px; border: 1px solid var(--outline-soft); }
+  .skeleton-cover { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 8px; }
+  .skeleton-line { height: 8px; border-radius: 999px; border: 0; }
+  .w-60 { width: 60%; }
+  .w-40 { width: 40%; }
+
+  /* ---------- library shell (entry shot) ---------- */
+  .library-head { padding: 0 4px 0 16px; gap: 0; }
+  .lethe-mark { width: 32px; height: 32px; flex: 0 0 32px; display: block; }
+  .brand-title {
+    flex: 1 1 auto; margin: 0 0 0 10px;
+    font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.02em;
+  }
+  .head-actions { display: flex; align-items: center; }
+  .tabbar {
+    display: flex; align-items: center; gap: 8px;
+    height: 48px; padding: 0 16px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tab {
+    position: relative;
+    height: 32px; flex: 0 0 auto; padding: 0 16px;
+    display: inline-flex; align-items: center; white-space: nowrap;
+    border: 0; border-radius: 10px; background: transparent; color: var(--text-2);
+    font: 600 14px/20px var(--font-ui); cursor: pointer;
+  }
+  .tab::after { content: ""; position: absolute; inset-block: -8px; }
+  .tab.active { background: var(--primary); color: var(--on-primary); }
+  .home-intro { display: flex; flex-direction: column; gap: 4px; }
+  .home-section { display: flex; flex-direction: column; }
+  .home-section .section-head {
+    padding-top: 14px; height: auto; min-height: 48px; align-items: center;
+  }
+  .home-section .link-action { margin-top: 0; margin-bottom: 0; }
+  .album-scroll { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  .album-scroll::-webkit-scrollbar { display: none; }
+  .album-card { display: flex; flex-direction: column; flex: 0 0 128px; padding: 12px; border-radius: 12px; }
+  .album-art {
+    width: 100%; aspect-ratio: 1; border-radius: 8px;
+    display: grid; place-items: center;
+    background: var(--surface-3); border: 1px solid var(--outline-variant);
+    color: var(--primary); font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.02em;
+  }
+  .album-art.cover-alt { background: var(--primary-surface); border-color: var(--primary-line); }
+  .album-title { display: block; max-width: 100%; margin-top: 12px; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .album-sub { display: block; max-width: 100%; font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-row { min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+  .list-row + .list-row { border-top: 1px solid var(--outline-soft); }
+  .list-row .row-title,
+  .list-row .row-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-trail { flex: 0 0 auto; color: var(--text-2); display: flex; align-items: center; }
+
+  .mini-player { position: relative; }
+  .mini-progress { height: 2px; background: var(--surface-3); }
+  .mini-progress span { display: block; height: 100%; width: 38%; background: var(--primary); }
+  .mini-row { min-height: 56px; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 12px; }
+  .mini-open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  .mini-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .mini-title { font-size: 14px; line-height: 20px; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-sub { font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .bottom-nav { display: flex; align-items: stretch; gap: 8px; min-height: 64px; padding: 6px 8px; }
+  .nav-item {
+    flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: 0; border-radius: 12px; background: transparent; color: var(--text-2);
+    font: 500 12px/16px var(--font-ui); cursor: pointer;
+  }
+  .nav-item .icon { width: 20px; height: 20px; }
+  .nav-item.active { background: var(--primary); color: var(--on-primary); }
+  .bottom-stack > .gesture-bar { flex: 0 0 24px; height: 24px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-sig" viewBox="0 0 15 11">
+      <rect x="0" y="7" width="2" height="4" rx="0.6" fill="currentColor"/>
+      <rect x="3.5" y="5" width="2" height="6" rx="0.6" fill="currentColor"/>
+      <rect x="7" y="3" width="2" height="8" rx="0.6" fill="currentColor"/>
+      <rect x="10.5" y="1" width="2" height="10" rx="0.6" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-wifi" viewBox="0 0 15 11">
+      <path d="M1.5 4.2C4.8 1.4 10.2 1.4 13.5 4.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M4 6.7c2-1.7 5-1.7 7 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="7.5" cy="9.2" r="1" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-batt" viewBox="0 0 22 11">
+      <rect x="0.5" y="0.5" width="18" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1"/>
+      <rect x="2.2" y="2.2" width="12.5" height="6.6" rx="1.2" fill="currentColor"/>
+      <path d="M20 4v3c1-.3 1.4-.9 1.4-1.5S21 4.3 20 4z" fill="currentColor" opacity=".55"/>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="currentColor"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24">
+      <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="15" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="17" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="12" cy="16.5" r="1" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-retry" viewBox="0 0 24 24">
+      <path d="M20 12a8 8 0 1 1-2.4-5.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M12 8v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M8 12l3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-music" viewBox="0 0 24 24">
+      <path d="M9 18V5l10-2v11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="16" cy="14" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13" y="5" width="4" height="14" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-nav-library" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="6" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <rect x="14" y="4" width="6" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M14 18h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-nav-queue" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-nav-playing" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M10 8.5L16.5 12L10 15.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-nav-stats" viewBox="0 0 24 24">
+      <path d="M5 20V10M12 20V4M19 20v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-nav-settings" viewBox="0 0 24 24">
+      <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="8" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="13" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="font-probe" aria-hidden="true">Aa</div>
+
+<!-- 01 · Download · empty / default -->
+<section class="screen frame-android theme-dark glass-mode" data-screen="01-download-empty-dark">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="chrome-stack">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="status-icons" aria-hidden="true">
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-sig"/></svg>
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-wifi"/></svg>
+        <svg class="s-icon" width="21" height="11" viewBox="0 0 22 11"><use href="#i-batt"/></svg>
+      </span>
+    </div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <h1 class="headline">Download</h1>
+    </header>
+  </div>
+  <main class="content">
+    <div class="field-block">
+      <label class="field-label" for="link-empty">YouTube link</label>
+      <div class="link-row">
+        <div class="input-wrap">
+          <input class="input focused" id="link-empty" type="url" placeholder="Paste a video or playlist link" aria-describedby="link-empty-help">
+        </div>
+        <button class="btn btn-tonal" disabled>Fetch</button>
+      </div>
+      <p class="helper" id="link-empty-help">Paste a single video or a whole playlist.</p>
+    </div>
+
+    <section class="section" aria-label="Download options">
+      <div class="section-head"><span class="t-label">Options</span></div>
+      <div class="glass-sub panel">
+        <button class="options-head" aria-expanded="false">
+          <span class="row-icon"><svg class="icon icon-sm"><use href="#i-sliders"/></svg></span>
+          <span class="row-main">
+            <span class="row-title">Download options</span>
+            <span class="row-sub">MP3 320 kbps · Embed tags &amp; cover art</span>
+          </span>
+          <svg class="icon icon-sm chevron"><use href="#i-down"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Recent downloads">
+      <div class="section-head"><span class="t-label">Recent</span></div>
+      <div class="empty-state">
+        <span class="empty-title">Nothing downloaded yet</span>
+        <span class="empty-body">Finished downloads will show up here.</span>
+      </div>
+    </section>
+  </main>
+  <div class="gesture-bar" aria-hidden="true"><span></span></div>
+</section>
+
+<!-- 02 · Download · fetching playlist -->
+<section class="screen frame-android theme-dark glass-mode" data-screen="02-download-fetching-dark">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="chrome-stack">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="status-icons" aria-hidden="true">
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-sig"/></svg>
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-wifi"/></svg>
+        <svg class="s-icon" width="21" height="11" viewBox="0 0 22 11"><use href="#i-batt"/></svg>
+      </span>
+    </div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <h1 class="headline">Download</h1>
+    </header>
+  </div>
+  <main class="content">
+    <div class="field-block">
+      <label class="field-label" for="link-fetching">YouTube link</label>
+      <div class="link-row">
+        <div class="input-wrap">
+          <input class="input has-clear" id="link-fetching" type="url" value="https://www.youtube.com/playlist?list=PLnight-drive-sessions" aria-describedby="link-fetching-help">
+          <button class="input-clear" aria-label="Clear link"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+        </div>
+        <button class="btn btn-tonal" aria-busy="true"><span class="spinner spinner-sm" aria-hidden="true"></span>Fetching</button>
+      </div>
+      <p class="helper" id="link-fetching-help">Fetching playlist details…</p>
+    </div>
+
+    <section class="section" aria-label="Download options">
+      <div class="section-head"><span class="t-label">Options</span></div>
+      <div class="glass-sub panel">
+        <button class="options-head" aria-expanded="false">
+          <span class="row-icon"><svg class="icon icon-sm"><use href="#i-sliders"/></svg></span>
+          <span class="row-main">
+            <span class="row-title">Download options</span>
+            <span class="row-sub">MP3 320 kbps · Embed tags &amp; cover art</span>
+          </span>
+          <svg class="icon icon-sm chevron"><use href="#i-down"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <div class="glass-panel loading-panel" role="status" aria-busy="true">
+      <div class="loading-head">
+        <span class="spinner" aria-hidden="true"></span>
+        <div class="row-main">
+          <span class="row-title">Fetching playlist…</span>
+          <span class="row-sub">Reading tracks, durations and artwork.</span>
+        </div>
+      </div>
+      <div class="skeleton-row" aria-hidden="true">
+        <span class="skeleton skeleton-cover"></span>
+        <div class="row-main"><span class="skeleton skeleton-line w-60"></span><span class="skeleton skeleton-line w-40"></span></div>
+      </div>
+      <div class="skeleton-row" aria-hidden="true">
+        <span class="skeleton skeleton-cover"></span>
+        <div class="row-main"><span class="skeleton skeleton-line w-60"></span><span class="skeleton skeleton-line w-40"></span></div>
+      </div>
+      <div class="skeleton-row" aria-hidden="true">
+        <span class="skeleton skeleton-cover"></span>
+        <div class="row-main"><span class="skeleton skeleton-line w-60"></span><span class="skeleton skeleton-line w-40"></span></div>
+      </div>
+    </div>
+  </main>
+  <div class="gesture-bar" aria-hidden="true"><span></span></div>
+</section>
+
+<!-- 03 · Download · selectable playlist preview -->
+<section class="screen frame-android theme-dark glass-mode" data-screen="03-download-preview-dark">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="chrome-stack">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="status-icons" aria-hidden="true">
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-sig"/></svg>
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-wifi"/></svg>
+        <svg class="s-icon" width="21" height="11" viewBox="0 0 22 11"><use href="#i-batt"/></svg>
+      </span>
+    </div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <h1 class="headline">Download</h1>
+    </header>
+  </div>
+  <main class="content">
+    <div class="field-block">
+      <label class="field-label" for="link-preview">YouTube link</label>
+      <div class="link-row">
+        <div class="input-wrap">
+          <input class="input has-clear" id="link-preview" type="url" value="https://www.youtube.com/playlist?list=PLnight-drive-sessions" aria-describedby="link-preview-help">
+          <button class="input-clear" aria-label="Clear link"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+        </div>
+        <button class="btn btn-tonal">Fetch</button>
+      </div>
+      <p class="helper" id="link-preview-help">Paste a single video or a whole playlist.</p>
+    </div>
+
+    <section class="section" aria-label="Download options">
+      <div class="section-head"><span class="t-label">Options</span></div>
+      <div class="glass-sub panel">
+        <button class="options-head" aria-expanded="true">
+          <span class="row-icon"><svg class="icon icon-sm"><use href="#i-sliders"/></svg></span>
+          <span class="row-main">
+            <span class="row-title">Download options</span>
+            <span class="row-sub">MP3 320 kbps · Embed tags &amp; cover art</span>
+          </span>
+          <svg class="icon icon-sm chevron up"><use href="#i-down"/></svg>
+        </button>
+        <div class="options-body">
+          <div class="option-field">
+            <span class="field-label" id="format-label">Audio format</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="format-label">
+              <button class="seg-option active" role="radio" aria-checked="true">MP3 320</button>
+              <button class="seg-option" role="radio" aria-checked="false">M4A</button>
+              <button class="seg-option" role="radio" aria-checked="false">Opus</button>
+              <button class="seg-option" role="radio" aria-checked="false">Original</button>
+            </div>
+          </div>
+          <hr class="divider-soft">
+          <div class="switch-row">
+            <div class="row-main">
+              <span class="row-title">Embed tags &amp; cover art</span>
+              <span class="row-sub">Adds tags and cover art to each file.</span>
+            </div>
+            <button class="switch on" role="switch" aria-checked="true" aria-label="Embed tags and cover art"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="glass-panel preview-panel">
+      <div class="preview-head">
+        <span class="cover cover-64 cover-alt" aria-hidden="true">N</span>
+        <div class="preview-main">
+          <span class="preview-title">Night Drive Sessions</span>
+          <span class="preview-creator">Sable FM</span>
+          <span class="preview-meta">12 tracks · 52 min</span>
+        </div>
+      </div>
+      <div class="preview-select">
+        <button class="text-action">Select all</button>
+        <span class="t-micro muted">11 of 12 selected · 1 in library</span>
+      </div>
+      <div class="preview-tracks">
+        <div class="track-row">
+          <button class="check-hit" role="checkbox" aria-checked="true" aria-label="Select Midnight Drive">
+            <span class="checkbox checked"><svg class="icon"><use href="#i-check"/></svg></span>
+          </button>
+          <span class="cover cover-32" aria-hidden="true">M</span>
+          <div class="track-main">
+            <span class="row-title">Midnight Drive</span>
+            <span class="row-sub">Sable FM</span>
+          </div>
+          <span class="duration">4:12</span>
+        </div>
+        <div class="track-row">
+          <button class="check-hit" role="checkbox" aria-checked="true" aria-label="Select Paper Sun">
+            <span class="checkbox checked"><svg class="icon"><use href="#i-check"/></svg></span>
+          </button>
+          <span class="cover cover-32" aria-hidden="true">P</span>
+          <div class="track-main">
+            <span class="row-title">Paper Sun</span>
+            <span class="row-sub">Oskar Lane</span>
+          </div>
+          <span class="duration">4:14</span>
+        </div>
+        <div class="track-row">
+          <button class="check-hit" role="checkbox" aria-checked="false" aria-label="Select Glass Harbor">
+            <span class="checkbox"><svg class="icon"><use href="#i-check"/></svg></span>
+          </button>
+          <span class="cover cover-32" aria-hidden="true">G</span>
+          <div class="track-main">
+            <span class="row-title">Glass Harbor</span>
+            <span class="row-sub">Aria Dial</span>
+          </div>
+          <span class="chip">In library</span>
+          <span class="duration">4:06</span>
+        </div>
+      </div>
+      <button class="show-all">Show all 12 tracks <svg class="icon icon-sm"><use href="#i-down"/></svg></button>
+      <div class="preview-footer">
+        <button class="btn btn-primary btn-block"><svg class="icon"><use href="#i-download"/></svg>Download 11 tracks</button>
+      </div>
+    </div>
+  </main>
+  <div class="gesture-bar" aria-hidden="true"><span></span></div>
+</section>
+
+<!-- 04 · Download · active downloads in progress -->
+<section class="screen frame-android theme-dark glass-mode" data-screen="04-download-progress-dark">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="chrome-stack">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="status-icons" aria-hidden="true">
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-sig"/></svg>
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-wifi"/></svg>
+        <svg class="s-icon" width="21" height="11" viewBox="0 0 22 11"><use href="#i-batt"/></svg>
+      </span>
+    </div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <h1 class="headline">Download</h1>
+    </header>
+  </div>
+  <main class="content">
+    <div class="field-block">
+      <label class="field-label" for="link-progress">YouTube link</label>
+      <div class="link-row">
+        <div class="input-wrap">
+          <input class="input" id="link-progress" type="url" placeholder="Paste a video or playlist link" aria-describedby="link-progress-help">
+        </div>
+        <button class="btn btn-tonal" disabled>Fetch</button>
+      </div>
+      <p class="helper" id="link-progress-help">Paste a single video or a whole playlist.</p>
+    </div>
+
+    <section class="section" aria-label="Download options">
+      <div class="section-head"><span class="t-label">Options</span></div>
+      <div class="glass-sub panel">
+        <button class="options-head" aria-expanded="false">
+          <span class="row-icon"><svg class="icon icon-sm"><use href="#i-sliders"/></svg></span>
+          <span class="row-main">
+            <span class="row-title">Download options</span>
+            <span class="row-sub">MP3 320 kbps · Embed tags &amp; cover art</span>
+          </span>
+          <svg class="icon icon-sm chevron"><use href="#i-down"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Active downloads">
+      <div class="section-head">
+        <span class="t-label">Active</span>
+        <button class="link-action">Cancel all</button>
+      </div>
+      <div class="accent-panel active-panel">
+        <div class="active-head">
+          <svg class="icon icon-sm primary-text"><use href="#i-download"/></svg>
+          <span class="active-title">Downloading 11 tracks</span>
+          <span class="t-micro muted">34%</span>
+        </div>
+        <div class="progress-track"><span style="width:34%"></span></div>
+        <div class="active-meta">
+          <span class="t-micro muted">4 done · 5 queued</span>
+          <span class="t-micro muted">about 2 min left</span>
+        </div>
+        <hr class="divider-soft">
+        <div class="active-rows">
+          <div class="active-row">
+            <svg class="icon icon-sm"><use href="#i-download"/></svg>
+            <div class="row-main">
+              <div class="spread"><span class="row-title">Midnight Drive</span><span class="t-micro muted">42%</span></div>
+              <div class="progress-track sm"><span style="width:42%"></span></div>
+              <span class="row-sub">Sable FM · 1.2 of 2.9 MB</span>
+            </div>
+            <button class="icon-btn" aria-label="Cancel Midnight Drive"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="active-row">
+            <svg class="icon icon-sm"><use href="#i-download"/></svg>
+            <div class="row-main">
+              <div class="spread"><span class="row-title">Paper Sun</span><span class="t-micro muted">12%</span></div>
+              <div class="progress-track sm"><span style="width:12%"></span></div>
+              <span class="row-sub">Oskar Lane · 0.4 of 3.1 MB</span>
+            </div>
+            <button class="icon-btn" aria-label="Cancel Paper Sun"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="active-row queued">
+            <svg class="icon icon-sm"><use href="#i-clock"/></svg>
+            <div class="row-main">
+              <span class="row-title">Static Bloom</span>
+              <span class="row-sub">North Arc · Queued</span>
+            </div>
+            <button class="icon-btn" aria-label="Remove Static Bloom from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="active-row queued">
+            <svg class="icon icon-sm"><use href="#i-clock"/></svg>
+            <div class="row-main">
+              <span class="row-title">Chrome Sunset</span>
+              <span class="row-sub">Kite Theory · Queued</span>
+            </div>
+            <button class="icon-btn" aria-label="Remove Chrome Sunset from queue"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Recent downloads">
+      <div class="section-head">
+        <div class="section-title"><span class="t-label">Recent</span><span class="count">3</span></div>
+        <button class="link-action">Clear</button>
+      </div>
+      <div class="glass-sub panel">
+        <div class="recent-row">
+          <span class="cover cover-40 cover-alt" aria-hidden="true">G</span>
+          <div class="row-main">
+            <span class="row-title">Glass Horizon</span>
+            <span class="row-sub">Vela Nights</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">Just now</span>
+          </div>
+        </div>
+        <div class="recent-row">
+          <span class="cover cover-40" aria-hidden="true">N</span>
+          <div class="row-main">
+            <span class="row-title">Nightfall</span>
+            <span class="row-sub">Aria Dial</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">1h ago</span>
+          </div>
+        </div>
+        <div class="recent-row">
+          <span class="cover cover-40" aria-hidden="true">L</span>
+          <div class="row-main">
+            <span class="row-title">Low Tide</span>
+            <span class="row-sub">Mira Sol</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">Yesterday</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="gesture-bar" aria-hidden="true"><span></span></div>
+</section>
+
+<!-- 05 · Download · completed -->
+<section class="screen frame-android theme-dark glass-mode" data-screen="05-download-completed-dark">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="chrome-stack">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="status-icons" aria-hidden="true">
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-sig"/></svg>
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-wifi"/></svg>
+        <svg class="s-icon" width="21" height="11" viewBox="0 0 22 11"><use href="#i-batt"/></svg>
+      </span>
+    </div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <h1 class="headline">Download</h1>
+    </header>
+  </div>
+  <main class="content">
+    <div class="field-block">
+      <label class="field-label" for="link-done">YouTube link</label>
+      <div class="link-row">
+        <div class="input-wrap">
+          <input class="input" id="link-done" type="url" placeholder="Paste a video or playlist link" aria-describedby="link-done-help">
+        </div>
+        <button class="btn btn-tonal" disabled>Fetch</button>
+      </div>
+      <p class="helper" id="link-done-help">Paste a single video or a whole playlist.</p>
+    </div>
+
+    <section class="section" aria-label="Download options">
+      <div class="section-head"><span class="t-label">Options</span></div>
+      <div class="glass-sub panel">
+        <button class="options-head" aria-expanded="false">
+          <span class="row-icon"><svg class="icon icon-sm"><use href="#i-sliders"/></svg></span>
+          <span class="row-main">
+            <span class="row-title">Download options</span>
+            <span class="row-sub">MP3 320 kbps · Embed tags &amp; cover art</span>
+          </span>
+          <svg class="icon icon-sm chevron"><use href="#i-down"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <div class="accent-panel done-panel">
+      <div class="accent-main">
+        <span class="t-label accent-label">Downloaded</span>
+        <span class="accent-value">11 tracks added</span>
+        <span class="t-micro accent-note">Night Drive Sessions · tags and cover art embedded</span>
+      </div>
+      <span class="done-mark" aria-hidden="true"><svg class="icon icon-lg"><use href="#i-check-circle"/></svg></span>
+    </div>
+
+    <section class="section" aria-label="Recent downloads">
+      <div class="section-head">
+        <div class="section-title"><span class="t-label">Recent</span><span class="count">5</span></div>
+        <button class="link-action">Clear</button>
+      </div>
+      <div class="glass-sub panel">
+        <div class="recent-row">
+          <span class="cover cover-40 cover-alt" aria-hidden="true">M</span>
+          <div class="row-main">
+            <span class="row-title">Midnight Drive</span>
+            <span class="row-sub">Sable FM</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">Just now</span>
+          </div>
+        </div>
+        <div class="recent-row">
+          <span class="cover cover-40" aria-hidden="true">P</span>
+          <div class="row-main">
+            <span class="row-title">Paper Sun</span>
+            <span class="row-sub">Oskar Lane</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">Just now</span>
+          </div>
+        </div>
+        <div class="recent-row">
+          <span class="cover cover-40" aria-hidden="true">S</span>
+          <div class="row-main">
+            <span class="row-title">Static Bloom</span>
+            <span class="row-sub">North Arc</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">1m ago</span>
+          </div>
+        </div>
+        <div class="recent-row">
+          <span class="cover cover-40" aria-hidden="true">G</span>
+          <div class="row-main">
+            <span class="row-title">Glass Horizon</span>
+            <span class="row-sub">Vela Nights</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">2m ago</span>
+          </div>
+        </div>
+        <div class="recent-row">
+          <span class="cover cover-40" aria-hidden="true">N</span>
+          <div class="row-main">
+            <span class="row-title">Nightfall</span>
+            <span class="row-sub">Aria Dial</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">1h ago</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="gesture-bar" aria-hidden="true"><span></span></div>
+</section>
+
+<!-- 06 · Download · error -->
+<section class="screen frame-android theme-dark glass-mode" data-screen="06-download-error-dark">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="chrome-stack">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="status-icons" aria-hidden="true">
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-sig"/></svg>
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-wifi"/></svg>
+        <svg class="s-icon" width="21" height="11" viewBox="0 0 22 11"><use href="#i-batt"/></svg>
+      </span>
+    </div>
+    <header class="app-head">
+      <button class="icon-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <h1 class="headline">Download</h1>
+    </header>
+  </div>
+  <main class="content">
+    <div class="field-block">
+      <label class="field-label" for="link-error">YouTube link</label>
+      <div class="link-row">
+        <div class="input-wrap">
+          <input class="input has-clear invalid" id="link-error" type="url" value="https://www.youtube.com/playlist?list=PLprivate-session" aria-describedby="link-error-help" aria-invalid="true">
+          <button class="input-clear" aria-label="Clear link"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+        </div>
+        <button class="btn btn-tonal"><svg class="icon icon-sm"><use href="#i-retry"/></svg>Try again</button>
+      </div>
+      <p class="helper error" id="link-error-help">
+        <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        <span>Couldn’t read that link. It may be private, age-restricted or not a YouTube link.</span>
+      </p>
+    </div>
+
+    <section class="section" aria-label="Download options">
+      <div class="section-head"><span class="t-label">Options</span></div>
+      <div class="glass-sub panel">
+        <button class="options-head" aria-expanded="false">
+          <span class="row-icon"><svg class="icon icon-sm"><use href="#i-sliders"/></svg></span>
+          <span class="row-main">
+            <span class="row-title">Download options</span>
+            <span class="row-sub">MP3 320 kbps · Embed tags &amp; cover art</span>
+          </span>
+          <svg class="icon icon-sm chevron"><use href="#i-down"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Recent downloads">
+      <div class="section-head">
+        <div class="section-title"><span class="t-label">Recent</span><span class="count">3</span></div>
+        <button class="link-action">Clear</button>
+      </div>
+      <div class="glass-sub panel">
+        <div class="recent-row">
+          <span class="cover cover-40 cover-alt" aria-hidden="true">C</span>
+          <div class="row-main">
+            <span class="row-title">Chrome Sunset</span>
+            <span class="row-sub">Kite Theory</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">1h ago</span>
+          </div>
+        </div>
+        <div class="recent-row">
+          <span class="cover cover-40" aria-hidden="true">N</span>
+          <div class="row-main">
+            <span class="row-title">Nightfall</span>
+            <span class="row-sub">Aria Dial</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">1h ago</span>
+          </div>
+        </div>
+        <div class="recent-row">
+          <span class="cover cover-40" aria-hidden="true">L</span>
+          <div class="row-main">
+            <span class="row-title">Low Tide</span>
+            <span class="row-sub">Mira Sol</span>
+          </div>
+          <div class="recent-trail">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span class="t-micro">Yesterday</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="gesture-bar" aria-hidden="true"><span></span></div>
+</section>
+
+<!-- 07 · Library Home with the new download entry icon -->
+<section class="screen frame-android theme-dark glass-mode has-bottom" data-screen="07-library-entry-dark">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="chrome-stack">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="status-icons" aria-hidden="true">
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-sig"/></svg>
+        <svg class="s-icon" width="15" height="11" viewBox="0 0 15 11"><use href="#i-wifi"/></svg>
+        <svg class="s-icon" width="21" height="11" viewBox="0 0 22 11"><use href="#i-batt"/></svg>
+      </span>
+    </div>
+    <header class="app-head library-head">
+      <svg class="lethe-mark" viewBox="0 0 108 108" aria-hidden="true">
+        <rect width="108" height="108" rx="24.84" fill="var(--primary)"/>
+        <path fill="var(--on-primary)" d="M74.0 84.0Q73.2 73.0 72.6 64.9Q72.0 56.9 71.4 51.0Q70.8 45.2 70.1 40.6Q69.4 36.1 68.5 32.1Q67.6 28.2 66.4 24.0Q70.0 24.8 73.8 24.8Q77.8 24.8 81.7 24.0Q80.7 27.5 79.9 31.5Q79.1 35.4 78.5 40.2Q77.8 45.0 77.3 51.2Q76.9 57.4 76.5 65.5Q76.1 73.5 75.8 84.0ZM36.2 45.8Q36.5 44.0 36.7 42.2Q36.8 40.4 36.8 38.6Q36.8 36.7 36.6 34.8Q36.5 32.8 36.0 30.6Q40.0 32.3 47.6 33.9Q55.3 35.6 67.2 36.5V38.1Q58.7 39.2 52.9 40.5Q47.1 41.7 43.1 43.0Q39.1 44.3 36.2 45.8ZM26.6 62.2Q26.9 60.4 27.1 58.6Q27.3 56.8 27.3 54.9Q27.3 51.1 26.3 47.0Q30.5 48.8 38.9 50.4Q47.3 52.0 59.9 52.9V54.5Q50.9 55.6 44.6 56.9Q38.3 58.1 34.0 59.4Q29.7 60.7 26.6 62.2ZM36.2 78.2Q36.5 76.4 36.7 74.6Q36.8 72.8 36.8 71.0Q36.8 69.1 36.6 67.1Q36.5 65.1 36.0 62.9Q40.0 64.7 47.6 66.3Q55.3 67.9 67.2 68.8V70.5Q58.7 71.6 52.9 72.8Q47.1 74.0 43.1 75.4Q39.1 76.7 36.2 78.2Z"/>
+      </svg>
+      <h1 class="brand-title">Lethe</h1>
+      <div class="head-actions">
+        <button class="icon-btn" aria-label="Download"><svg class="icon"><use href="#i-download"/></svg></button>
+        <button class="icon-btn" aria-label="Search"><svg class="icon"><use href="#i-search"/></svg></button>
+      </div>
+    </header>
+    <nav class="tabbar" aria-label="Library sections">
+      <button class="tab active" aria-current="page">Home</button>
+      <button class="tab">Songs</button>
+      <button class="tab">Favourites</button>
+      <button class="tab">Albums</button>
+      <button class="tab">Artists</button>
+      <button class="tab">Genres</button>
+      <button class="tab">Playlists</button>
+      <button class="tab">Folders</button>
+    </nav>
+  </div>
+
+  <main class="content library-content">
+    <div class="home-intro">
+      <span class="t-label muted">Sunday, 20 Dec</span>
+      <span class="t-heading">Good evening</span>
+      <span class="t-micro muted">1,284 songs · 96 albums</span>
+    </div>
+
+    <section class="home-section" aria-label="Continue">
+      <div class="section-head">
+        <span class="t-label">Continue</span>
+        <button class="link-action">See all</button>
+      </div>
+      <div class="album-scroll">
+        <article class="glass-panel album-card">
+          <div class="album-art cover-alt" aria-hidden="true">G</div>
+          <span class="album-title">Glass Harbor</span>
+          <span class="album-sub">Aria Dial</span>
+        </article>
+        <article class="glass-panel album-card">
+          <div class="album-art" aria-hidden="true">S</div>
+          <span class="album-title">Slow Current</span>
+          <span class="album-sub">Juniper Vale</span>
+        </article>
+        <article class="glass-panel album-card">
+          <div class="album-art" aria-hidden="true">P</div>
+          <span class="album-title">Paper Sun</span>
+          <span class="album-sub">Oskar Lane</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="home-section" aria-label="Playlists">
+      <div class="section-head">
+        <span class="t-label">Playlists</span>
+        <button class="link-action">See all</button>
+      </div>
+      <div class="glass-sub panel">
+        <div class="list-row">
+          <span class="row-icon"><svg class="icon icon-sm"><use href="#i-music"/></svg></span>
+          <div class="row-main">
+            <span class="row-title">Late Night Drive</span>
+            <span class="row-sub">24 songs · 1h 42m</span>
+          </div>
+          <span class="row-trail"><svg class="icon icon-sm"><use href="#i-chevron"/></svg></span>
+        </div>
+        <div class="list-row">
+          <span class="row-icon"><svg class="icon icon-sm"><use href="#i-music"/></svg></span>
+          <div class="row-main">
+            <span class="row-title">Focus</span>
+            <span class="row-sub">18 songs · 1h 08m</span>
+          </div>
+          <span class="row-trail"><svg class="icon icon-sm"><use href="#i-chevron"/></svg></span>
+        </div>
+        <div class="list-row">
+          <span class="row-icon"><svg class="icon icon-sm"><use href="#i-music"/></svg></span>
+          <div class="row-main">
+            <span class="row-title">Sunday Morning</span>
+            <span class="row-sub">32 songs · 2h 15m</span>
+          </div>
+          <span class="row-trail"><svg class="icon icon-sm"><use href="#i-chevron"/></svg></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="bottom-stack">
+    <div class="mini-player">
+      <div class="mini-progress"><span></span></div>
+      <div class="mini-row">
+        <div class="mini-open">
+          <span class="cover cover-40 cover-alt" aria-hidden="true">N</span>
+          <div class="mini-main">
+            <span class="mini-title">Nightfall</span>
+            <span class="mini-sub">Aria Dial</span>
+          </div>
+        </div>
+        <button class="icon-btn" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+        <button class="icon-btn" aria-label="Stop playback"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <nav class="bottom-nav" aria-label="Main">
+      <button class="nav-item active" aria-current="page"><svg class="icon"><use href="#i-nav-library"/></svg><span>Library</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-nav-queue"/></svg><span>Queue</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-nav-playing"/></svg><span>Playing</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-nav-stats"/></svg><span>Stats</span></button>
+      <button class="nav-item"><svg class="icon"><use href="#i-nav-settings"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="gesture-bar" aria-hidden="true"><span></span></div>
+  </div>
+</section>
+
+<script>
+  for (const screen of document.querySelectorAll(".screen")) {
+    const top = screen.querySelector(":scope > .chrome-stack");
+    const bottom = screen.querySelector(":scope > .bottom-stack");
+    screen.style.setProperty("--top-h", top ? `${top.offsetHeight}px` : "0px");
+    screen.style.setProperty("--bottom-h", bottom ? `${bottom.offsetHeight}px` : "0px");
+  }
+  for (const screen of document.querySelectorAll(".screen")) {
+    const scroll = Number(screen.dataset.scroll || 0);
+    if (!scroll) continue;
+    const content = screen.querySelector(":scope > .content");
+    if (content) content.scrollTop = scroll;
+  }
+</script>
+</body>
+</html>

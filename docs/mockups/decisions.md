@@ -23,3 +23,20 @@
 **Departures:** Ban 2 (glass surfaces) — approved as the opt-in app-wide glass mode; theme, accent and font selection cards use the documented `primary-surface` + `primary-line` + check treatment; Now Playing uses the same quiet-field backdrop as every other screen (the old artwork backdrop is removed); appearance controls live inline in Settings rather than a separate page; glass-on captures hold the scroll viewport slightly under the floating chrome so the frost is visible.
 
 **Addendum (2026-12-16):** The chrome/navigation batch supersedes the corresponding parts of the shots above: the top bar now floats full-bleed behind the status bar on every shell screen with whole-page content scrolling beneath it (detail pages use lazy panel rows); Now Playing is the centre bottom-bar page with a standard "Now Playing" header, a fit-to-height layout (96 dp artwork floor plus scroll fallback), Repeat inside the timeline/controls dock and Tags before the favourite heart; Queue drops its custom now-playing card and shows the standard mini player above the bottom nav; Settings cards use a uniform 16 dp gap. Reference screenshots were not regenerated.
+
+## Download page mockups — addendum
+
+**Approved:** 2026-12-20
+**Style direction:** Full — house Quiet Current / glass system, Dark theme only for this pass
+**Coverage:** Android phone 411×891; Dark only; glass on; one direction
+**Visual direction:** Quiet Current — pure-grey Dark tokens, quiet-field glass backdrop, floating glass chrome, ordinary glass-panel playlist preview, single accent feature panel for the active-download and downloaded-summary states, solid primary fills for selected controls and the Download action, compact density.
+**Screens:**
+- Download — empty/default: YouTube link field (focused), collapsed Options summary, empty Recent
+- Download — fetching playlist: link filled with Fetching button and loading skeleton panel
+- Download — selectable playlist preview: cover/title, Select all, checkbox rows with "In library" chip, expanded Download options (format segmented control + Embed tags & cover art switch), Show all 12 tracks, Download 11 tracks button inside the panel
+- Download — active downloads: Active accent panel with overall progress and per-track downloading/queued rows with cancel actions, Recent list below
+- Download — completed: Downloaded accent summary and Recent list with Clear
+- Download — error: invalid/private link message, retained URL and Try again
+- Library Home — the new download icon beside Search in the top bar, with the current five-destination bottom navigation and mini player
+**Shots:** `docs/mockups/shots/downloads/` — 7 PNGs: `01-download-empty-dark.png`, `02-download-fetching-dark.png`, `03-download-preview-dark.png`, `04-download-progress-dark.png`, `05-download-completed-dark.png`, `06-download-error-dark.png`, `07-library-entry-dark.png`. Source: `docs/mockups/downloads.html`; capture: `node docs/mockups/downloads-shot.mjs`.
+**Departures:** Dark-only and glass-on-only coverage per user choice (Light, OLED, tablet and glass-off were offered and declined); new Library top-bar download icon as the page entry point; the preview panel stays an ordinary glass panel rather than the accent feature panel because it carries the filled primary Download button, while the single accent feature panel is used on the Active downloads and Downloaded summary states.

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "shots": "node shot.mjs"
+    "shots": "node shot.mjs",
+    "shots:downloads": "node downloads-shot.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.2"
