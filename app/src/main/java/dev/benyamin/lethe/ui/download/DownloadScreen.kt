@@ -563,14 +563,19 @@ private fun PreviewHeaderPanel(
         preview.entries.size,
         formatTotalDuration(preview.totalDurationMs),
     )
-    val selectedText = stringResource(
-        R.string.download_preview_selected,
-        preview.selectedCount,
-        preview.entries.size,
-    ) + if (preview.inLibraryCount > 0) {
-        stringResource(R.string.download_preview_in_library_count, preview.inLibraryCount)
+    val selectedText = if (preview.inLibraryCount > 0) {
+        stringResource(
+            R.string.download_preview_selected_with_library,
+            preview.selectedCount,
+            preview.entries.size,
+            preview.inLibraryCount,
+        )
     } else {
-        ""
+        stringResource(
+            R.string.download_preview_selected,
+            preview.selectedCount,
+            preview.entries.size,
+        )
     }
     val allSelectableSelected = preview.entries
         .filter { entry -> !entry.inLibrary }

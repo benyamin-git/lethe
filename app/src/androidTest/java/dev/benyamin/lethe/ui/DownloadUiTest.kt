@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -154,24 +153,7 @@ class DownloadUiTest {
         scrollToText("1 unavailable track skipped")
         compose.onNodeWithText("1 unavailable track skipped").assertIsDisplayed()
         scrollToTag("download-select-all")
-        val selectedLabel = "3 of 4 selected · 1 in library"
-        try {
-            compose.onNodeWithText(selectedLabel).assertIsDisplayed()
-        } catch (error: AssertionError) {
-            val node = compose.onNodeWithText(selectedLabel).fetchSemanticsNode()
-            val button = compose.onNodeWithTag("download-select-all").fetchSemanticsNode()
-            val panel = compose.onNodeWithTag("download-preview").fetchSemanticsNode()
-            val list = compose.onNodeWithTag("download-list").fetchSemanticsNode()
-            val root = compose.onRoot().fetchSemanticsNode()
-            throw AssertionError(
-                "${error.message} | node root=${node.boundsInRoot} window=${node.boundsInWindow} " +
-                    "pos=${node.positionInRoot} size=${node.size} placed=${node.layoutInfo.isPlaced} | " +
-                    "button root=${button.boundsInRoot} window=${button.boundsInWindow} | " +
-                    "panel root=${panel.boundsInRoot} | list root=${list.boundsInRoot} | " +
-                    "root=${root.boundsInRoot}/${root.boundsInWindow}",
-                error,
-            )
-        }
+        compose.onNodeWithText("3 of 4 selected · 1 in library").assertIsDisplayed()
         compose.onNodeWithTag("download-select-all").performClick()
         assertTrue("toggleSelectAll" in recorded.calls)
 

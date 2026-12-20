@@ -763,7 +763,7 @@
     <string name="download_fetching_video_title">Fetching video…</string>
     <string name="download_fetching_body">Reading tracks, durations and artwork.</string>
     <string name="download_preview_selected">%1$d of %2$d selected</string>
-    <string name="download_preview_in_library_count"> · %1$d in library</string>
+    <string name="download_preview_selected_with_library">%1$d of %2$d selected · %3$d in library</string>
     <string name="download_select_all">Select all</string>
     <string name="download_deselect_all">Deselect all</string>
     <plurals name="download_preview_meta">
