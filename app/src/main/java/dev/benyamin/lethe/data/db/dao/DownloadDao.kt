@@ -7,6 +7,7 @@ import androidx.room3.Query
 import androidx.room3.Upsert
 import dev.benyamin.lethe.data.db.entity.DownloadItemEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 @Dao
 interface DownloadDao {
@@ -70,4 +71,23 @@ interface DownloadDao {
             "WHERE status IN ('Downloading','Converting','Importing')",
     )
     suspend fun resetInFlight(now: Long)
+}
+
+/** Test/default fallback only; production Hilt always injects the Room DAO. */
+internal object EmptyDownloadDao : DownloadDao {
+    override fun observeActive(): Flow<List<DownloadItemEntity>> = flowOf(emptyList())
+    override fun observeRecent(limit: Int): Flow<List<DownloadItemEntity>> = flowOf(emptyList())
+    override fun observeBatchItems(batchId: String): Flow<List<DownloadItemEntity>> =
+        flowOf(emptyList())
+    override suspend fun getById(id: String): DownloadItemEntity? = null
+    override suspend fun getNextQueued(): DownloadItemEntity? = null
+    override suspend fun insertAll(items: List<DownloadItemEntity>) = Unit
+    override suspend fun upsert(item: DownloadItemEntity) = Unit
+    override suspend fun deleteById(id: String) = Unit
+    override suspend fun deleteByIds(ids: List<String>) = Unit
+    override suspend fun deleteCompleted() = Unit
+    override suspend fun deleteByTrackIds(trackIds: List<String>) = Unit
+    override suspend fun pruneCompleted(keep: Int) = Unit
+    override suspend fun deleteActive() = Unit
+    override suspend fun resetInFlight(now: Long) = Unit
 }

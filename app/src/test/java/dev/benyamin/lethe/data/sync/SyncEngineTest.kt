@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.data.sync
 
 import dev.benyamin.lethe.data.FakeBlobTrashDao
+import dev.benyamin.lethe.data.FakeDownloadDao
 import dev.benyamin.lethe.data.FakeExclusionDao
 import dev.benyamin.lethe.data.FakeFolderDao
 import dev.benyamin.lethe.data.FakePlayEventDao
@@ -13,6 +14,7 @@ import dev.benyamin.lethe.data.settings.TransferBlock
 import dev.benyamin.lethe.data.settings.TransferGate
 import dev.benyamin.lethe.data.trackEntity
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
+import dev.benyamin.lethe.data.db.entity.DownloadItemEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
@@ -51,6 +53,7 @@ class SyncEngineTest {
     )
     private val selector = ServerUrlSelector(configs, dataStore, clock)
     private val tracks = FakeTrackDao()
+    private val downloads = FakeDownloadDao()
     private val exclusions = FakeExclusionDao()
     private val storage = object : LibraryStorage {
         private val root = File("build/tmp/sync-engine-test").apply { mkdirs() }
@@ -93,6 +96,7 @@ class SyncEngineTest {
         storage = storage,
         folderIndexer = FolderIndexer(tracks, FakeFolderDao()),
         clock = clock,
+        downloadDao = downloads,
     )
     private val factory = FakeSyncApiFactory()
     private val engine = SyncEngine(
@@ -236,6 +240,30 @@ class SyncEngineTest {
         val trackId = UUID.randomUUID().toString()
         val file = storage.fileFor("Root/$trackId.flac")
         assertTrue(file.exists())
+        downloads.upsert(
+            DownloadItemEntity(
+                id = "download-$trackId",
+                batchId = "batch",
+                batchTotal = 1,
+                youtubeId = "dQw4w9WgXcQ",
+                sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                kind = "video",
+                title = "Song",
+                artist = "Artist",
+                channel = "Channel",
+                playlistTitle = null,
+                playlistIndex = null,
+                durationMs = 1_000L,
+                thumbnailUrl = null,
+                format = "mp3",
+                embedTags = false,
+                status = "Completed",
+                createdAt = 100L,
+                trackId = trackId,
+                completedAt = 100L,
+                updatedAt = 100L,
+            ),
+        )
         tracks.storedById[trackId] = trackEntity(id = trackId, filePath = file.absolutePath)
             .copy(
                 relativePath = "Root/$trackId.flac",
@@ -264,6 +292,7 @@ class SyncEngineTest {
         assertEquals(SyncResult.Success(pulled = 1, pushed = 0), engine.sync())
 
         assertFalse(file.exists())
+        assertTrue(downloads.items.isEmpty())
         val tombstone = tracks.storedById.getValue(trackId)
         assertEquals(4L, tombstone.baseRevision)
         assertFalse(tombstone.dirty)

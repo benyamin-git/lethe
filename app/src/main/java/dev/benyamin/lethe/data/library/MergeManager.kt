@@ -1,6 +1,8 @@
 package dev.benyamin.lethe.data.library
 
 import dev.benyamin.lethe.data.db.dao.BlobTrashDao
+import dev.benyamin.lethe.data.db.dao.DownloadDao
+import dev.benyamin.lethe.data.db.dao.EmptyDownloadDao
 import dev.benyamin.lethe.data.db.dao.PlayEventDao
 import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
@@ -38,6 +40,7 @@ class MergeManager @Inject constructor(
     private val pusher: MutationPusher,
     private val json: Json,
     private val clock: Clock,
+    private val downloadDao: DownloadDao = EmptyDownloadDao,
 ) {
 
     suspend fun merge(choice: MergeChoice): MergeResult {
@@ -171,6 +174,7 @@ class MergeManager @Inject constructor(
         )
         playlistDao.reassignTrack(loser.id, survivor.id)
         playEventDao.reassignTrack(loser.id, survivor.id)
+        downloadDao.deleteByTrackIds(listOf(loser.id))
 
         val losingBlobs = listOfNotNull(survivor.blobHash, loser.blobHash)
             .filter { hash -> hash != resolved.blobHash }

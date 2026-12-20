@@ -733,6 +733,11 @@
     <string name="merge_error_server">The server returned an error. Try again.</string>
     <string name="merge_error_unknown">Couldn\'t merge these tracks.</string>
 
+    <string name="download_notification_title">Downloading music</string>
+    <string name="download_notification_progress">%1$d downloading · %2$d queued</string>
+    <string name="download_notification_channel_name">YouTube downloads</string>
+    <string name="download_notification_channel_description">YouTube download progress</string>
+
     <string name="transfer_channel_name">File transfers</string>
     <string name="transfer_channel_description">Uploading and downloading audio files</string>
     <string name="transfer_upload_title">Uploading audio</string>

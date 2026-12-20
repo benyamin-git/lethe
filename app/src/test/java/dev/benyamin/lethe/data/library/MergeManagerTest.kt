@@ -1,11 +1,13 @@
 package dev.benyamin.lethe.data.library
 
+import dev.benyamin.lethe.data.FakeDownloadDao
 import dev.benyamin.lethe.data.FakePlayEventDao
 import dev.benyamin.lethe.data.FakePlaylistDao
 import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.db.dao.BlobTrashDao
 import dev.benyamin.lethe.data.db.entity.BlobTrashEntity
 import dev.benyamin.lethe.data.db.entity.BlobTrashReason
+import dev.benyamin.lethe.data.db.entity.DownloadItemEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
@@ -39,6 +41,7 @@ class MergeManagerTest {
     }
     private val clock = Clock { NOW }
     private val tracks = FakeTrackDao()
+    private val downloads = FakeDownloadDao()
     private val playlists = FakePlaylistDao()
     private val events = FakePlayEventDao()
     private val trash = FakeBlobTrashDao()
@@ -47,6 +50,7 @@ class MergeManagerTest {
     fun mergeTakesMetadataFromLoserAndAudioFromSurvivor(): Unit = runBlocking {
         val pusher = RecordingPusher()
         seedPair()
+        downloads.upsert(downloadHistory(LOSER_ID))
 
         val result = manager(pusher).merge(
             MergeChoice(
@@ -85,6 +89,7 @@ class MergeManagerTest {
         val loser = tracks.storedById.getValue(LOSER_ID)
         assertEquals(NOW, loser.deletedAt)
         assertFalse(loser.dirty)
+        assertTrue(downloads.items.isEmpty())
 
         assertEquals(
             listOf(SURVIVOR_ID, SURVIVOR_ID),
@@ -342,6 +347,29 @@ class MergeManagerTest {
         synced = true,
     )
 
+    private fun downloadHistory(trackId: String) = DownloadItemEntity(
+        id = "download-$trackId",
+        batchId = "batch",
+        batchTotal = 1,
+        youtubeId = "dQw4w9WgXcQ",
+        sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        kind = "video",
+        title = "Song",
+        artist = "Artist",
+        channel = "Channel",
+        playlistTitle = null,
+        playlistIndex = null,
+        durationMs = 1_000L,
+        thumbnailUrl = null,
+        format = "mp3",
+        embedTags = false,
+        status = "Completed",
+        createdAt = 100L,
+        trackId = trackId,
+        completedAt = 100L,
+        updatedAt = 100L,
+    )
+
     private fun manager(pusher: MutationPusher) = MergeManager(
         trackDao = tracks,
         playlistDao = playlists,
@@ -350,6 +378,7 @@ class MergeManagerTest {
         pusher = pusher,
         json = json,
         clock = clock,
+        downloadDao = downloads,
     )
 
     private class RecordingPusher(

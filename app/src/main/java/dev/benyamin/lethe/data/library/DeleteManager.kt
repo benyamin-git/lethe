@@ -1,6 +1,8 @@
 package dev.benyamin.lethe.data.library
 
 import dev.benyamin.lethe.data.db.dao.BlobTrashDao
+import dev.benyamin.lethe.data.db.dao.DownloadDao
+import dev.benyamin.lethe.data.db.dao.EmptyDownloadDao
 import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.entity.BlobTrashEntity
@@ -41,6 +43,7 @@ class TrackDeletion @Inject constructor(
     private val storage: LibraryStorage,
     private val folderIndexer: FolderIndexer,
     private val clock: Clock,
+    private val downloadDao: DownloadDao = EmptyDownloadDao,
 ) {
 
     suspend fun apply(
@@ -80,6 +83,7 @@ class TrackDeletion @Inject constructor(
                 downloadHash = null,
             ),
         )
+        downloadDao.deleteByTrackIds(listOf(track.id))
         deleteLocalAudio(storage, track)
         if (origin == DeletionOrigin.Local) {
             trashIfUnreferenced(track.blobHash, now)
@@ -92,6 +96,7 @@ class TrackDeletion @Inject constructor(
     suspend fun forget(trackId: String): Boolean {
         val track = trackDao.getAnyById(trackId) ?: return false
         trackDao.deleteTracks(listOf(track.id))
+        downloadDao.deleteByTrackIds(listOf(track.id))
         deleteLocalAudio(storage, track)
         folderIndexer.rebuild()
         return true

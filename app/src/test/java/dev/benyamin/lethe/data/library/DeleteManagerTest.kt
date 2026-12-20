@@ -1,11 +1,13 @@
 package dev.benyamin.lethe.data.library
 
 import dev.benyamin.lethe.data.FakeBlobTrashDao
+import dev.benyamin.lethe.data.FakeDownloadDao
 import dev.benyamin.lethe.data.FakeExclusionDao
 import dev.benyamin.lethe.data.FakeFolderDao
 import dev.benyamin.lethe.data.FakePlaylistDao
 import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.db.entity.BlobTrashReason
+import dev.benyamin.lethe.data.db.entity.DownloadItemEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
@@ -41,6 +43,7 @@ class DeleteManagerTest {
     private val clock = Clock { now }
     private lateinit var storage: DeleteTestStorage
     private lateinit var tracks: FakeTrackDao
+    private lateinit var downloads: FakeDownloadDao
     private lateinit var playlists: FakePlaylistDao
     private lateinit var trash: FakeBlobTrashDao
     private lateinit var exclusions: FakeExclusionDao
@@ -64,6 +67,7 @@ class DeleteManagerTest {
     fun setUp() {
         storage = DeleteTestStorage(temporaryFolder.newFolder("library"))
         tracks = FakeTrackDao()
+        downloads = FakeDownloadDao()
         playlists = FakePlaylistDao()
         trash = FakeBlobTrashDao()
         exclusions = FakeExclusionDao()
@@ -74,6 +78,7 @@ class DeleteManagerTest {
             storage = storage,
             folderIndexer = FolderIndexer(tracks, FakeFolderDao()),
             clock = clock,
+            downloadDao = downloads,
         )
         manager = DeleteManager(
             trackDao = tracks,
@@ -129,11 +134,13 @@ class DeleteManagerTest {
     fun everywhereDeleteTombstonesRemovesPlaylistItemsAndTrashesTheBlob() = runBlocking {
         val track = seedTrack(baseRevision = 4)
         val playlistId = seedPlaylist(track)
+        downloads.upsert(downloadHistory(TRACK_ID))
         val file = storage.fileFor(track.relativePath)
 
         assertEquals(DeleteResult.Deleted, manager.delete(TRACK_ID, DeleteScope.Everywhere))
 
         assertFalse(file.exists())
+        assertTrue(downloads.items.isEmpty())
         assertNull(tracks.getById(TRACK_ID))
         val tombstone = checkNotNull(tracks.getAnyById(TRACK_ID))
         assertNotNull(tombstone.deletedAt)
@@ -156,10 +163,12 @@ class DeleteManagerTest {
     fun everywhereDeleteOfALocalOnlyTrackDropsTheRow() = runBlocking {
         val track = seedTrack(baseRevision = null, dirty = true)
         seedPlaylist(track)
+        downloads.upsert(downloadHistory(TRACK_ID))
 
         assertEquals(DeleteResult.Deleted, manager.delete(TRACK_ID, DeleteScope.Everywhere))
 
         assertNull(tracks.getAnyById(TRACK_ID))
+        assertTrue(downloads.items.isEmpty())
         assertFalse(storage.fileFor(track.relativePath).exists())
         assertTrue(trash.pending().isEmpty())
         assertTrue(pushed.isEmpty())
@@ -306,6 +315,29 @@ class DeleteManagerTest {
         assertEquals(1, playlists.items[playlistId].orEmpty().size)
         assertTrue(trash.pending().isEmpty())
     }
+
+    private fun downloadHistory(trackId: String) = DownloadItemEntity(
+        id = "download-$trackId",
+        batchId = "batch",
+        batchTotal = 1,
+        youtubeId = "dQw4w9WgXcQ",
+        sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        kind = "video",
+        title = "Song",
+        artist = "Artist",
+        channel = "Channel",
+        playlistTitle = null,
+        playlistIndex = null,
+        durationMs = 1_000L,
+        thumbnailUrl = null,
+        format = "mp3",
+        embedTags = false,
+        status = "Completed",
+        createdAt = 100L,
+        trackId = trackId,
+        completedAt = 100L,
+        updatedAt = 100L,
+    )
 
     private fun seedTrack(
         baseRevision: Long?,
