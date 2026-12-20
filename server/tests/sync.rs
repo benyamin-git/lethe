@@ -920,3 +920,262 @@ async fn merge_folds_metadata_audio_history_and_playlists_into_the_survivor() {
     assert_eq!(result(&body, 0)["status"], "conflict");
     assert_eq!(result(&body, 0)["current"]["revision"], 4);
 }
+
+#[tokio::test]
+async fn youtube_id_round_trips_through_upsert_and_pull() {
+    let (state, _dir, token_a, token_b, _device_b) = fixture().await;
+    let track_id = Uuid::new_v4();
+    let mut payload = track_payload("YouTube Track");
+    payload["youtube_id"] = json!("dQw4w9WgXcQ");
+
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-youtube",
+            "entity_type": "track",
+            "entity_id": track_id.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": payload,
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["status"], "applied");
+
+    let (status, page) = pull(&state, &token_b, 0, 500).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page["changes"][0]["track"]["youtube_id"], "dQw4w9WgXcQ");
+}
+
+#[tokio::test]
+async fn older_payload_without_youtube_id_preserves_stored_value() {
+    let (state, _dir, token_a,_token_b, _device_b) = fixture().await;
+    let track_id = Uuid::new_v4();
+    let mut payload = track_payload("Original");
+    payload["youtube_id"] = json!("keep-this-id");
+
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-with-id",
+            "entity_type": "track",
+            "entity_id": track_id.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": payload,
+        }]),
+    )
+    .await;
+    let revision = result(&body, 0)["revision"].as_i64().expect("revision");
+
+    let mut older = track_payload("Updated By Older Client");
+    older
+        .as_object_mut()
+        .expect("object")
+        .remove("youtube_id");
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "older-update",
+            "entity_type": "track",
+            "entity_id": track_id.to_string(),
+            "op": "upsert",
+            "base_revision": revision,
+            "payload": older,
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["status"], "applied");
+
+    let (status, page) = pull(&state, &token_b, 0, 500).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page["changes"][0]["track"]["title"], "Updated By Older Client");
+    assert_eq!(page["changes"][0]["track"]["youtube_id"], "keep-this-id");
+}
+
+#[tokio::test]
+async fn merge_carries_and_preserves_youtube_id() {
+    let (state, _dir, token_a, _token_b, _device_b) = fixture().await;
+    let survivor_id = Uuid::new_v4();
+    let loser_id = Uuid::new_v4();
+    let survivor_blob = "a".repeat(64);
+    let loser_blob = "b".repeat(64);
+
+    let mut survivor_payload = track_payload("Survivor");
+    survivor_payload["blob_hash"] = json!(survivor_blob);
+    survivor_payload["youtube_id"] = json!("older-id");
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-survivor-yt",
+            "entity_type": "track",
+            "entity_id": survivor_id.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": survivor_payload,
+        }]),
+    )
+    .await;
+    let survivor_rev = result(&body, 0)["revision"].as_i64().expect("survivor rev");
+
+    let mut loser_payload = track_payload("Loser");
+    loser_payload["blob_hash"] = json!(loser_blob);
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-loser-yt",
+            "entity_type": "track",
+            "entity_id": loser_id.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": loser_payload,
+        }]),
+    )
+    .await;
+    let loser_rev = result(&body, 0)["revision"].as_i64().expect("loser rev");
+
+    let mut resolved = track_payload("Merged");
+    resolved["blob_hash"] = json!(loser_blob);
+    resolved["youtube_id"] = json!("merged-id");
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "merge-yt",
+            "entity_type": "track",
+            "entity_id": survivor_id.to_string(),
+            "op": "merge",
+            "base_revision": survivor_rev,
+            "payload": {
+                "loser_id": loser_id.to_string(),
+                "loser_revision": loser_rev,
+                "track": resolved,
+            },
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["status"], "applied");
+    let stored: String = sqlx::query_scalar("SELECT youtube_id FROM tracks WHERE id = ?")
+        .bind(survivor_id.to_string())
+        .fetch_one(state.db.pool())
+        .await
+        .expect("stored youtube_id");
+    assert_eq!(stored, "merged-id");
+
+    let survivor2 = Uuid::new_v4();
+    let loser2 = Uuid::new_v4();
+    let mut payload2 = track_payload("Survivor 2");
+    payload2["blob_hash"] = json!("c".repeat(64));
+    payload2["youtube_id"] = json!("preserve-me");
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-survivor-2",
+            "entity_type": "track",
+            "entity_id": survivor2.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": payload2,
+        }]),
+    )
+    .await;
+    let survivor2_rev = result(&body, 0)["revision"].as_i64().expect("survivor2 rev");
+
+    let mut payload3 = track_payload("Loser 2");
+    payload3["blob_hash"] = json!("d".repeat(64));
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "create-loser-2",
+            "entity_type": "track",
+            "entity_id": loser2.to_string(),
+            "op": "upsert",
+            "base_revision": 0,
+            "payload": payload3,
+        }]),
+    )
+    .await;
+    let loser2_rev = result(&body, 0)["revision"].as_i64().expect("loser2 rev");
+
+    let mut resolved2 = track_payload("Merged 2");
+    resolved2["blob_hash"] = json!("d".repeat(64));
+    let body = push(
+        &state,
+        &token_a,
+        json!([{
+            "mutation_id": "merge-yt-preserve",
+            "entity_type": "track",
+            "entity_id": survivor2.to_string(),
+            "op": "merge",
+            "base_revision": survivor2_rev,
+            "payload": {
+                "loser_id": loser2.to_string(),
+                "loser_revision": loser2_rev,
+                "track": resolved2,
+            },
+        }]),
+    )
+    .await;
+    assert_eq!(result(&body, 0)["status"], "applied");
+    let preserved: String = sqlx::query_scalar("SELECT youtube_id FROM tracks WHERE id = ?")
+        .bind(survivor2.to_string())
+        .fetch_one(state.db.pool())
+        .await
+        .expect("preserved youtube_id");
+    assert_eq!(preserved, "preserve-me");
+}
+
+#[tokio::test]
+async fn invalid_youtube_ids_are_rejected_before_writing() {
+    let (state, _dir, token_a, _token_b, _device_b) = fixture().await;
+    let invalid_values = [
+        json!(""),
+        json!("   "),
+        json!("a".repeat(65)),
+        json!("bad id"),
+        json!("bad/id"),
+    ];
+
+    for (index, value) in invalid_values.into_iter().enumerate() {
+        let mut payload = track_payload("Invalid YouTube ID");
+        payload["youtube_id"] = value;
+        let body = push(
+            &state,
+            &token_a,
+            json!([{
+                "mutation_id": format!("bad-youtube-{index}"),
+                "entity_type": "track",
+                "entity_id": Uuid::new_v4().to_string(),
+                "op": "upsert",
+                "base_revision": 0,
+                "payload": payload,
+            }]),
+        )
+        .await;
+        assert_eq!(result(&body, 0)["status"], "error");
+        assert!(
+            result(&body, 0)["error"]
+                .as_str()
+                .expect("error")
+                .contains("youtube_id")
+        );
+    }
+
+    let tracks: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tracks")
+        .fetch_one(state.db.pool())
+        .await
+        .expect("tracks");
+    assert_eq!(tracks, 0);
+    let revisions: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM revisions")
+        .fetch_one(state.db.pool())
+        .await
+        .expect("revisions");
+    assert_eq!(revisions, 0);
+}

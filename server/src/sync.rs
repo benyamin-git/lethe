@@ -35,8 +35,8 @@ const PULL_SQL: &str = r#"
 const TRACK_SELECT: &str = r#"
     SELECT id, title, artist, album, album_artist, year, track_no, disc_no, genre,
            composer, comment, duration_ms, format, sample_rate, channels, bit_rate,
-           relative_path, file_size, blob_hash, artwork_hash, favourite, revision,
-           deleted_at
+           relative_path, file_size, blob_hash, artwork_hash, favourite, youtube_id,
+           revision, deleted_at
     FROM tracks WHERE id = ?
 "#;
 
@@ -252,7 +252,8 @@ async fn upsert_track(
                  year = ?, track_no = ?, disc_no = ?, genre = ?, composer = ?, comment = ?, \
                  duration_ms = ?, format = ?, sample_rate = ?, channels = ?, bit_rate = ?, \
                  relative_path = ?, file_size = ?, blob_hash = ?, artwork_hash = ?, \
-                 favourite = ?, updated_at = ?, revision = ? WHERE id = ?",
+                 favourite = ?, youtube_id = COALESCE(?, youtube_id), updated_at = ?, \
+                 revision = ? WHERE id = ?",
             )
             .bind(&payload.title)
             .bind(&payload.artist)
@@ -274,6 +275,7 @@ async fn upsert_track(
             .bind(&payload.blob_hash)
             .bind(&payload.artwork_hash)
             .bind(payload.favourite)
+            .bind(payload.youtube_id.as_deref())
             .bind(&now)
             .bind(revision)
             .bind(&mutation.entity_id)
@@ -534,7 +536,8 @@ async fn merge_track(db: &Db, trash_days: u64, mutation: &Mutation) -> Result<Ou
          year = ?, track_no = ?, disc_no = ?, genre = ?, composer = ?, comment = ?, \
          duration_ms = ?, format = ?, sample_rate = ?, channels = ?, bit_rate = ?, \
          relative_path = ?, file_size = ?, blob_hash = ?, artwork_hash = ?, \
-         favourite = ?, updated_at = ?, revision = ? WHERE id = ?",
+         favourite = ?, youtube_id = COALESCE(?, youtube_id), updated_at = ?, \
+         revision = ? WHERE id = ?",
     )
     .bind(&payload.track.title)
     .bind(&payload.track.artist)
@@ -556,6 +559,7 @@ async fn merge_track(db: &Db, trash_days: u64, mutation: &Mutation) -> Result<Ou
     .bind(&payload.track.blob_hash)
     .bind(&payload.track.artwork_hash)
     .bind(payload.track.favourite)
+    .bind(payload.track.youtube_id.as_deref())
     .bind(&now)
     .bind(revision)
     .bind(&mutation.entity_id)
@@ -913,9 +917,9 @@ async fn insert_track(
     sqlx::query(
         "INSERT INTO tracks (id, title, artist, album, album_artist, year, track_no, disc_no, \
          genre, composer, comment, duration_ms, format, sample_rate, channels, bit_rate, \
-         relative_path, file_size, blob_hash, artwork_hash, favourite, created_at, updated_at, \
-         revision) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         relative_path, file_size, blob_hash, artwork_hash, favourite, youtube_id, created_at, \
+         updated_at, revision) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(entity_id)
     .bind(&payload.title)
@@ -938,6 +942,7 @@ async fn insert_track(
     .bind(&payload.blob_hash)
     .bind(&payload.artwork_hash)
     .bind(payload.favourite)
+    .bind(payload.youtube_id.as_deref())
     .bind(now)
     .bind(now)
     .bind(revision)
@@ -973,9 +978,9 @@ fn parse_track_payload(mutation: &Mutation) -> Result<TrackPayload, ApplyError> 
         .payload
         .clone()
         .ok_or_else(|| invalid("track payload is required"))?;
-    let payload: TrackPayload = serde_json::from_value(value)
+    let mut payload: TrackPayload = serde_json::from_value(value)
         .map_err(|_| invalid("track payload does not match the expected fields"))?;
-    validate_track_payload(&payload)?;
+    validate_track_payload(&mut payload)?;
     Ok(payload)
 }
 
@@ -984,24 +989,46 @@ fn parse_merge_payload(mutation: &Mutation) -> Result<MergePayload, ApplyError> 
         .payload
         .clone()
         .ok_or_else(|| invalid("merge payload is required"))?;
-    let payload: MergePayload = serde_json::from_value(value)
+    let mut payload: MergePayload = serde_json::from_value(value)
         .map_err(|_| invalid("merge payload does not match the expected fields"))?;
     Uuid::parse_str(&payload.loser_id).map_err(|_| invalid("loser_id must be a UUID"))?;
     if payload.loser_revision < 1 {
         return Err(invalid("loser_revision must be positive"));
     }
-    validate_track_payload(&payload.track)?;
+    validate_track_payload(&mut payload.track)?;
     Ok(payload)
 }
 
-fn validate_track_payload(payload: &TrackPayload) -> Result<(), ApplyError> {
+fn validate_track_payload(payload: &mut TrackPayload) -> Result<(), ApplyError> {
     validate_hash("blob_hash", payload.blob_hash.as_deref())?;
     validate_hash("artwork_hash", payload.artwork_hash.as_deref())?;
+    validate_youtube_id(&mut payload.youtube_id)?;
     if payload.duration_ms < 0 {
         return Err(invalid("duration_ms must not be negative"));
     }
     if payload.file_size < 0 {
         return Err(invalid("file_size must not be negative"));
+    }
+    Ok(())
+}
+
+fn validate_youtube_id(value: &mut Option<String>) -> Result<(), ApplyError> {
+    let Some(raw) = value else {
+        return Ok(());
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.len() > 64
+        || !trimmed
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+    {
+        return Err(invalid(
+            "youtube_id must be 1-64 ASCII letters, digits, '_' or '-'",
+        ));
+    }
+    if trimmed.len() != raw.len() {
+        *raw = trimmed.to_string();
     }
     Ok(())
 }
@@ -1189,6 +1216,7 @@ struct TrackRow {
     blob_hash: Option<String>,
     artwork_hash: Option<String>,
     favourite: bool,
+    youtube_id: Option<String>,
     revision: i64,
     deleted_at: Option<String>,
 }
@@ -1217,6 +1245,7 @@ impl TrackRow {
             blob_hash: self.blob_hash,
             artwork_hash: self.artwork_hash,
             favourite: self.favourite,
+            youtube_id: self.youtube_id,
         };
         Change::track(
             self.id,

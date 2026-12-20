@@ -71,6 +71,8 @@ pub struct TrackPayload {
     pub artwork_hash: Option<String>,
     #[serde(default)]
     pub favourite: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub youtube_id: Option<String>,
 }
 
 /// Resolved survivor fields plus the identity of the record being folded into
