@@ -40,6 +40,16 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
+      - name: Upload Android instrumented test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-instrumented-test-results
+          path: |
+            app/build/reports/androidTests/connected/debug
+            app/build/outputs/androidTest-results/connected
+          if-no-files-found: ignore
+          retention-days: 3
 
   server:
     name: Server integration tests
