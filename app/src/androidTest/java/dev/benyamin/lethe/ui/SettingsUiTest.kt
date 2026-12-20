@@ -183,10 +183,14 @@ class SettingsUiTest {
             }
         }
 
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-pause-headphones"))
         compose.onNodeWithTag("settings-pause-headphones").assertIsOn()
         compose.onNodeWithTag("settings-pause-headphones").performClick()
         compose.onNodeWithTag("settings-pause-headphones").assertIsOff()
 
+        compose.onNodeWithTag("settings-screen")
+            .performScrollToNode(hasTestTag("settings-keep-screen-on"))
         compose.onNodeWithTag("settings-keep-screen-on").assertIsOff()
         compose.onNodeWithTag("settings-keep-screen-on").performClick()
         compose.onNodeWithTag("settings-keep-screen-on").assertIsOn()

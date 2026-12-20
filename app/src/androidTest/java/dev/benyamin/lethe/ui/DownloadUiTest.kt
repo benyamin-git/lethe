@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -143,33 +144,48 @@ class DownloadUiTest {
             }
         }
 
+        scrollToTag("download-preview")
         compose.onNodeWithTag("download-preview").assertIsDisplayed()
         compose.onNodeWithText("Night Drive Sessions").assertIsDisplayed()
+        scrollToText("4 tracks · 52 min")
         compose.onNodeWithText("4 tracks · 52 min").assertIsDisplayed()
+        scrollToText("1 unavailable track skipped")
         compose.onNodeWithText("1 unavailable track skipped").assertIsDisplayed()
+        scrollToTag("download-select-all")
         compose.onNodeWithText("3 of 4 selected · 1 in library").assertIsDisplayed()
+        compose.onNodeWithTag("download-select-all").performClick()
+        assertTrue("toggleSelectAll" in recorded.calls)
+
+        scrollToTag("download-entry-ccccccccccc")
         compose.onNodeWithTag("download-entry-ccccccccccc").assertIsNotEnabled()
         compose.onNodeWithTag("download-entry-ccccccccccc").performClick()
         assertFalse(recorded.toggleEntryValues.contains("ccccccccccc"))
 
+        scrollToTag("download-entry-aaaaaaaaaaa")
         compose.onNodeWithTag("download-entry-aaaaaaaaaaa").performClick()
         assertEquals(listOf("aaaaaaaaaaa"), recorded.toggleEntryValues)
-        compose.onNodeWithTag("download-select-all").performClick()
-        assertTrue("toggleSelectAll" in recorded.calls)
 
+        scrollToTag("download-format-m4a")
         compose.onNodeWithTag("download-format-m4a").performClick()
         assertEquals(DownloadFormat.M4a, recorded.formats.single())
+        scrollToTag("download-embed-tags")
         compose.onNodeWithTag("download-embed-tags").performClick()
         assertEquals(listOf(true), recorded.embedValues)
 
-        compose.onNodeWithTag("download-list")
-            .performScrollToNode(hasTestTag("download-show-all"))
+        scrollToTag("download-show-all")
         compose.onNodeWithTag("download-show-all").performClick()
         assertTrue("toggleExpanded" in recorded.calls)
-        compose.onNodeWithTag("download-list")
-            .performScrollToNode(hasTestTag("download-start"))
+        scrollToTag("download-start")
         compose.onNodeWithTag("download-start").assertIsEnabled().performClick()
         assertTrue("startDownload" in recorded.calls)
+    }
+
+    private fun scrollToTag(tag: String) {
+        compose.onNodeWithTag("download-list").performScrollToNode(hasTestTag(tag))
+    }
+
+    private fun scrollToText(text: String) {
+        compose.onNodeWithTag("download-list").performScrollToNode(hasText(text))
     }
 
     @Test

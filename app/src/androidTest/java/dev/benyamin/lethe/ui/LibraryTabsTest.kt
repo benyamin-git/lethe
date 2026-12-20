@@ -333,11 +333,12 @@ class LibraryTabsTest {
             selectedTab = LibraryTab.Songs,
             songCount = manySongs.size,
         )
+        val songs = flowOf(PagingData.from(manySongs))
         compose.setContent {
             LetheTheme {
                 LibraryScreen(
                     state = state,
-                    songs = flowOf(PagingData.from(manySongs)),
+                    songs = songs,
                     actions = actions(),
                     selection = selection,
                     selectionActions = SelectionActions(

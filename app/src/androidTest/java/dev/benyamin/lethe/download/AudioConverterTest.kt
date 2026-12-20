@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AudioConverterTest {
 
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context = InstrumentationRegistry.getInstrumentation().context
 
     @Test
     fun convertsWavToMp3M4aOpusAndOriginalFallback() = runBlocking {
