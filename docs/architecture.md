@@ -54,7 +54,10 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
 - `data/download/` owns the on-device YouTube downloader: URL validation, the
   Chaquopy bridge to Python 3.13 + pinned yt-dlp/EJS, FFmpegKit Audio
   conversion/remuxing, best-effort thumbnail fetching, metadata/path mapping
-  and library import. Downloads use public links only (no account or cookies);
+  and library import. Flow: link fetch (yt-dlp preview + EJS) → selection →
+  Room queue (`DownloadWorker`) → yt-dlp audio → FFmpegKit convert/remux →
+  TagLib embed when enabled → hash/dedupe/import → sync queue. Downloads use
+  public links only (no account or cookies);
   the Room-persisted queue runs up to two concurrent foreground WorkManager
   pipelines, retries transient network failures once, pauses when
   `StoragePreflight`'s 256 MB margin is short, and keeps Recent local. Original

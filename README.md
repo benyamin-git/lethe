@@ -73,7 +73,10 @@ docker exec lethe-server lethe-server token create --name "my phone"
 
 Pin a release image with `ghcr.io/benyamin-git/lethe-server:vX.Y.Z`; the matching
 tag is listed in each GitHub release. Configuration, backups and upgrades are
-documented in [`docs/server.md`](docs/server.md).
+documented in [`docs/server.md`](docs/server.md). Server schema 3 and the app's
+Room schema 6 (archive version 3) are forward-only: back up before upgrading and
+follow [`docs/server.md`](docs/server.md#upgrades-and-downgrades) to upgrade or
+roll back.
 
 ## Development
 
