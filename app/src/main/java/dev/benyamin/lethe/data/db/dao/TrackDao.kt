@@ -186,6 +186,12 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE blobHash = :hash LIMIT 1")
     suspend fun getAnyByBlobHash(hash: String): TrackEntity?
 
+    @Query("SELECT youtubeId FROM tracks WHERE deletedAt IS NULL AND youtubeId IS NOT NULL")
+    suspend fun getLiveYouTubeIds(): List<String>
+
+    @Query("SELECT * FROM tracks WHERE youtubeId = :youtubeId AND deletedAt IS NULL LIMIT 1")
+    suspend fun getLiveByYouTubeId(youtubeId: String): TrackEntity?
+
     /** Rows whose canonical blob differs from the file currently on disk. */
     @Query("SELECT COUNT(*) FROM tracks WHERE blobHash = :hash AND deletedAt IS NULL")
     suspend fun countLiveByBlobHash(hash: String): Int

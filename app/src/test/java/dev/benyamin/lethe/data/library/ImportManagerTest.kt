@@ -383,6 +383,16 @@ private class FakeTrackDao : TrackDao {
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
         tracks.values.firstOrNull { it.blobHash == hash }
 
+    override suspend fun getLiveYouTubeIds(): List<String> =
+        tracks.values
+            .filter { track -> track.deletedAt == null && track.youtubeId != null }
+            .mapNotNull { track -> track.youtubeId }
+
+    override suspend fun getLiveByYouTubeId(youtubeId: String): TrackEntity? =
+        tracks.values.firstOrNull { track ->
+            track.deletedAt == null && track.youtubeId == youtubeId
+        }
+
     override suspend fun countLiveByBlobHash(hash: String): Int =
         tracks.values.count { track -> track.blobHash == hash && track.deletedAt == null }
 

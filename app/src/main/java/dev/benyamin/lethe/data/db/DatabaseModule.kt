@@ -8,6 +8,7 @@ import dev.benyamin.lethe.data.db.dao.BlobTrashDao
 import dev.benyamin.lethe.data.db.dao.BlobTransferDao
 import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.dao.DeviceDao
+import dev.benyamin.lethe.data.db.dao.DownloadDao
 import dev.benyamin.lethe.data.db.dao.ExclusionDao
 import dev.benyamin.lethe.data.db.dao.FolderDao
 import dev.benyamin.lethe.data.db.dao.PlayEventDao
@@ -34,7 +35,13 @@ object DatabaseModule {
         context,
         LetheDatabase::class.java,
         DATABASE_NAME,
-    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+    ).addMigrations(
+        MIGRATION_1_2,
+        MIGRATION_2_3,
+        MIGRATION_3_4,
+        MIGRATION_4_5,
+        MIGRATION_5_6,
+    ).build()
 
     @Provides
     fun provideTrackDao(database: LetheDatabase): TrackDao = database.trackDao()
@@ -74,6 +81,9 @@ object DatabaseModule {
 
     @Provides
     fun provideArchiveDao(database: LetheDatabase): ArchiveDao = database.archiveDao()
+
+    @Provides
+    fun provideDownloadDao(database: LetheDatabase): DownloadDao = database.downloadDao()
 
     private const val DATABASE_NAME = "lethe.db"
 }

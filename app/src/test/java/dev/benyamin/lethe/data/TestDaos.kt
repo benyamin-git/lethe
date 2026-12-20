@@ -5,6 +5,7 @@ import androidx.paging.PagingState
 import dev.benyamin.lethe.data.db.dao.AlbumSummaryRow
 import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
 import dev.benyamin.lethe.data.db.dao.BlobTrashDao
+import dev.benyamin.lethe.data.db.dao.DownloadDao
 import dev.benyamin.lethe.data.db.dao.ExclusionDao
 import dev.benyamin.lethe.data.db.dao.FolderDao
 import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
@@ -15,6 +16,7 @@ import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.dao.TrackFtsDao
 import dev.benyamin.lethe.data.db.dao.TrackRecord
 import dev.benyamin.lethe.data.db.entity.BlobTrashEntity
+import dev.benyamin.lethe.data.db.entity.DownloadItemEntity
 import dev.benyamin.lethe.data.db.entity.ExclusionEntity
 import dev.benyamin.lethe.data.db.entity.FolderEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
@@ -71,6 +73,14 @@ class FakeTrackDao(
         flowOf(storedById.values.filter { it.filePath.isNotBlank() }.sumOf { it.fileSize })
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
         storedById.values.firstOrNull { it.blobHash == hash }
+    override suspend fun getLiveYouTubeIds(): List<String> =
+        storedById.values
+            .filter { track -> track.deletedAt == null && track.youtubeId != null }
+            .mapNotNull { track -> track.youtubeId }
+    override suspend fun getLiveByYouTubeId(youtubeId: String): TrackEntity? =
+        storedById.values.firstOrNull { track ->
+            track.deletedAt == null && track.youtubeId == youtubeId
+        }
     override suspend fun countLiveByBlobHash(hash: String): Int =
         storedById.values.count { track -> track.blobHash == hash && track.deletedAt == null }
     override suspend fun getPendingDownloads(): List<TrackEntity> =
@@ -205,6 +215,117 @@ class FakeTrackDao(
     override suspend fun clearDeletedPlayerItem(ids: List<String>) = Unit
     override suspend fun deleteRows(ids: List<String>) {
         ids.forEach { id -> storedById.remove(id) }
+    }
+}
+
+class FakeDownloadDao(items: List<DownloadItemEntity> = emptyList()) : DownloadDao {
+
+    val items: MutableMap<String, DownloadItemEntity> =
+        LinkedHashMap<String, DownloadItemEntity>().apply {
+            items.forEach { item -> put(item.id, item) }
+        }
+    private val state = MutableStateFlow(items.values.toList())
+
+    private fun publish() {
+        state.value = items.values.toList()
+    }
+
+    override fun observeActive(): Flow<List<DownloadItemEntity>> = state.map { list ->
+        list.filter { item ->
+            item.status in ACTIVE_STATUSES
+        }.sortedWith(compareBy({ item -> item.createdAt }, { item -> item.id }))
+    }
+
+    override fun observeRecent(limit: Int): Flow<List<DownloadItemEntity>> = state.map { list ->
+        list.filter { item -> item.status == "Completed" }
+            .sortedByDescending { item -> item.completedAt ?: Long.MIN_VALUE }
+            .take(limit)
+    }
+
+    override fun observeBatchItems(batchId: String): Flow<List<DownloadItemEntity>> =
+        state.map { list -> list.filter { item -> item.batchId == batchId } }
+
+    override suspend fun getById(id: String): DownloadItemEntity? = items[id]
+
+    override suspend fun getNextQueued(): DownloadItemEntity? = items.values
+        .filter { item -> item.status == "Queued" }
+        .minWithOrNull(compareBy({ item -> item.createdAt }, { item -> item.id }))
+
+    override suspend fun insertAll(items: List<DownloadItemEntity>) {
+        items.forEach { item -> this.items[item.id] = item }
+        publish()
+    }
+
+    override suspend fun upsert(item: DownloadItemEntity) {
+        items[item.id] = item
+        publish()
+    }
+
+    override suspend fun deleteById(id: String) {
+        items.remove(id)
+        publish()
+    }
+
+    override suspend fun deleteByIds(ids: List<String>) {
+        ids.forEach { id -> items.remove(id) }
+        publish()
+    }
+
+    override suspend fun deleteCompleted() {
+        items.values.removeAll { item -> item.status == "Completed" }
+        publish()
+    }
+
+    override suspend fun deleteByTrackIds(trackIds: List<String>) {
+        val ids = trackIds.toSet()
+        items.values.removeAll { item -> item.trackId in ids }
+        publish()
+    }
+
+    override suspend fun pruneCompleted(keep: Int) {
+        val keepIds = items.values
+            .filter { item -> item.status == "Completed" }
+            .sortedByDescending { item -> item.completedAt ?: Long.MIN_VALUE }
+            .take(keep)
+            .map { item -> item.id }
+            .toSet()
+        items.values.removeAll { item ->
+            item.status == "Completed" && item.id !in keepIds
+        }
+        publish()
+    }
+
+    override suspend fun deleteActive() {
+        items.values.removeAll { item -> item.status != "Completed" }
+        publish()
+    }
+
+    override suspend fun resetInFlight(now: Long) {
+        items.keys.toList().forEach { id ->
+            val item = items.getValue(id)
+            if (item.status in IN_FLIGHT_STATUSES) {
+                items[id] = item.copy(
+                    status = "Queued",
+                    progress = 0,
+                    etaSeconds = null,
+                    errorKind = null,
+                    startedAt = null,
+                    updatedAt = now,
+                )
+            }
+        }
+        publish()
+    }
+
+    private companion object {
+        val ACTIVE_STATUSES = setOf(
+            "Queued",
+            "Downloading",
+            "Converting",
+            "Importing",
+            "Failed",
+        )
+        val IN_FLIGHT_STATUSES = setOf("Downloading", "Converting", "Importing")
     }
 }
 

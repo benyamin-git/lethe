@@ -3,6 +3,10 @@ package dev.benyamin.lethe.data.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.toMutablePreferences
+import dev.benyamin.lethe.data.download.DownloadFormat
+import dev.benyamin.lethe.data.download.DownloadOptions
 import dev.benyamin.lethe.ui.theme.Accent
 import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.ThemeMode
@@ -78,6 +82,35 @@ class SettingsRepositoryTest {
         SettingsRepository(store).completeOnboarding()
 
         assertTrue(SettingsRepository(store).onboardingCompleted.first())
+    }
+
+    @Test
+    fun downloadOptionsDefaultToMp3WithEmbeddingAndPersist() = runBlocking {
+        val store = FakeDataStore()
+        val repository = SettingsRepository(store)
+
+        assertEquals(DownloadOptions(), repository.downloadOptions.first())
+
+        repository.setDownloadOptions(
+            DownloadOptions(format = DownloadFormat.Opus, embedTags = false),
+        )
+
+        assertEquals(
+            DownloadOptions(format = DownloadFormat.Opus, embedTags = false),
+            SettingsRepository(store).downloadOptions.first(),
+        )
+    }
+
+    @Test
+    fun unknownDownloadFormatFallsBackToMp3() = runBlocking {
+        val store = FakeDataStore()
+        store.updateData { preferences ->
+            preferences.toMutablePreferences().apply {
+                this[stringPreferencesKey("download_format")] = "bogus"
+            }
+        }
+
+        assertEquals(DownloadFormat.Mp3, SettingsRepository(store).downloadOptions.first().format)
     }
 
     private class FakeDataStore : DataStore<Preferences> {

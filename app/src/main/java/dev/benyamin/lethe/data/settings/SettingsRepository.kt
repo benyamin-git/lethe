@@ -13,6 +13,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.benyamin.lethe.data.download.DownloadFormat
+import dev.benyamin.lethe.data.download.DownloadOptions
 import dev.benyamin.lethe.ui.theme.Accent
 import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.ThemeMode
@@ -103,6 +105,21 @@ class SettingsRepository @Inject constructor(
         }
     }
 
+    val downloadOptions: Flow<DownloadOptions> = dataStore.safeData().map { preferences ->
+        DownloadOptions(
+            format = DownloadFormat.fromWire(preferences[DOWNLOAD_FORMAT])
+                ?: DownloadFormat.Mp3,
+            embedTags = preferences[DOWNLOAD_EMBED_TAGS] ?: true,
+        )
+    }
+
+    suspend fun setDownloadOptions(options: DownloadOptions) {
+        dataStore.edit { preferences ->
+            preferences[DOWNLOAD_FORMAT] = options.format.wireName
+            preferences[DOWNLOAD_EMBED_TAGS] = options.embedTags
+        }
+    }
+
     private companion object {
         val THEME = stringPreferencesKey("theme")
         val ACCENT = stringPreferencesKey("accent")
@@ -113,6 +130,8 @@ class SettingsRepository @Inject constructor(
         val KEEP_SCREEN_ON_IN_NOW_PLAYING = booleanPreferencesKey("keep_screen_on_in_now_playing")
         val NETWORK_ALLOW_METERED = booleanPreferencesKey("network_allow_metered")
         val NETWORK_ALLOW_ROAMING = booleanPreferencesKey("network_allow_roaming")
+        val DOWNLOAD_FORMAT = stringPreferencesKey("download_format")
+        val DOWNLOAD_EMBED_TAGS = booleanPreferencesKey("download_embed_tags")
     }
 }
 

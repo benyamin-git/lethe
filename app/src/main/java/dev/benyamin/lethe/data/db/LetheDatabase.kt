@@ -10,6 +10,7 @@ import dev.benyamin.lethe.data.db.dao.BlobTrashDao
 import dev.benyamin.lethe.data.db.dao.BlobTransferDao
 import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.dao.DeviceDao
+import dev.benyamin.lethe.data.db.dao.DownloadDao
 import dev.benyamin.lethe.data.db.dao.ExclusionDao
 import dev.benyamin.lethe.data.db.dao.FolderDao
 import dev.benyamin.lethe.data.db.dao.PlayEventDao
@@ -22,6 +23,7 @@ import dev.benyamin.lethe.data.db.entity.BlobTrashEntity
 import dev.benyamin.lethe.data.db.entity.BlobTransferEntity
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
 import dev.benyamin.lethe.data.db.entity.DeviceEntity
+import dev.benyamin.lethe.data.db.entity.DownloadItemEntity
 import dev.benyamin.lethe.data.db.entity.ExclusionEntity
 import dev.benyamin.lethe.data.db.entity.FolderEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
@@ -49,8 +51,9 @@ import dev.benyamin.lethe.data.db.entity.TrackFtsEntity
         BlobTransferEntity::class,
         BlobTrashEntity::class,
         TrackFtsEntity::class,
+        DownloadItemEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @ColumnTypeConverters(Converters::class)
@@ -82,4 +85,6 @@ abstract class LetheDatabase : RoomDatabase() {
     abstract fun blobTrashDao(): BlobTrashDao
 
     abstract fun archiveDao(): ArchiveDao
+
+    abstract fun downloadDao(): DownloadDao
 }

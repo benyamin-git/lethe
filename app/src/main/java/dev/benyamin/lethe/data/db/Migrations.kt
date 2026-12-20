@@ -37,3 +37,59 @@ val MIGRATION_3_4 = Migration(3, 4) { connection ->
 val MIGRATION_4_5 = Migration(4, 5) { connection ->
     connection.execSQL("ALTER TABLE `tracks` ADD COLUMN `favourite` INTEGER NOT NULL DEFAULT 0")
 }
+
+val MIGRATION_5_6 = Migration(5, 6) { connection ->
+    connection.execSQL("ALTER TABLE `tracks` ADD COLUMN `youtubeId` TEXT")
+    connection.execSQL(
+        "CREATE INDEX IF NOT EXISTS `index_tracks_youtubeId` ON `tracks` (`youtubeId`)",
+    )
+    connection.execSQL(
+        """
+        CREATE TABLE IF NOT EXISTS `download_items` (
+            `id` TEXT NOT NULL,
+            `batchId` TEXT NOT NULL,
+            `batchTotal` INTEGER NOT NULL,
+            `youtubeId` TEXT NOT NULL,
+            `sourceUrl` TEXT NOT NULL,
+            `kind` TEXT NOT NULL,
+            `title` TEXT NOT NULL,
+            `artist` TEXT NOT NULL,
+            `channel` TEXT NOT NULL,
+            `playlistTitle` TEXT,
+            `playlistIndex` INTEGER,
+            `durationMs` INTEGER NOT NULL,
+            `thumbnailUrl` TEXT,
+            `format` TEXT NOT NULL,
+            `embedTags` INTEGER NOT NULL,
+            `status` TEXT NOT NULL,
+            `progress` INTEGER NOT NULL,
+            `etaSeconds` INTEGER,
+            `errorKind` TEXT,
+            `trackId` TEXT,
+            `blobHash` TEXT,
+            `artworkHash` TEXT,
+            `createdAt` INTEGER NOT NULL,
+            `startedAt` INTEGER,
+            `completedAt` INTEGER,
+            `updatedAt` INTEGER NOT NULL,
+            PRIMARY KEY(`id`)
+        )
+        """.trimIndent(),
+    )
+    connection.execSQL(
+        "CREATE INDEX IF NOT EXISTS `index_download_items_status` " +
+            "ON `download_items` (`status`)",
+    )
+    connection.execSQL(
+        "CREATE INDEX IF NOT EXISTS `index_download_items_completedAt` " +
+            "ON `download_items` (`completedAt`)",
+    )
+    connection.execSQL(
+        "CREATE INDEX IF NOT EXISTS `index_download_items_youtubeId` " +
+            "ON `download_items` (`youtubeId`)",
+    )
+    connection.execSQL(
+        "CREATE INDEX IF NOT EXISTS `index_download_items_batchId` " +
+            "ON `download_items` (`batchId`)",
+    )
+}

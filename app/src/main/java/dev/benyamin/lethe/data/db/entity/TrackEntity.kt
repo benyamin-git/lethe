@@ -15,6 +15,7 @@ import androidx.room3.PrimaryKey
         Index(value = ["dirty"]),
         Index(value = ["deletedAt"]),
         Index(value = ["addedAt"]),
+        Index(value = ["youtubeId"]),
     ],
 )
 data class TrackEntity(
@@ -53,4 +54,5 @@ data class TrackEntity(
      */
     val downloadHash: String? = null,
     val favourite: Boolean = false,
+    val youtubeId: String? = null,
 )
