@@ -82,7 +82,7 @@ class DownloadPipeline @Inject constructor(
                         ?: throw DownloadFailureException(DownloadErrorKind.Unknown)
                     val kind = PreviewKind.fromWire(item.kind)
                         ?: throw DownloadFailureException(DownloadErrorKind.Unknown)
-                    val link = ValidYouTubeLink.parse(item.sourceUrl)
+                    val link = YouTubeLinks.parse(item.sourceUrl)
                         ?: ValidYouTubeLink.Video(
                             item.youtubeId,
                             "https://www.youtube.com/watch?v=${item.youtubeId}",
