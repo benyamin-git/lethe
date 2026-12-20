@@ -6,7 +6,7 @@ usage() {
 Usage: scripts/release.sh vX.Y.Z [--allow-dirty] [--skip-image]
 
 Builds lint, unit tests and the minified release APK, verifies the signature
-and the three native ABIs, stages dist/Lethe-vX.Y.Z.apk plus its SHA-256 file,
+and the supported native ABIs, stages dist/Lethe-vX.Y.Z.apk plus its SHA-256 file,
 and checks the multi-architecture server image.
 
 The script never tags or publishes. Set the release signing variables first:
@@ -117,11 +117,13 @@ fi
 
 echo "==> Verify the native ABIs"
 listing="$(unzip -l "$apk")"
-for abi in arm64-v8a armeabi-v7a x86_64; do
-    if ! grep -q "lib/${abi}/libtaglib_jni.so" <<<"$listing"; then
-        echo "Missing lib/${abi}/libtaglib_jni.so." >&2
-        exit 1
-    fi
+for abi in arm64-v8a x86_64; do
+    for lib in libtaglib_jni.so libqjs.so; do
+        if ! grep -q "lib/${abi}/${lib}" <<<"$listing"; then
+            echo "Missing lib/${abi}/${lib}." >&2
+            exit 1
+        fi
+    done
 done
 
 echo "==> Stage the release assets"

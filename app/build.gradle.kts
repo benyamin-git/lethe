@@ -1,5 +1,6 @@
 import java.io.File
 import java.util.Base64
+import org.gradle.api.tasks.Exec
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -9,6 +10,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
+    alias(libs.plugins.chaquopy)
 }
 
 // Release signing is supplied by the environment. CI writes the keystore from
@@ -57,7 +59,7 @@ android {
         testInstrumentationRunner = "dev.benyamin.lethe.HiltTestRunner"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            abiFilters += listOf("arm64-v8a", "x86_64")
         }
     }
 
@@ -74,7 +76,15 @@ android {
     }
 
     sourceSets {
+        getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/quickjs"))
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            keepDebugSymbols += "**/libqjs.so"
+        }
     }
 
     compileOptions {
@@ -126,6 +136,41 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
+chaquopy {
+    defaultConfig {
+        version = "3.13"
+        pip {
+            install("yt-dlp==2026.12.12")
+            install("yt-dlp-ejs==0.9.0")
+            install("brotli==1.1.0")
+            install("certifi==2026.11.20")
+            install("pycryptodomex==3.21.0")
+            install("requests==2.34.2")
+            install("urllib3==2.8.1")
+            install("websockets==17.4")
+        }
+    }
+}
+
+val buildQuickJs = tasks.register<Exec>("buildQuickJs") {
+    val ndkDir = android.ndkDirectory
+    val script = rootProject.layout.projectDirectory.file("scripts/build-quickjs-android.sh")
+    val outDir = layout.buildDirectory.dir("generated/quickjs")
+    inputs.dir(rootProject.layout.projectDirectory.dir("third_party/quickjs-ng"))
+    inputs.file(script)
+    outputs.dir(outDir)
+    commandLine(
+        "bash",
+        script.asFile.absolutePath,
+        ndkDir.absolutePath,
+        outDir.get().asFile.absolutePath,
+    )
+}
+
+tasks.named("preBuild") {
+    dependsOn(buildQuickJs)
+}
+
 dependencies {
     constraints {
         // Hilt pulls Fragment 1.5.1; the accessibility test artifact pulls a
@@ -155,6 +200,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
     implementation(libs.haze)
+    implementation(libs.ffmpeg.kit.audio)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui)

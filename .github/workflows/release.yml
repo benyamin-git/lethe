@@ -70,6 +70,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - uses: gradle/actions/setup-gradle@v4
       - name: Check signing secrets
         env:
@@ -107,11 +110,13 @@ jobs:
             exit 1
           fi
           listing="$(unzip -l "${apk}")"
-          for abi in arm64-v8a armeabi-v7a x86_64; do
-            if ! grep -q "lib/${abi}/libtaglib_jni.so" <<<"${listing}"; then
-              echo "Release APK is missing lib/${abi}/libtaglib_jni.so." >&2
-              exit 1
-            fi
+          for abi in arm64-v8a x86_64; do
+            for lib in libtaglib_jni.so libqjs.so; do
+              if ! grep -q "lib/${abi}/${lib}" <<<"${listing}"; then
+                echo "Release APK is missing lib/${abi}/${lib}." >&2
+                exit 1
+              fi
+            done
           done
           res_xml="$(mktemp)"
           unzip -p "${apk}" 'res/*.xml' > "${res_xml}"
@@ -177,7 +182,7 @@ jobs:
             echo
             echo "### Downloads"
             echo
-            echo "- \`Lethe-v${VERSION}.apk\` — signed universal APK (arm64-v8a, armeabi-v7a, x86_64)"
+            echo "- \`Lethe-v${VERSION}.apk\` — signed universal APK (arm64-v8a, x86_64)"
             echo "- Server image: \`ghcr.io/benyamin-git/lethe-server:v${VERSION}\` (linux/amd64, linux/arm64)"
             echo
             echo "**APK SHA-256:** \`${checksum}\`"
