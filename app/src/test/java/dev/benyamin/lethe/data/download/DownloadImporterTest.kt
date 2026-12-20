@@ -8,7 +8,7 @@ import dev.benyamin.lethe.data.artwork.ArtworkRepository
 import dev.benyamin.lethe.data.library.BlobHasher
 import dev.benyamin.lethe.data.library.FolderIndexer
 import dev.benyamin.lethe.data.library.LibraryStorage
-import dev.benyamin.lethe.data.library.trackEntity
+import dev.benyamin.lethe.data.trackEntity
 import dev.benyamin.lethe.data.sync.BlobUploader
 import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.TransferResult
