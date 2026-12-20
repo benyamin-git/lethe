@@ -7,7 +7,7 @@ server, with the license each one offers.
 License expressions use the [SPDX](https://spdx.org/licenses/) short forms. A
 choice such as `MIT OR Apache-2.0` means the component may be used under either
 license; Lethe relies on the MIT option where a choice exists. Full license
-texts for TagLib and utfcpp are vendored under `third_party/taglib/`; the
+texts for TagLib, utfcpp and quickjs-ng are vendored under `third_party/`; the
 remaining texts ship with each dependency's source archive and are available
 from the upstream project. The human-readable summary is in
 [`NOTICE`](../NOTICE).
@@ -37,13 +37,32 @@ from the upstream project. The human-readable summary is in
 | OkHttp | 5.5.1 | Apache-2.0 |
 | Coil 3 (compose) | 3.4.0 | Apache-2.0 |
 | Haze (blur, core) | 1.7.2 | Apache-2.0 |
+| Chaquopy | 17.2.0 | MIT |
+| Python runtime | 3.13.16 | PSF-2.0 |
+| yt-dlp | 2026.12.12 | Unlicense |
+| yt-dlp-ejs | 0.9.0 | Unlicense AND MIT AND ISC |
+| Brotli | 1.1.0 | MIT |
+| certifi | 2026.11.20 | MPL-2.0 |
+| pycryptodomex | 3.21.0 | BSD-2-Clause OR Unlicense |
+| requests | 2.34.2 | Apache-2.0 |
+| urllib3 | 2.8.1 | MIT |
+| websockets | 17.4 | BSD-3-Clause |
+| charset-normalizer | 3.5.3 | MIT |
+| idna | 3.22 | BSD-3-Clause |
+| quickjs-ng (vendored) | 0.18.0 | MIT |
+| ffmpeg-kit-audio (AAR) | 8.1.7 | LGPL-3.0 |
+| FFmpeg and bundled audio codecs (in ffmpeg-kit-audio) | 8.1 line | LGPL-3.0 and component licenses |
 | TagLib | 2.3.2 | LGPL-2.1 or MPL-1.1 |
 | utfcpp (vendored with TagLib) | bundled | BSL-1.0 |
 | JetBrains Mono | bundled | OFL-1.1 |
 | Noto Sans Old Persian | design asset only | OFL-1.1 |
 
 The APK also contains the Kotlin runtime and the transitive AndroidX/Compose
-libraries they depend on. All of those are Apache-2.0.
+libraries they depend on. All of those are Apache-2.0. The Python packages are
+installed into the APK by Chaquopy for Python 3.13; their Android wheels come
+from PyPI and the Chaquopy package repository. `mutagen` is deliberately not
+installed or shipped (yt-dlp's optional GPL-2.0-or-later tag dependency);
+TagLib handles all tag embedding.
 
 Test-only dependencies (not shipped in the APK or the server image):
 
@@ -83,6 +102,44 @@ License 1.1. The font is used to derive the Old Persian *la* glyph path for the
 launcher mark; the complete license text is
 `docs/mockups/assets/fonts/NotoSansOldPersian-OFL.txt`. Source:
 <https://github.com/notofonts/old-persian>.
+
+### On-device download engine
+
+- **Chaquopy 17.2.0** (MIT) — Python SDK for Android. Source:
+  <https://github.com/chaquo/chaquopy>.
+- **Python 3.13.16** (PSF-2.0) — runtime embedded by Chaquopy. Source:
+  <https://www.python.org/>. License:
+  <https://docs.python.org/3/license.html>.
+- **yt-dlp 2026.12.12** (Unlicense) — video/playlist extractor and audio
+  downloader. Source: <https://github.com/yt-dlp/yt-dlp>.
+- **yt-dlp-ejs 0.9.0** (Unlicense AND MIT AND ISC) — YouTube EJS solver scripts
+  used with yt-dlp. Source: <https://github.com/yt-dlp/yt-dlp-ejs>.
+- **Brotli 1.1.0** (MIT) — Brotli decompression for yt-dlp requests. Source:
+  <https://github.com/google/brotli>.
+- **certifi 2026.11.20** (MPL-2.0) — CA bundle used by Python TLS. Source:
+  <https://github.com/certifi/python-certifi>.
+- **pycryptodomex 3.21.0** (BSD-2-Clause OR Unlicense) — AES decryption for
+  yt-dlp. Source: <https://github.com/Legrandin/pycryptodome>.
+- **requests 2.34.2** (Apache-2.0), **urllib3 2.8.1** (MIT),
+  **charset-normalizer 3.5.3** (MIT) and **idna 3.22** (BSD-3-Clause) — HTTP
+  support for yt-dlp. Sources: <https://github.com/psf/requests>,
+  <https://github.com/urllib3/urllib3>,
+  <https://github.com/jawah/charset_normalizer> and
+  <https://github.com/kjd/idna>.
+- **websockets 17.4** (BSD-3-Clause) — websocket transport for yt-dlp. Source:
+  <https://github.com/python-websockets/websockets>.
+- **quickjs-ng 0.18.0** (MIT) — vendored JavaScript engine at
+  `third_party/quickjs-ng/` (license text `third_party/quickjs-ng/LICENSE`),
+  built per ABI as `libqjs.so`. Source:
+  <https://github.com/quickjs-ng/quickjs>.
+- **ffmpeg-kit-audio 8.1.7** (LGPL-3.0) — `dev.ffmpegkit-maintained` AAR
+  containing FFmpeg 8.1 line and its audio components. Source and license
+  texts: <https://github.com/ffmpegkit-maintained/ffmpeg> and
+  <https://github.com/ffmpegkit-maintained/ffmpeg/releases>; the AAR bundles
+  FFmpeg, LAME, Opus, Ogg/Vorbis and other codec notices under `res/raw/`
+  (`license.txt`, `license_lame.txt`, `license_opus.txt`, `license_libogg.txt`,
+  `license_libvorbis.txt` and the other codec license resources).
+- **mutagen** is not installed or shipped.
 
 ## Rust sync server
 

@@ -3,7 +3,13 @@
 A release has one version across the app, the server, the changelog and the Git
 tag. The tag is `vX.Y.Z`, and every downloadable asset carries it:
 
-- `Lethe-vX.Y.Z.apk` — signed universal APK (arm64-v8a, armeabi-v7a, x86_64)
+- `Lethe-vX.Y.Z.apk` — signed universal APK (arm64-v8a, x86_64). The Android
+  build needs Python 3.13 on the build machine for Chaquopy and QuickJS-ng
+  (`scripts/build-quickjs-android.sh`) and packages the pinned on-device engine
+  stack: Python 3.13 runtime, yt-dlp/yt-dlp-ejs and the pinned Python wheels,
+  `dev.ffmpegkit-maintained:ffmpeg-kit-audio:8.1.7`, and the per-ABI
+  `libqjs.so`. The AAR and Chaquopy/QJS licenses are listed in `NOTICE` and
+  `docs/licenses.md`.
 - `Lethe-vX.Y.Z.apk.sha256` — checksum produced locally by the release script
 - `ghcr.io/benyamin-git/lethe-server:vX.Y.Z` — multi-arch server image
 
@@ -87,7 +93,9 @@ The script:
    `gradle/libs.versions.toml`, the server `Cargo.toml` and a `CHANGELOG.md`
    section.
 2. Runs lint, unit tests and `:app:assembleRelease`.
-3. Verifies the APK certificate and that all three TagLib ABIs are present.
+3. Verifies the APK certificate and that both TagLib and QuickJS native
+   libraries are present for `arm64-v8a` and `x86_64` (`lib/<abi>/libtaglib_jni.so`
+   and `lib/<abi>/libqjs.so`).
 4. Writes `dist/Lethe-v0.4.1.apk` and its `.sha256` file.
 5. Builds the server image for `linux/amd64` and `linux/arm64`.
 
@@ -113,7 +121,8 @@ The tag starts `.github/workflows/release.yml`:
 - `prepare` reads the version from the tag and rejects a stable tag that does
   not match `appVersionName`.
 - `android` builds the minified APK, verifies that it is not debug-signed,
-  that all three ABIs exist and that no resource was replaced by AAPT2's
+  that both supported ABIs (`arm64-v8a`, `x86_64`) contain `libtaglib_jni.so`
+  and `libqjs.so`, and that no resource was replaced by AAPT2's
   `STRING_TOO_LARGE` (an over-long vector path), then stages
   `Lethe-vX.Y.Z.apk`.
 - `server` calls `.github/workflows/server-image.yml` to build and push the

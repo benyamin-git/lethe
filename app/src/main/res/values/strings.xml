@@ -897,7 +897,7 @@
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_section_server">Sync server</string>
     <string name="about_server_none">No server connected</string>
-    <string name="about_server_none_note">Sync is optional. Nothing leaves this device until you connect a server you own.</string>
+    <string name="about_server_none_note">Sync is optional. YouTube is contacted only when you fetch or download; nothing is sent to a Lethe server until you connect one you own.</string>
     <string name="about_server_connected">Configured</string>
     <string name="about_server_version">Server version</string>
     <string name="about_server_version_value">%1$s</string>
@@ -927,6 +927,20 @@
         <item>AndroidX, Jetpack Compose, Media3, Room, Hilt and WorkManager — Apache-2.0</item>
         <item>Kotlin, KotlinX Coroutines and KotlinX Serialization — Apache-2.0</item>
         <item>OkHttp, Coil and Paging — Apache-2.0</item>
+        <item>Chaquopy 17.2.0 — MIT License</item>
+        <item>Python 3.13 — PSF License 2.0</item>
+        <item>yt-dlp 2026.12.12 — Unlicense</item>
+        <item>yt-dlp-ejs 0.9.0 — Unlicense, MIT and ISC</item>
+        <item>Brotli 1.1.0 — MIT License</item>
+        <item>certifi 2026.11.20 — MPL-2.0</item>
+        <item>pycryptodomex 3.21.0 — BSD-2-Clause or Unlicense</item>
+        <item>requests 2.34.2 — Apache-2.0</item>
+        <item>urllib3 2.8.1 — MIT License</item>
+        <item>websockets 17.4 — BSD-3-Clause</item>
+        <item>charset-normalizer 3.5.3 — MIT License</item>
+        <item>idna 3.22 — BSD-3-Clause</item>
+        <item>quickjs-ng 0.18.0 — MIT License</item>
+        <item>FFmpegKit Audio 8.1.7 and FFmpeg — LGPL-3.0 and bundled codec notices</item>
         <item>JUnit 4 — Eclipse Public License 1.0</item>
         <item>Rust dependencies — MIT, Apache-2.0 and other permissive licenses; see NOTICE</item>
     </string-array>

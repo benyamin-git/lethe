@@ -11,6 +11,7 @@ Rust with Axum and SQLite.
 - App ID: `dev.benyamin.lethe`
 - Server image: `ghcr.io/benyamin-git/lethe-server`
 - Server host port: `7412` (container port `8080`)
+- ABIs: `arm64-v8a` and `x86_64` only (32-bit `armeabi-v7a` dropped)
 - Default branch: `main`
 - Public repository (`benyamin-git/lethe`): GitHub Actions minutes are free,
   so CI is the default home for builds, tests, screenshots and heavy checks.
@@ -18,11 +19,12 @@ Rust with Axum and SQLite.
 ## Layout
 
 ```
+app/src/main/python/  Python downloader bridge (Chaquopy)
 app/            Android application (Kotlin, Compose, Room, Media3)
 server/         Rust sync server (Axum, SQLx, SQLite)
-third_party/    Vendored TagLib source
+third_party/    Vendored TagLib and quickjs-ng source
 docs/           Spec, plan, architecture, server, release and license docs
-scripts/        CI helper scripts
+scripts/        CI and QuickJS build helper scripts
 ```
 
 The design spec is `docs/superpowers/specs/2026-12-05-lethe-design.md`; the
@@ -41,6 +43,12 @@ Keep README links and these files in sync when commands, ports, dependencies or
 release assets change.
 
 ## Commands
+
+Android builds also need Python 3.13 on the build machine (Chaquopy builds the
+embedded Python runtime and pinned wheels; CI installs it with
+`actions/setup-python`). QuickJS-ng (`third_party/quickjs-ng`, v0.18.0) is
+compiled for `arm64-v8a` and `x86_64` by `scripts/build-quickjs-android.sh`
+through Gradle's `buildQuickJs` task. The app now targets only those two ABIs.
 
 ```sh
 ./gradlew :app:assembleDebug
@@ -103,12 +111,29 @@ of those builds requires uninstalling it once.
 - Versions come from `gradle/libs.versions.toml` and `server/Cargo.toml`.
   Release artifacts carry the tag: `Lethe-vX.Y.Z.apk`,
   `ghcr.io/benyamin-git/lethe-server:vX.Y.Z`.
+- YouTube downloads: Library's top-bar Download icon opens the pushed `download`
+  page. Only public https YouTube video/Shorts/live/playlist links are accepted;
+  the engine runs on-device through Chaquopy Python 3.13 (pinned yt-dlp
+  2026.12.12 and pinned subset without GPL mutagen), quickjs-ng 0.18.0 as the
+  EJS runtime, FFmpegKit Audio 8.1.7 for conversion/remuxing and TagLib for
+  embedding. Formats are MP3 320, M4A AAC 256, Opus 160 and Original (AAC→m4a,
+  Opus→opus, otherwise Opus 160). Files land under
+  `Downloads/<playlist>/<NN - Title>.<ext>` or
+  `Downloads/<channel>/<Title>.<ext>`. The Room queue persists two concurrent
+  foreground WorkManager pipelines; failures do not stop the batch, transient
+  network errors retry once, and `StoragePreflight`'s 256 MB margin pauses new
+  items. Downloaded rows carry a synced nullable `youtubeId` (hidden from the
+  Tag editor) through Room v6, server schema v3 and archive v3; history is
+  device-local. Never log YouTube URLs or raw yt-dlp/FFmpeg output.
 
 ## Privacy rules
 
 - No analytics, telemetry or crash-reporting SDK, ever.
-- Never log tokens, authorization headers or request bodies.
+- Never log tokens, authorization headers, request bodies, YouTube URLs or raw
+  yt-dlp/FFmpeg output.
 - Sync is opt-in and points at a server the user chooses.
+- The app contacts YouTube only when the user fetches or downloads a link; no
+  YouTube account, cookies or telemetry are used.
 - App-data backup is a plain ZIP the user exports explicitly.
 
 

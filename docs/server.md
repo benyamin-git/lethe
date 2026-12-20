@@ -49,7 +49,9 @@ curl -fsS http://127.0.0.1:7412/version
 `/health` is what the container healthcheck calls. The app's About screen shows
 the same server version, read from `/version`, once a server is connected. The
 first start creates the database, applies the migrations and writes
-`meta.server_id`; the volume must stay writable by uid/gid `10001`.
+`meta.server_id`; the volume must stay writable by uid/gid `10001`. Downloads
+are on-device and do not require this server; a configured server only syncs
+the resulting tracks and their optional `youtube_id`.
 
 ## Configuration
 
@@ -229,7 +231,14 @@ pull can clear a heart. Back up before this upgrade — migrations are
 forward-only, and an older server binary cannot open a schema-2 database, so
 rolling back means restoring the archive into a fresh volume.
 
-The app database is forward-only too. v0.1.3 cannot open the schema-5 database
-written by this version, so rolling back the app requires a build that
-understands v5 or clearing app data, which removes the local library. Export an
-app-data ZIP before upgrading.
+Schema 3 adds nullable `youtube_id` on tracks. Older payloads that omit the
+field keep the server's stored value, while new payloads can attach or update
+it. The upgrade is still forward-only: an older server cannot open a schema-3
+database, so back up before upgrading and restore the pre-upgrade archive into
+a fresh volume to downgrade.
+
+The app database is forward-only too. Current builds use Room schema 6 and
+app-data archive version 3; older app builds cannot open schema 6, so rolling
+back the app requires clearing app data (which removes the local library) or
+installing a build that understands the newer schema. Export an app-data ZIP
+before upgrading.

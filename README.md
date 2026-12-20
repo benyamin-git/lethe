@@ -17,6 +17,9 @@ There is no account, no telemetry and no cloud you do not control.
   mini player on Queue and detail screens
 - Listening analytics owned by you, with a five-page Year in Review
 - Optional self-hosted sync: metadata, playlists, stats and full audio files
+- On-device YouTube downloads: fetch a public video or whole playlist, pick
+  tracks, choose MP3 320, M4A AAC 256, Opus 160 or Original, and optionally
+  embed tags and cover art — no YouTube account or cookies
 - Light, Dark and OLED themes with six accents, glass or solid surfaces, live
   theme previews, and an app or system font option
 
@@ -35,7 +38,8 @@ decisions are in [`docs/mockups/decisions.md`](docs/mockups/decisions.md).
 
 Download the latest signed universal APK from
 [GitHub Releases](https://github.com/benyamin-git/lethe/releases) and open it on
-your device. Android 10 (API 29) or newer is required.
+your device. Android 10 (API 29) or newer is required. The APK supports 64-bit
+devices only: `arm64-v8a` and `x86_64` (32-bit ARM is not included).
 
 Release assets carry the version in the filename, for example
 `Lethe-v0.4.1.apk`; each APK is published with a `.sha256` checksum and the
@@ -73,7 +77,9 @@ documented in [`docs/server.md`](docs/server.md).
 
 ## Development
 
-Requirements: JDK 21, Android SDK with API 37.2, NDK 28.2, Rust 1.98 and Docker.
+Requirements: JDK 21, Android SDK with API 37.2, NDK 28.2, Python 3.13
+(Chaquopy builds the embedded Python runtime, yt-dlp, QuickJS and the Android
+app), Rust 1.98 and Docker.
 
 ```sh
 ./gradlew :app:assembleDebug     # build the app
@@ -93,9 +99,11 @@ storage and sync fit together.
 ## Your data
 
 The library, playlists, listening history and settings are stored on the device.
-The optional server keeps a copy so your devices can stay in sync. Nothing is
-sent anywhere unless you configure a server, and the app contains no analytics
-or crash-reporting SDK. App-data backup is a plain ZIP that you choose to export.
+The optional server keeps a copy so your devices can stay in sync. The app
+contacts YouTube only when you choose to fetch or download a link; no YouTube
+account, cookies or analytics are used. Nothing is sent to a Lethe server
+unless you configure one, and the app contains no analytics or crash-reporting
+SDK. App-data backup is a plain ZIP that you choose to export.
 
 ## License
 
