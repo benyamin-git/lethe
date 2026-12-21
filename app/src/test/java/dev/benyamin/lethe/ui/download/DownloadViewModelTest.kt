@@ -46,7 +46,8 @@ class DownloadViewModelTest {
     private lateinit var trackDao: FakeTrackDao
     private lateinit var viewModel: DownloadViewModel
 
-    private val clock = Clock { 1_000L }
+    private var now = 1_000L
+    private val clock = Clock { now }
     private val playlistUrl = "https://www.youtube.com/playlist?list=PLtest"
 
     @Before
@@ -386,7 +387,8 @@ class DownloadViewModelTest {
                     )
                 },
             )
-            repeat(count) {
+            repeat(count) { index ->
+                now = 2_000L + index
                 val claimed = repository.claimNextQueued()!!
                 repository.markCompleted(
                     claimed.id,
