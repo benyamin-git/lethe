@@ -17,6 +17,7 @@ import dev.benyamin.lethe.data.db.LetheDatabase
 import dev.benyamin.lethe.data.db.entity.BlobTrashEntity
 import dev.benyamin.lethe.data.db.entity.BlobTrashReason
 import dev.benyamin.lethe.data.db.entity.DeviceEntity
+import dev.benyamin.lethe.data.db.entity.DownloadItemEntity
 import dev.benyamin.lethe.data.db.entity.ExclusionEntity
 import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
@@ -195,6 +196,36 @@ class BackupRestoreTest {
             items = emptyList(),
             events = emptyList(),
         )
+        database.downloadDao().insertAll(
+            listOf(
+                DownloadItemEntity(
+                    id = "stale-download",
+                    batchId = "old-batch",
+                    batchTotal = 1,
+                    youtubeId = "dQw4w9WgXcQ",
+                    sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                    kind = "video",
+                    title = "Stale",
+                    artist = "Artist",
+                    channel = "Artist",
+                    playlistTitle = null,
+                    playlistIndex = null,
+                    durationMs = 1_000L,
+                    thumbnailUrl = null,
+                    format = "mp3",
+                    embedTags = true,
+                    status = "Completed",
+                    progress = 100,
+                    errorKind = null,
+                    trackId = "track-1",
+                    blobHash = "blob-1",
+                    artworkHash = artworkHash,
+                    createdAt = NOW,
+                    completedAt = NOW,
+                    updatedAt = NOW,
+                ),
+            ),
+        )
         dataStore.edit { preferences -> preferences.clear() }
         storage.root.deleteRecursively()
         storage.ensureDirectories()
@@ -229,6 +260,8 @@ class BackupRestoreTest {
         assertEquals("My Phone", database.deviceDao().get()?.name)
         assertEquals(listOf("track-2"), database.exclusionDao().getAll().map { row -> row.trackId })
         assertTrue(database.blobTrashDao().pending().isEmpty())
+        assertTrue(database.downloadDao().observeActive().first().isEmpty())
+        assertTrue(database.downloadDao().observeRecent().first().isEmpty())
     }
 
     private fun track(

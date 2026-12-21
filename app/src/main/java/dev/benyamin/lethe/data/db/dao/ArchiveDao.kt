@@ -54,9 +54,13 @@ interface ArchiveDao {
     @Query("DELETE FROM play_events")
     suspend fun deletePlayEvents()
 
+    @Query("DELETE FROM download_items")
+    suspend fun deleteDownloadItems()
+
     /**
      * Replaces every archived table in one transaction, so a process death
      * never leaves a half-restored library. FTS triggers follow the inserts.
+     * Download queue/history is device-local and cleared with the old library.
      */
     @Transaction
     suspend fun replaceAll(
@@ -69,6 +73,7 @@ interface ArchiveDao {
         deletePlaylists()
         deletePlayEvents()
         deleteTracks()
+        deleteDownloadItems()
 
         insertTracks(tracks)
         insertPlaylists(playlists)
