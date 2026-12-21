@@ -149,7 +149,7 @@ private fun WelcomeStep(actions: OnboardingActions) {
     Text(
         text = stringResource(R.string.onboarding_welcome_body),
         style = MaterialTheme.typography.bodyLarge,
-        color = colors.textBody,
+        color = colors.onSurface,
     )
 
     AccentPanel(
@@ -179,7 +179,7 @@ private fun ImportStep(
     Text(
         text = stringResource(R.string.onboarding_import_body),
         style = MaterialTheme.typography.bodyLarge,
-        color = colors.textBody,
+        color = colors.onSurface,
     )
 
     OutlinedButton(
@@ -243,7 +243,7 @@ private fun ImportStep(
         Text(
             text = stringResource(R.string.onboarding_import_failed),
             style = MaterialTheme.typography.bodyMedium,
-            color = colors.loss,
+            color = colors.error,
         )
     }
 
@@ -269,7 +269,7 @@ private fun ConnectStep(
     Text(
         text = stringResource(R.string.onboarding_connect_body),
         style = MaterialTheme.typography.bodyLarge,
-        color = colors.textBody,
+        color = colors.onSurface,
     )
 
     AccentPanel(
@@ -338,7 +338,7 @@ private fun DoneStep(
             stringResource(R.string.onboarding_done_body)
         },
         style = MaterialTheme.typography.bodyLarge,
-        color = colors.textBody,
+        color = colors.onSurface,
     )
 
     Button(

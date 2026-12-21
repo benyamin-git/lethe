@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,6 +38,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheDropdownMenu
+import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.playlist.PlaylistDetail
 import dev.benyamin.lethe.ui.components.CountChip
@@ -57,8 +57,6 @@ import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
 import kotlin.math.roundToInt
-import dev.benyamin.lethe.ui.theme.letheSheetColor
-import dev.benyamin.lethe.ui.theme.letheMenuColor
 
 @Composable
 fun PlaylistScreen(
@@ -123,8 +121,7 @@ fun PlaylistScreen(
                                         modifier = Modifier.size(22.dp),
                                     )
                                 }
-                                DropdownMenu(
-                                    containerColor = letheMenuColor(),
+                                LetheDropdownMenu(
                                     expanded = menuOpen,
                                     onDismissRequest = { menuOpen = false },
                                 ) {
@@ -150,7 +147,7 @@ fun PlaylistScreen(
                                         text = {
                                             Text(
                                                 text = stringResource(R.string.playlist_delete),
-                                                color = colors.loss,
+                                                color = colors.error,
                                             )
                                         },
                                         onClick = {
@@ -378,8 +375,7 @@ private fun DeletePlaylistDialog(
 ) {
     val colors = LocalLetheColors.current
 
-    AlertDialog(
-            containerColor = letheSheetColor(),
+    LetheAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.playlist_delete_title)) },
         text = {
@@ -408,7 +404,7 @@ private fun DeletePlaylistDialog(
             ) {
                 Text(
                     text = stringResource(R.string.playlist_delete_confirm),
-                    color = colors.loss,
+                    color = colors.error,
                 )
             }
         },

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,13 +34,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.components.DetailChromeBar
 import dev.benyamin.lethe.ui.components.DetailHeaderContent
 import dev.benyamin.lethe.ui.components.LetheMark
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 /**
  * The install's version, the configured server's version and the licenses that
@@ -216,8 +215,7 @@ private fun LicensesDialog(
 ) {
     val entries = stringArrayResource(R.array.about_license_entries)
 
-    AlertDialog(
-            containerColor = letheSheetColor(),
+    LetheAlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("about-licenses-dialog"),
         title = { Text(stringResource(R.string.about_licenses_title)) },

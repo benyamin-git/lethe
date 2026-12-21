@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -34,6 +33,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheModalBottomSheet
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.stats.HeatmapCell
 import dev.benyamin.lethe.data.stats.StatsSummary
@@ -47,7 +47,6 @@ import dev.benyamin.lethe.ui.theme.LetheColors
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.accentPanel
 import dev.benyamin.lethe.ui.theme.glassTint
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
 
@@ -98,7 +97,7 @@ fun StatsSummaryPanel(
                     formatCount(summary.albums),
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.textBody,
+                color = colors.textSecondary,
             )
         }
         ComparisonChip(summary)
@@ -492,10 +491,9 @@ fun StatsTopListSheet(
     val colors = LocalLetheColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    LetheModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = Modifier.testTag("stats-see-all-sheet"),
     ) {

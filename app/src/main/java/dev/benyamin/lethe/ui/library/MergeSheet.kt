@@ -19,14 +19,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -42,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheAlertDialog
+import dev.benyamin.lethe.ui.components.LetheModalBottomSheet
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.MergeSide
 import dev.benyamin.lethe.data.library.Track
@@ -49,7 +49,6 @@ import dev.benyamin.lethe.ui.components.formatTime
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.FileSize
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 import dev.benyamin.lethe.ui.theme.glassSub
 import dev.benyamin.lethe.ui.theme.letheTextFieldColors
 
@@ -68,10 +67,9 @@ fun MergeSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val survivor = state.survivor
 
-    ModalBottomSheet(
+    LetheModalBottomSheet(
         onDismissRequest = actions.dismiss,
         sheetState = sheetState,
-        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = modifier.testTag("merge-sheet"),
     ) {
@@ -111,7 +109,7 @@ fun MergeSheet(
                 Text(
                     text = stringResource(R.string.merge_body),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textBody,
+                    color = colors.onSurface,
                 )
             }
 
@@ -269,7 +267,7 @@ fun MergeSheet(
                     Text(
                         text = error.message(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.loss,
+                        color = colors.error,
                         modifier = Modifier.testTag("merge-error"),
                     )
                 }
@@ -279,8 +277,7 @@ fun MergeSheet(
 
     val loser = state.loser
     if (state.confirming && loser != null && survivor != null) {
-        AlertDialog(
-            containerColor = letheSheetColor(),
+        LetheAlertDialog(
             onDismissRequest = actions.cancelConfirm,
             title = { Text(stringResource(R.string.merge_confirm_title, loser.title)) },
             text = { Text(stringResource(R.string.merge_confirm_body, survivor.title)) },
@@ -291,7 +288,7 @@ fun MergeSheet(
                 ) {
                     Text(
                         text = stringResource(R.string.merge_confirm_action),
-                        color = colors.loss,
+                        color = colors.error,
                     )
                 }
             },
@@ -323,7 +320,7 @@ private fun MergeTrackCard(
             Text(
                 text = label.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = if (danger) colors.loss else colors.textSecondary,
+                color = if (danger) colors.error else colors.textSecondary,
             )
             Text(
                 text = track.title,

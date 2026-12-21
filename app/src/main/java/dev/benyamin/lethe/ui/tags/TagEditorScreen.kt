@@ -48,6 +48,7 @@ import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.formatTime
 import dev.benyamin.lethe.ui.components.metaLine
+import dev.benyamin.lethe.ui.theme.controlOutlineColor
 import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
@@ -193,7 +194,7 @@ private fun EditorFields(
             Text(
                 text = tagErrorMessage(error),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.loss,
+                color = colors.error,
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 4.dp)
                     .testTag("tag-artwork-error"),
@@ -294,7 +295,7 @@ private fun BottomActions(
                 Text(
                     text = tagErrorMessage(error),
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.loss,
+                    color = colors.error,
                     modifier = Modifier
                         .padding(bottom = 8.dp)
                         .testTag("tag-error"),
@@ -309,7 +310,7 @@ private fun BottomActions(
                     .height(48.dp)
                     .testTag("tag-write-file"),
                 shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, colors.outlineVariant),
+                border = BorderStroke(1.dp, controlOutlineColor()),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = letheTintColor(),
                     contentColor = colors.primary,

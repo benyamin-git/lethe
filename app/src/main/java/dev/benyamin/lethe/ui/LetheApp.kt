@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,8 +39,10 @@ import dev.benyamin.lethe.ui.tags.BulkEditViewModel
 import dev.benyamin.lethe.ui.theme.Accent
 import dev.benyamin.lethe.ui.theme.FontMode
 import dev.benyamin.lethe.ui.theme.LetheTheme
+import dev.benyamin.lethe.ui.theme.LocalHazeState
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.ThemeMode
+import dev.chrisbanes.haze.rememberHazeState
 
 @Composable
 fun LetheApp() {
@@ -138,112 +141,116 @@ fun LetheRoot(
         bulkEditViewModel.clearSelection()
     }
 
+    val hazeState = rememberHazeState()
     LetheTheme(mode = themeMode, accent = accent, fontMode = fontMode, glassEnabled = glassEnabled) {
-        LetheScaffold(
-            navController = navController,
-            miniPlayerVisible = playbackState.track != null,
-            selectionActive = bulkState.selection.active,
-            conflictCount = conflictCount,
-            miniPlayer = {
-                if (playbackState.track != null) {
-                    MiniPlayer(
-                        state = playbackState,
-                        onOpen = {
-                            navController.navigate(Destination.NowPlaying.route) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onPlayPause = onPlayPause,
-                        onClose = onStopPlayback,
-                    )
-                }
-            },
-        ) {
-            LetheNavHost(
+        CompositionLocalProvider(LocalHazeState provides hazeState) {
+            LetheScaffold(
                 navController = navController,
-                startDestination = startDestination,
-                selection = bulkState.selection,
-                selectionActions = selectionActions,
-                folderMarks = bulkState.folderMarks,
-                onMergeTrack = mergeViewModel::start,
-                onDeleteTrack = bulkEditViewModel::requestTrackDelete,
-                onToggleFavourite = onToggleFavourite,
-            )
-        }
+                miniPlayerVisible = playbackState.track != null,
+                selectionActive = bulkState.selection.active,
+                conflictCount = conflictCount,
+                hazeState = hazeState,
+                miniPlayer = {
+                    if (playbackState.track != null) {
+                        MiniPlayer(
+                            state = playbackState,
+                            onOpen = {
+                                navController.navigate(Destination.NowPlaying.route) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onPlayPause = onPlayPause,
+                            onClose = onStopPlayback,
+                        )
+                    }
+                },
+            ) {
+                LetheNavHost(
+                    navController = navController,
+                    startDestination = startDestination,
+                    selection = bulkState.selection,
+                    selectionActions = selectionActions,
+                    folderMarks = bulkState.folderMarks,
+                    onMergeTrack = mergeViewModel::start,
+                    onDeleteTrack = bulkEditViewModel::requestTrackDelete,
+                    onToggleFavourite = onToggleFavourite,
+                )
+            }
 
-        if (mergeState.open) {
-            MergeSheet(
-                state = mergeState,
-                actions = MergeActions(
-                    dismiss = mergeViewModel::dismiss,
-                    setQuery = mergeViewModel::setQuery,
-                    choose = mergeViewModel::choose,
-                    setMetadataSide = mergeViewModel::setMetadataSide,
-                    setAudioSide = mergeViewModel::setAudioSide,
-                    backToPicker = mergeViewModel::backToPicker,
-                    requestConfirm = mergeViewModel::requestConfirm,
-                    cancelConfirm = mergeViewModel::cancelConfirm,
-                    confirm = mergeViewModel::confirm,
-                ),
-            )
-        }
+            if (mergeState.open) {
+                MergeSheet(
+                    state = mergeState,
+                    actions = MergeActions(
+                        dismiss = mergeViewModel::dismiss,
+                        setQuery = mergeViewModel::setQuery,
+                        choose = mergeViewModel::choose,
+                        setMetadataSide = mergeViewModel::setMetadataSide,
+                        setAudioSide = mergeViewModel::setAudioSide,
+                        backToPicker = mergeViewModel::backToPicker,
+                        requestConfirm = mergeViewModel::requestConfirm,
+                        cancelConfirm = mergeViewModel::cancelConfirm,
+                        confirm = mergeViewModel::confirm,
+                    ),
+                )
+            }
 
-        if (bulkState.editing) {
-            BulkEditSheet(
-                trackCount = bulkState.selection.count,
-                busy = bulkState.busy,
-                error = bulkState.error,
-                onApply = bulkEditViewModel::applyBulk,
-                onDismiss = bulkEditViewModel::closeBulkEdit,
-            )
-        }
-        if (bulkState.confirmingDelete) {
-            DeleteTracksDialog(
-                trackCount = bulkState.deleteTrackCount,
-                playlistCount = bulkState.deletePlaylistCount,
-                deviceAvailable = bulkState.deleteDeviceAvailable,
-                busy = bulkState.busy,
-                error = bulkState.error == BulkEditError.DeleteFailed,
-                onConfirm = bulkEditViewModel::confirmDelete,
-                onDismiss = bulkEditViewModel::cancelDelete,
-            )
-        }
+            if (bulkState.editing) {
+                BulkEditSheet(
+                    trackCount = bulkState.selection.count,
+                    busy = bulkState.busy,
+                    error = bulkState.error,
+                    onApply = bulkEditViewModel::applyBulk,
+                    onDismiss = bulkEditViewModel::closeBulkEdit,
+                )
+            }
+            if (bulkState.confirmingDelete) {
+                DeleteTracksDialog(
+                    trackCount = bulkState.deleteTrackCount,
+                    playlistCount = bulkState.deletePlaylistCount,
+                    deviceAvailable = bulkState.deleteDeviceAvailable,
+                    busy = bulkState.busy,
+                    error = bulkState.error == BulkEditError.DeleteFailed,
+                    onConfirm = bulkEditViewModel::confirmDelete,
+                    onDismiss = bulkEditViewModel::cancelDelete,
+                )
+            }
 
-        if (bulkState.playlistPicker) {
-            AddToPlaylistSheet(
-                playlists = playlists,
-                trackCount = bulkState.selection.count,
-                onChoose = bulkEditViewModel::addSelectionToPlaylist,
-                onNewPlaylist = bulkEditViewModel::startCreatingPlaylist,
-                onDismiss = bulkEditViewModel::closePlaylistPicker,
-                error = bulkState.playlistError,
-            )
-        }
-        if (bulkState.creatingPlaylist) {
-            PlaylistEditSheet(
-                title = stringResource(R.string.playlist_edit_new_title),
-                initialName = "",
-                initialDescription = "",
-                onSave = bulkEditViewModel::createPlaylistFromSelection,
-                onDismiss = bulkEditViewModel::cancelCreatingPlaylist,
-                error = bulkState.playlistError,
-            )
-        }
-        bulkState.duplicatePrompt?.let { prompt ->
-            DuplicateTracksDialog(
-                duplicateCount = prompt.duplicateCount,
-                onAddAnyway = bulkEditViewModel::confirmDuplicates,
-                onCancel = bulkEditViewModel::cancelDuplicates,
-            )
-        }
-        unavailableTrack?.let { track ->
-            UnavailableTrackSheet(
-                title = track.title,
-                canDownload = canDownloadUnavailable,
-                onDownload = onDownloadUnavailable,
-                onRemove = onRemoveUnavailable,
-                onDismiss = onDismissUnavailable,
-            )
+            if (bulkState.playlistPicker) {
+                AddToPlaylistSheet(
+                    playlists = playlists,
+                    trackCount = bulkState.selection.count,
+                    onChoose = bulkEditViewModel::addSelectionToPlaylist,
+                    onNewPlaylist = bulkEditViewModel::startCreatingPlaylist,
+                    onDismiss = bulkEditViewModel::closePlaylistPicker,
+                    error = bulkState.playlistError,
+                )
+            }
+            if (bulkState.creatingPlaylist) {
+                PlaylistEditSheet(
+                    title = stringResource(R.string.playlist_edit_new_title),
+                    initialName = "",
+                    initialDescription = "",
+                    onSave = bulkEditViewModel::createPlaylistFromSelection,
+                    onDismiss = bulkEditViewModel::cancelCreatingPlaylist,
+                    error = bulkState.playlistError,
+                )
+            }
+            bulkState.duplicatePrompt?.let { prompt ->
+                DuplicateTracksDialog(
+                    duplicateCount = prompt.duplicateCount,
+                    onAddAnyway = bulkEditViewModel::confirmDuplicates,
+                    onCancel = bulkEditViewModel::cancelDuplicates,
+                )
+            }
+            unavailableTrack?.let { track ->
+                UnavailableTrackSheet(
+                    title = track.title,
+                    canDownload = canDownloadUnavailable,
+                    onDownload = onDownloadUnavailable,
+                    onRemove = onRemoveUnavailable,
+                    onDismiss = onDismissUnavailable,
+                )
+            }
         }
     }
 }

@@ -818,6 +818,7 @@
     <string name="about_licenses_title">Licenses</string>
     <string name="about_licenses_full">Full notices</string>
     <string name="about_licenses_close">Close</string>
+    <string name="sheet_drag_handle">Sheet drag handle</string>
     <string-array name="about_license_entries">
         <item>Lethe — MIT License</item>
         <item>TagLib 2.3.2 — LGPL-2.1 or MPL-1.1</item>

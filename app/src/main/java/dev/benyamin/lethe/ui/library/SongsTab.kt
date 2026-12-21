@@ -18,14 +18,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import dev.benyamin.lethe.ui.components.LetheDropdownMenu
+import dev.benyamin.lethe.ui.components.LetheModalBottomSheet
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.AudioFormat
 import dev.benyamin.lethe.data.library.GenreSummary
@@ -59,10 +60,9 @@ import dev.benyamin.lethe.ui.components.panelRow
 import dev.benyamin.lethe.ui.components.panelRowPosition
 import dev.benyamin.lethe.ui.components.SongRow
 import dev.benyamin.lethe.ui.components.formatCount
+import dev.benyamin.lethe.ui.theme.controlOutlineColor
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
-import dev.benyamin.lethe.ui.theme.letheSheetColor
-import dev.benyamin.lethe.ui.theme.letheMenuColor
 import dev.benyamin.lethe.ui.theme.glassTint
 
 @Composable
@@ -117,7 +117,7 @@ fun SongsTab(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
+                            .border(1.dp, controlOutlineColor(), RoundedCornerShape(8.dp))
                             .clickable(role = Role.Button) { sortExpanded = true }
                             .testTag("songs-sort")
                             .padding(horizontal = 12.dp),
@@ -136,8 +136,7 @@ fun SongsTab(
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
-                    DropdownMenu(
-                        containerColor = letheMenuColor(),
+                    LetheDropdownMenu(
                         expanded = sortExpanded,
                         onDismissRequest = { sortExpanded = false },
                     ) {
@@ -257,10 +256,11 @@ private fun FilterSheet(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalLetheColors.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    LetheModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = letheSheetColor(),
+        sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
     ) {
         Column(

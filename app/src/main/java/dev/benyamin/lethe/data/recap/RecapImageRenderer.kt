@@ -120,7 +120,7 @@ class RecapImageRenderer @Inject constructor(
             text = context.getString(R.string.recap_minutes_listened),
             x = MARGIN,
             baseline = 706f,
-            paint = monoPaint(46f, colors.textBody.toArgb()),
+            paint = monoPaint(46f, colors.onSurface.toArgb()),
         )
         drawText(
             canvas = canvas,
@@ -245,7 +245,7 @@ class RecapImageRenderer @Inject constructor(
                 canvas = canvas,
                 text = page.song.artist,
                 baseline = baseline,
-                paint = monoPaint(44f, colors.textBody.toArgb()),
+                paint = monoPaint(44f, colors.onSurface.toArgb()),
             )
             baseline += 72f
         }
@@ -283,7 +283,7 @@ class RecapImageRenderer @Inject constructor(
                 canvas = canvas,
                 text = page.album.artist,
                 baseline = baseline,
-                paint = monoPaint(44f, colors.textBody.toArgb()),
+                paint = monoPaint(44f, colors.onSurface.toArgb()),
             )
             baseline += 72f
         }
@@ -357,7 +357,7 @@ class RecapImageRenderer @Inject constructor(
             x = MARGIN,
             y = 1250f,
             width = CONTENT_WIDTH,
-            paint = monoPaint(44f, colors.textBody.toArgb()),
+            paint = monoPaint(44f, colors.onSurface.toArgb()),
             maxLines = 3,
         )
         drawCenteredText(

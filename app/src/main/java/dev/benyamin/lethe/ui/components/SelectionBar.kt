@@ -138,7 +138,7 @@ fun SelectionBar(
             SelectionAction(
                 iconRes = R.drawable.ic_delete,
                 label = stringResource(R.string.selection_delete),
-                tint = colors.loss,
+                tint = colors.error,
                 onClick = onDelete,
                 modifier = Modifier
                     .weight(1f)

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,7 +37,6 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.letheMenuColor
 
 @Composable
 fun SongRow(
@@ -187,8 +185,7 @@ fun SongRow(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                DropdownMenu(
-                        containerColor = letheMenuColor(),
+                LetheDropdownMenu(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                 ) {
@@ -207,7 +204,7 @@ fun SongRow(
                             text = {
                                 Text(
                                     text = stringResource(R.string.song_delete),
-                                    color = colors.loss,
+                                    color = colors.error,
                                 )
                             },
                             onClick = {

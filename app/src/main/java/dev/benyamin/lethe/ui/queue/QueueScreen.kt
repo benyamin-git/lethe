@@ -20,8 +20,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,6 +53,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.benyamin.lethe.ui.components.LetheDropdownMenu
+import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.Artwork
 import dev.benyamin.lethe.ui.components.formatTime
@@ -62,8 +62,6 @@ import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
 import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.glassSub
-import dev.benyamin.lethe.ui.theme.letheMenuColor
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -112,10 +110,9 @@ fun QueueScreen(
                             modifier = Modifier.size(22.dp),
                         )
                     }
-                    DropdownMenu(
+                    LetheDropdownMenu(
                         expanded = menuOpen,
                         onDismissRequest = { menuOpen = false },
-                        containerColor = letheMenuColor(),
                     ) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.queue_save_as_playlist)) },
@@ -130,7 +127,7 @@ fun QueueScreen(
                             text = {
                                 Text(
                                     text = stringResource(R.string.queue_clear),
-                                    color = colors.loss,
+                                    color = colors.error,
                                 )
                             },
                             onClick = {
@@ -278,13 +275,13 @@ fun QueueScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_delete),
                             contentDescription = null,
-                            tint = colors.loss,
+                            tint = colors.error,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = stringResource(R.string.queue_clear),
                             style = MaterialTheme.typography.labelLarge,
-                            color = colors.loss,
+                            color = colors.error,
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
@@ -307,8 +304,7 @@ fun QueueScreen(
     }
 
     if (showClearDialog) {
-        AlertDialog(
-            containerColor = letheSheetColor(),
+        LetheAlertDialog(
             onDismissRequest = { showClearDialog = false },
             title = { Text(stringResource(R.string.queue_clear_title)) },
             text = { Text(stringResource(R.string.queue_clear_body)) },
@@ -322,7 +318,7 @@ fun QueueScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.queue_clear_confirm),
-                        color = colors.loss,
+                        color = colors.error,
                     )
                 }
             },

@@ -16,10 +16,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.theme.controlOutlineColor
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.letheFieldColor
 
-/** Label above a single-line field, following the tag editor mockup. */
+/** Label above a single-line field, following the tag editor design. */
 @Composable
 fun TagFieldRow(
     label: String,
@@ -57,7 +58,7 @@ fun TagFieldRow(
                 focusedContainerColor = letheFieldColor(),
                 unfocusedContainerColor = letheFieldColor(),
                 focusedBorderColor = colors.primary,
-                unfocusedBorderColor = colors.outlineVariant,
+                unfocusedBorderColor = controlOutlineColor(),
                 cursorColor = colors.primary,
                 focusedTextColor = colors.onSurface,
                 unfocusedTextColor = colors.onSurface,

@@ -35,7 +35,6 @@ implementation plan is `docs/superpowers/plans/2026-12-05-lethe.md`.
 - `docs/release.md` — signing keys, local release checks and CI publishing
 - `docs/licenses.md` — complete third-party dependency and license inventory
 - `docs/accessibility.md` — the accessibility floor and verification results
-- `docs/screenshots/` — final Light/Dark/OLED reference screens
 
 Keep README links and these files in sync when commands, ports, dependencies or
 release assets change.
@@ -156,7 +155,9 @@ of those builds requires uninstalling it once.
   takes `titleTopPadding` (default 20 dp), main Settings passes 4 dp.
 - Departures: Ban 2 (glass surfaces) — approved; Now Playing uses the quiet
   field instead of an artwork backdrop; selection cards use `primary-surface`
-  + `primary-line` + check
+  + `primary-line` + check; vivid profit/loss status tones follow ClyTrade's
+  current palette, with the separate error role kept for errors and
+  destructive actions
 - Approved: 2026-12-16
 
 ## Release naming

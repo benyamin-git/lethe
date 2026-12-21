@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,11 +33,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
+import dev.benyamin.lethe.ui.components.LetheDropdownMenu
+import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.normalizeServerUrl
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.letheSheetColor
-import dev.benyamin.lethe.ui.theme.letheMenuColor
 import dev.benyamin.lethe.ui.theme.letheTextFieldColors
 
 /** Dialog for adding one server URL; the list itself stays reorderable. */
@@ -51,8 +49,7 @@ fun ServerUrlEditor(
     var value by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
 
-    AlertDialog(
-            containerColor = letheSheetColor(),
+    LetheAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sync_url_dialog_title)) },
         text = {
@@ -185,8 +182,7 @@ fun ServerUrlRow(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            DropdownMenu(
-                        containerColor = letheMenuColor(),
+            LetheDropdownMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
             ) {
@@ -212,7 +208,7 @@ fun ServerUrlRow(
                     text = {
                         Text(
                             text = stringResource(R.string.sync_url_remove),
-                            color = colors.loss,
+                            color = colors.error,
                         )
                     },
                     onClick = {

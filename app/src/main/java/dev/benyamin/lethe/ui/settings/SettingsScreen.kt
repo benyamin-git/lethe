@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.theme.glassTint
@@ -54,7 +54,6 @@ import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.FileSize
 import dev.benyamin.lethe.util.definesPermission
 import java.io.File
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 @Composable
 fun SettingsScreen(
@@ -75,8 +74,7 @@ fun SettingsScreen(
     }
 
     if (confirmLogExport) {
-        AlertDialog(
-            containerColor = letheSheetColor(),
+        LetheAlertDialog(
             onDismissRequest = { confirmLogExport = false },
             title = { Text(stringResource(R.string.settings_export_logs_confirm_title)) },
             text = { Text(stringResource(R.string.settings_export_logs_confirm_body)) },

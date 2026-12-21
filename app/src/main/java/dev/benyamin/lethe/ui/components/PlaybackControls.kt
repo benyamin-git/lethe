@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.glassField
+import dev.benyamin.lethe.ui.theme.glassTrack
 import java.util.Locale
 
 @Composable
@@ -122,7 +122,7 @@ fun PlaybackModeSelector(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .glassField(shape)
+                .glassTrack(shape)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {

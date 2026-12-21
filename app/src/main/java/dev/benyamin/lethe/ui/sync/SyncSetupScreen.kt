@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -57,6 +56,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
+import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.settings.TransferBlock
 import dev.benyamin.lethe.ui.settings.SettingsRow
@@ -64,7 +64,6 @@ import dev.benyamin.lethe.ui.settings.SettingsSection
 import dev.benyamin.lethe.ui.settings.SettingsValue
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.definesPermission
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 import dev.benyamin.lethe.ui.theme.letheTextFieldColors
 import dev.benyamin.lethe.ui.components.ChromeScreen
 import androidx.compose.material3.IconButton
@@ -157,8 +156,7 @@ fun SyncSetupScreen(
         )
     }
     if (state.pendingInsecureHttp) {
-        AlertDialog(
-            containerColor = letheSheetColor(),
+        LetheAlertDialog(
             onDismissRequest = actions.dismissInsecureHttp,
             title = { Text(stringResource(R.string.sync_http_title)) },
             text = { Text(stringResource(R.string.sync_http_body)) },
@@ -185,8 +183,7 @@ fun SyncSetupScreen(
         )
     }
     if (localNetworkDenied) {
-        AlertDialog(
-            containerColor = letheSheetColor(),
+        LetheAlertDialog(
             onDismissRequest = { localNetworkDenied = false },
             title = { Text(stringResource(R.string.sync_local_network_title)) },
             text = { Text(stringResource(R.string.sync_local_network_body)) },
@@ -444,7 +441,7 @@ fun SyncSetupScreen(
                 Text(
                     text = error.message(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colors.loss,
+                    color = colors.error,
                     modifier = Modifier
                         .padding(top = 4.dp)
                         .testTag("sync-error"),
@@ -467,7 +464,7 @@ private fun SyncHeaderChip(state: SyncSetupUiState) {
         downloading = state.downloads.running,
     )
     val (text, color) = when (kind) {
-        SyncStatusKind.Reconnect -> stringResource(R.string.sync_status_reconnect) to colors.loss
+        SyncStatusKind.Reconnect -> stringResource(R.string.sync_status_reconnect) to colors.error
         SyncStatusKind.NotConnected -> stringResource(R.string.sync_status_not_connected) to
             colors.textSecondary
         SyncStatusKind.Syncing -> stringResource(R.string.sync_syncing) to colors.primary
@@ -635,8 +632,7 @@ private fun SyncNameDialog(
 ) {
     var value by remember(initial) { mutableStateOf(initial) }
 
-    AlertDialog(
-            containerColor = letheSheetColor(),
+    LetheAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -682,8 +678,7 @@ private fun TokenDialog(
 ) {
     var value by remember { mutableStateOf("") }
 
-    AlertDialog(
-            containerColor = letheSheetColor(),
+    LetheAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sync_token_dialog_title)) },
         text = {

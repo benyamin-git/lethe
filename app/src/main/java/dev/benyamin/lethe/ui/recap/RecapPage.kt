@@ -121,7 +121,7 @@ private fun TotalTimePage(page: RecapPage.TotalTime, onPlay: (String) -> Unit) {
         Text(
             text = stringResource(R.string.recap_minutes_listened),
             style = MaterialTheme.typography.bodyLarge,
-            color = colors.textBody,
+            color = colors.onSurface,
         )
         HorizontalDivider(color = colors.primaryLine)
         page.topArtist?.let { artist ->
@@ -180,7 +180,7 @@ private fun TotalTimePage(page: RecapPage.TotalTime, onPlay: (String) -> Unit) {
                 formatCount(page.albums),
             ),
             style = MaterialTheme.typography.bodyMedium,
-            color = colors.textBody,
+            color = colors.onSurface,
         )
     }
 }
@@ -345,7 +345,7 @@ private fun StreakPage(page: RecapPage.StreakAndSummary) {
                 formatCount(page.albums),
             ),
             style = MaterialTheme.typography.bodyMedium,
-            color = colors.textBody,
+            color = colors.onSurface,
         )
         Text(
             text = stringResource(R.string.recap_kept_on_device),

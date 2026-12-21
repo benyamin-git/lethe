@@ -2,7 +2,6 @@ package dev.benyamin.lethe.ui.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,11 +12,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.DeleteScope
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 @Composable
 fun DeleteTracksDialog(
@@ -31,12 +30,11 @@ fun DeleteTracksDialog(
 ) {
     val colors = LocalLetheColors.current
 
-    AlertDialog(
+    LetheAlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("delete-dialog"),
-        containerColor = letheSheetColor(),
         titleContentColor = colors.onSurface,
-        textContentColor = colors.textBody,
+        textContentColor = colors.onSurface,
         title = {
             Text(
                 text = pluralStringResource(
@@ -79,7 +77,7 @@ fun DeleteTracksDialog(
                     Text(
                         text = stringResource(R.string.delete_failed),
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.loss,
+                        color = colors.error,
                         modifier = Modifier.testTag("delete-error"),
                     )
                 }
@@ -95,7 +93,7 @@ fun DeleteTracksDialog(
                     Text(
                         text = stringResource(R.string.delete_everywhere_action),
                         style = MaterialTheme.typography.labelLarge,
-                        color = colors.loss,
+                        color = colors.error,
                     )
                 }
                 if (deviceAvailable) {

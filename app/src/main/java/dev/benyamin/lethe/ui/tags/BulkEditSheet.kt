@@ -23,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -51,14 +50,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheModalBottomSheet
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.tags.BulkField
 import dev.benyamin.lethe.data.tags.TagPatch
 import dev.benyamin.lethe.data.tags.buildBulkPatch
 import dev.benyamin.lethe.ui.components.formatCount
+import dev.benyamin.lethe.ui.theme.controlOutlineColor
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.util.Locale
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 import dev.benyamin.lethe.ui.theme.letheFieldColor
 import dev.benyamin.lethe.ui.theme.glassSub
 import dev.benyamin.lethe.ui.theme.letheTintColor
@@ -83,10 +83,9 @@ fun BulkEditSheet(
     var invalidYear by remember { mutableStateOf(false) }
     val fieldCount = BulkField.entries.count { field -> enabled[field] == true }
 
-    ModalBottomSheet(
+    LetheModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = Modifier.testTag("bulk-sheet"),
     ) {
@@ -180,7 +179,7 @@ fun BulkEditSheet(
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.loss,
+                    color = colors.error,
                     modifier = Modifier
                         .padding(top = 4.dp)
                         .testTag("bulk-error"),
@@ -241,7 +240,7 @@ fun BulkEditSheet(
                         .height(48.dp)
                         .testTag("bulk-cancel"),
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, colors.outlineVariant),
+                    border = BorderStroke(1.dp, controlOutlineColor()),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = letheTintColor(),
                         contentColor = colors.onSurface,
@@ -330,7 +329,7 @@ private fun BulkFieldEditor(
                     focusedContainerColor = letheFieldColor(),
                     unfocusedContainerColor = letheFieldColor(),
                     focusedBorderColor = colors.primary,
-                    unfocusedBorderColor = colors.outlineVariant,
+                    unfocusedBorderColor = controlOutlineColor(),
                     cursorColor = colors.primary,
                     focusedTextColor = colors.onSurface,
                     unfocusedTextColor = colors.onSurface,

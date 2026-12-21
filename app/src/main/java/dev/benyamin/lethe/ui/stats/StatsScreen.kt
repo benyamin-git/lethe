@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheDropdownMenu
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.stats.TopAlbum
 import dev.benyamin.lethe.data.stats.TopArtist
@@ -44,8 +44,8 @@ import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.ChromeScreen
+import dev.benyamin.lethe.ui.theme.controlOutlineColor
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.letheMenuColor
 
 @Composable
 fun StatsScreen(
@@ -87,7 +87,7 @@ fun StatsScreen(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
+                            .border(1.dp, controlOutlineColor(), RoundedCornerShape(8.dp))
                             .clickable(role = Role.Button) { yearMenuOpen = true }
                             .testTag("stats-year-chip")
                             .padding(horizontal = 12.dp),
@@ -106,10 +106,9 @@ fun StatsScreen(
                             modifier = Modifier.size(14.dp),
                         )
                     }
-                    DropdownMenu(
+                    LetheDropdownMenu(
                         expanded = yearMenuOpen,
                         onDismissRequest = { yearMenuOpen = false },
-                        containerColor = letheMenuColor(),
                     ) {
                         years.forEach { year ->
                             DropdownMenuItem(

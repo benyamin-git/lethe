@@ -1,6 +1,6 @@
 package dev.benyamin.lethe.data.tags
 
-/** Fields exposed by the bulk editor, matching the approved sheet mockup. */
+/** Fields exposed by the bulk editor, matching the approved design. */
 enum class BulkField {
     Title,
     Artist,

@@ -127,7 +127,7 @@ fun SyncStatusCard(
                         SyncOutcome.Failure -> Text(
                             text = stringResource(R.string.sync_status_last_result_failed),
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.loss,
+                            color = colors.error,
                             modifier = Modifier.testTag("sync-last-result"),
                         )
                         SyncOutcome.None, SyncOutcome.Success -> Unit

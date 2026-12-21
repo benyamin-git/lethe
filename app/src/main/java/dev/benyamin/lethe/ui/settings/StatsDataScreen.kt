@@ -82,7 +82,7 @@ fun StatsDataScreen(
             Text(
                 text = stringResource(R.string.stats_data_body),
                 style = MaterialTheme.typography.bodyLarge,
-                color = colors.textBody,
+                color = colors.onSurface,
             )
             Text(
                 text = stringResource(R.string.stats_data_note),
@@ -192,7 +192,7 @@ private fun StatsExportCard(
             Text(
                 text = stringResource(R.string.stats_data_failed),
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.loss,
+                color = colors.error,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }

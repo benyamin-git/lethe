@@ -17,6 +17,7 @@ import dev.benyamin.lethe.ui.theme.LocalGlassEnabled
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.LocalLetheGlass
 import dev.benyamin.lethe.ui.theme.glassSub
+import dev.benyamin.lethe.ui.theme.subSheenBrush
 
 /** One grouped panel for homogeneous rows such as tracks, playlists or artists. */
 @Composable
@@ -55,15 +56,13 @@ fun Modifier.panelRow(position: PanelRowPosition): Modifier {
         PanelRowPosition.Last -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
         PanelRowPosition.Middle -> RectangleShape
     }
-    val sheen = Brush.linearGradient(
-        colorStops = arrayOf(0f to glass.sheenSub, 0.52f to Color.Transparent),
-    )
+    val sheen = subSheenBrush(glass)
     val topEdge = position == PanelRowPosition.First || position == PanelRowPosition.Single
     val bottomEdge = position == PanelRowPosition.Last || position == PanelRowPosition.Single
 
     return this
         .clip(shape)
-        .background(if (glassOn) glass.panelSub else colors.surface1, shape)
+        .background(if (glassOn) glass.panelSub else colors.surface2, shape)
         .then(if (glassOn) Modifier.background(sheen, shape) else Modifier)
         .drawWithContent {
             drawContent()

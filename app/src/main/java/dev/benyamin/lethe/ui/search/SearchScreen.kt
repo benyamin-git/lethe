@@ -46,6 +46,7 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.SectionHeader
+import dev.benyamin.lethe.ui.theme.controlOutlineColor
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.letheFieldColor
 import dev.benyamin.lethe.ui.components.ChromeScreen
@@ -173,7 +174,7 @@ fun SearchScreen(
                         focusedContainerColor = letheFieldColor(),
                         unfocusedContainerColor = letheFieldColor(),
                         focusedBorderColor = colors.primary,
-                        unfocusedBorderColor = colors.outlineVariant,
+                        unfocusedBorderColor = controlOutlineColor(),
                         cursorColor = colors.primary,
                         focusedTextColor = colors.onSurface,
                         unfocusedTextColor = colors.onSurface,

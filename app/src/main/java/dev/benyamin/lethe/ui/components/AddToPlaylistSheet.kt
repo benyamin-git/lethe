@@ -12,12 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -34,7 +32,6 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.PlaylistSummary
 import dev.benyamin.lethe.ui.playlist.PlaylistCover
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 /** Picks an existing playlist or starts a new one for the current selection. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,10 +48,9 @@ fun AddToPlaylistSheet(
     val colors = LocalLetheColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    LetheModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = modifier.testTag("add-to-playlist-sheet"),
     ) {
@@ -88,7 +84,7 @@ fun AddToPlaylistSheet(
                 Text(
                     text = stringResource(R.string.playlist_add_failed),
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.loss,
+                    color = colors.error,
                     modifier = Modifier
                         .padding(top = 8.dp)
                         .testTag("add-to-playlist-error"),
@@ -210,8 +206,7 @@ fun DuplicateTracksDialog(
     onAddAnyway: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    AlertDialog(
-            containerColor = letheSheetColor(),
+    LetheAlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.playlist_duplicate_title)) },
         text = {

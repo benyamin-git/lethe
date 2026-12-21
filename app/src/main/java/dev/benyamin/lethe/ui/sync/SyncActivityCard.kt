@@ -116,7 +116,7 @@ fun SyncDownloadCard(
                 Text(
                     text = stringResource(R.string.sync_transfer_failed, activity.filesFailed),
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.loss,
+                    color = colors.error,
                 )
             }
         }

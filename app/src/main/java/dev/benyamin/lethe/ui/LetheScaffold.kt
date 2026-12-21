@@ -32,6 +32,7 @@ import dev.benyamin.lethe.ui.theme.LocalHazeState
 import dev.benyamin.lethe.ui.theme.GlassChromeStack
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.QuietField
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
 import dev.benyamin.lethe.ui.theme.screenBackground
 
@@ -64,6 +65,7 @@ fun LetheScaffold(
     miniPlayerVisible: Boolean = false,
     selectionActive: Boolean = false,
     conflictCount: Int = 0,
+    hazeState: HazeState? = null,
     content: @Composable () -> Unit,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -72,7 +74,8 @@ fun LetheScaffold(
     val showCard = shouldShowMiniPlayer(currentRoute, selectionActive, miniPlayerVisible)
     val colors = LocalLetheColors.current
 
-    val hazeState = rememberHazeState()
+    val fallbackHazeState = rememberHazeState()
+    val resolvedHazeState = hazeState ?: fallbackHazeState
     val glassEnabled = LocalGlassEnabled.current
 
     Box(
@@ -81,9 +84,9 @@ fun LetheScaffold(
             .then(if (glassEnabled) Modifier else Modifier.screenBackground()),
     ) {
         if (glassEnabled) {
-            QuietField(hazeState = hazeState)
+            QuietField(hazeState = resolvedHazeState)
         }
-        CompositionLocalProvider(LocalHazeState provides hazeState) {
+        CompositionLocalProvider(LocalHazeState provides resolvedHazeState) {
             Scaffold(
                 containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),

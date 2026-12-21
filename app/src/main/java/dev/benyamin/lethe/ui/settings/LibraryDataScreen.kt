@@ -63,7 +63,7 @@ fun LibraryDataScreen(
             Text(
                 text = stringResource(R.string.library_data_body),
                 style = MaterialTheme.typography.bodyLarge,
-                color = colors.textBody,
+                color = colors.onSurface,
             )
             Text(
                 text = stringResource(R.string.library_data_note),
@@ -120,7 +120,7 @@ fun LibraryDataScreen(
                             summary.failed,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.loss,
+                        color = colors.error,
                     )
                 }
             }
@@ -128,7 +128,7 @@ fun LibraryDataScreen(
                 Text(
                     text = stringResource(R.string.library_data_failed),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colors.loss,
+                    color = colors.error,
                 )
             }
         }

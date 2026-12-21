@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.ui.theme.controlOutlineColor
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.letheTintColor
 
@@ -74,7 +75,7 @@ fun PlayShuffleRow(
                 .heightIn(min = 48.dp)
                 .testTag("detail-shuffle"),
             shape = shape,
-            border = BorderStroke(1.dp, colors.outlineVariant),
+            border = BorderStroke(1.dp, controlOutlineColor()),
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = letheTintColor(),
                 contentColor = colors.onSurface,

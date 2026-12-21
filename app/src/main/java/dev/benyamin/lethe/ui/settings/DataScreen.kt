@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.backup.RestorePreview
 import dev.benyamin.lethe.data.backup.RestoreRejection
@@ -35,7 +35,6 @@ import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 import dev.benyamin.lethe.ui.theme.glassPanel
 
 @Composable
@@ -84,7 +83,7 @@ fun DataScreen(
             Text(
                 text = stringResource(R.string.data_body),
                 style = MaterialTheme.typography.bodyLarge,
-                color = colors.textBody,
+                color = colors.onSurface,
             )
             Text(
                 text = stringResource(R.string.data_warning),
@@ -143,7 +142,7 @@ fun DataScreen(
                     Text(
                         text = stringResource(R.string.data_backup_failed),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.loss,
+                        color = colors.error,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
@@ -188,7 +187,7 @@ fun DataScreen(
                     Text(
                         text = stringResource(rejection.message()),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.loss,
+                        color = colors.error,
                         modifier = Modifier
                             .padding(top = 8.dp)
                             .testTag("data-restore-error"),
@@ -223,7 +222,7 @@ fun DataScreen(
                             state.restore.rejection?.message() ?: R.string.data_restore_failed,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.loss,
+                        color = colors.error,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
@@ -239,8 +238,7 @@ private fun RestoreDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    AlertDialog(
-            containerColor = letheSheetColor(),
+    LetheAlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.data_restore_confirm_title)) },
         text = {

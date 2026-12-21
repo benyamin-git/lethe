@@ -12,7 +12,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.letheSheetColor
 
 /**
  * Explains why playback skipped a track. With a configured server the user can
@@ -44,10 +42,9 @@ fun UnavailableTrackSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val displayTitle = title.ifBlank { stringResource(R.string.unavailable_fallback_title) }
 
-    ModalBottomSheet(
+    LetheModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = letheSheetColor(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         modifier = Modifier.testTag("unavailable-sheet"),
     ) {
@@ -65,7 +62,7 @@ fun UnavailableTrackSheet(
             Text(
                 text = stringResource(R.string.unavailable_body, displayTitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.textBody,
+                color = colors.onSurface,
             )
             Text(
                 text = stringResource(R.string.unavailable_reason),
@@ -110,9 +107,9 @@ fun UnavailableTrackSheet(
                             .height(48.dp)
                             .testTag("unavailable-remove"),
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, colors.loss),
+                        border = BorderStroke(1.dp, colors.error),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = colors.loss,
+                            contentColor = colors.error,
                         ),
                     ) {
                         Text(stringResource(R.string.unavailable_remove))

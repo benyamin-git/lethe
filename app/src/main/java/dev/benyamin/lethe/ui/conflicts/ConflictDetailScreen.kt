@@ -132,7 +132,7 @@ fun ConflictDetailScreen(
                     Text(
                     text = stringResource(R.string.conflicts_explanation),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textBody,
+                    color = colors.onSurface,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
@@ -229,7 +229,7 @@ fun ConflictDetailScreen(
                     Text(
                         text = error.message(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.loss,
+                        color = colors.error,
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
                             .testTag("conflict-error"),
@@ -269,7 +269,7 @@ private fun DeletionPanel(
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.textBody,
+                color = colors.onSurface,
             )
             if (conflict.mineDeleted) {
                 Button(
@@ -311,7 +311,7 @@ private fun DeletionPanel(
             ) {
                 Text(
                     text = stringResource(R.string.conflicts_delete_everywhere),
-                    color = colors.loss,
+                    color = colors.error,
                 )
             }
         }
