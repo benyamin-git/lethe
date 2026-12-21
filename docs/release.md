@@ -4,12 +4,13 @@ A release has one version across the app, the server, the changelog and the Git
 tag. The tag is `vX.Y.Z`, and every downloadable asset carries it:
 
 - `Lethe-vX.Y.Z.apk` — signed universal APK (arm64-v8a, x86_64). The Android
-  build needs Python 3.13 on the build machine for Chaquopy and QuickJS-ng
-  (`scripts/build-quickjs-android.sh`) and packages the pinned on-device engine
-  stack: Python 3.13 runtime, yt-dlp/yt-dlp-ejs and the pinned Python wheels,
-  `dev.ffmpegkit-maintained:ffmpeg-kit-audio:8.1.7`, and the per-ABI
-  `libqjs.so`. The AAR and Chaquopy/QJS licenses are listed in `NOTICE` and
-  `docs/licenses.md`.
+  build needs Python 3.13 on the build machine for Chaquopy (Python runtime and
+  pinned wheels), CMake 3.22+ on PATH for QuickJS-ng
+  (`scripts/build-quickjs-android.sh`) with the Android NDK, and packages the
+  pinned on-device engine stack: Python 3.13 runtime, yt-dlp/yt-dlp-ejs and the
+  pinned Python wheels, `dev.ffmpegkit-maintained:ffmpeg-kit-audio:8.1.7`, and
+  the per-ABI `libqjs.so`. The AAR and Chaquopy/QJS licenses are listed in
+  `NOTICE` and `docs/licenses.md`.
 - `Lethe-vX.Y.Z.apk.sha256` — checksum produced locally by the release script
 - `ghcr.io/benyamin-git/lethe-server:vX.Y.Z` — multi-arch server image
 

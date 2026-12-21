@@ -80,9 +80,9 @@ roll back.
 
 ## Development
 
-Requirements: JDK 21, Android SDK with API 37.2, NDK 28.2, Python 3.13
-(Chaquopy builds the embedded Python runtime, yt-dlp, QuickJS and the Android
-app), Rust 1.98 and Docker.
+Requirements: JDK 21, Android SDK with API 37.2, NDK 28.2, CMake 3.22+
+(for the QuickJS-ng build), Python 3.13 (Chaquopy builds the embedded Python
+runtime, yt-dlp and pinned wheels), Rust 1.98 and Docker.
 
 ```sh
 ./gradlew :app:assembleDebug     # build the app

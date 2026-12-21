@@ -46,8 +46,9 @@ release assets change.
 
 Android builds also need Python 3.13 on the build machine (Chaquopy builds the
 embedded Python runtime and pinned wheels; CI installs it with
-`actions/setup-python`). QuickJS-ng (`third_party/quickjs-ng`, v0.18.0) is
-compiled for `arm64-v8a` and `x86_64` by `scripts/build-quickjs-android.sh`
+`actions/setup-python`) and CMake 3.22+ on PATH (used by
+`scripts/build-quickjs-android.sh` with the NDK toolchain). QuickJS-ng
+(`third_party/quickjs-ng`, v0.18.0) is compiled for `arm64-v8a` and `x86_64`
 through Gradle's `buildQuickJs` task. The app now targets only those two ABIs.
 
 ```sh
