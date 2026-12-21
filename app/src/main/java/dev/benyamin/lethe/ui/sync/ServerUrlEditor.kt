@@ -17,7 +17,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +32,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
+import dev.benyamin.lethe.ui.components.LetheTextField
+import dev.benyamin.lethe.ui.components.TextButton
 import dev.benyamin.lethe.ui.components.LetheDropdownMenu
 import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
@@ -59,21 +60,20 @@ fun ServerUrlEditor(
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalLetheColors.current.textSecondary,
                 )
-                OutlinedTextField(
+                LetheTextField(
                     value = value,
                     onValueChange = {
                         value = it
                         invalid = false
                     },
-                    label = { Text(stringResource(R.string.sync_url_field)) },
+                    label = stringResource(R.string.sync_url_field),
                     singleLine = true,
-                    colors = letheTextFieldColors(),
                     isError = invalid,
                     supportingText = if (invalid) {
                         {
                             Text(
                                 text = stringResource(R.string.sync_url_invalid),
-                                color = LocalLetheColors.current.loss,
+                                color = LocalLetheColors.current.error,
                             )
                         }
                     } else {

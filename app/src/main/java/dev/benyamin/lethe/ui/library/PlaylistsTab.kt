@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.library.PlaylistSummary
+import dev.benyamin.lethe.ui.components.Button
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.panelRow
@@ -86,7 +86,7 @@ fun PlaylistsTab(
                         modifier = Modifier
                             .height(48.dp)
                             .testTag("playlists-new-empty"),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.primary,
                             contentColor = colors.onPrimary,

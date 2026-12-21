@@ -16,20 +16,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +47,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheTextField
+import dev.benyamin.lethe.ui.components.TextButton
+import dev.benyamin.lethe.ui.components.OutlinedButton
+import dev.benyamin.lethe.ui.components.Button
 import dev.benyamin.lethe.ui.components.LetheModalBottomSheet
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.tags.BulkField
@@ -208,7 +209,7 @@ fun BulkEditSheet(
                         .weight(1f)
                         .height(48.dp)
                         .testTag("bulk-apply"),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.primary,
                         contentColor = colors.onPrimary,
@@ -239,7 +240,7 @@ fun BulkEditSheet(
                         .weight(1f)
                         .height(48.dp)
                         .testTag("bulk-cancel"),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     border = BorderStroke(1.dp, controlOutlineColor()),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = letheTintColor(),
@@ -306,7 +307,7 @@ private fun BulkFieldEditor(
             )
         }
         if (enabled) {
-            OutlinedTextField(
+            LetheTextField(
                 value = value,
                 onValueChange = onValueChange,
                 modifier = Modifier
@@ -316,7 +317,6 @@ private fun BulkFieldEditor(
                     .testTag("bulk-field-$tag"),
                 textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = true,
-                shape = RoundedCornerShape(10.dp),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (field == BulkField.Year) {
                         KeyboardType.Number
@@ -324,15 +324,6 @@ private fun BulkFieldEditor(
                         KeyboardType.Text
                     },
                     imeAction = if (field == BulkField.Year) ImeAction.Done else ImeAction.Next,
-                ),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = letheFieldColor(),
-                    unfocusedContainerColor = letheFieldColor(),
-                    focusedBorderColor = colors.primary,
-                    unfocusedBorderColor = controlOutlineColor(),
-                    cursorColor = colors.primary,
-                    focusedTextColor = colors.onSurface,
-                    unfocusedTextColor = colors.onSurface,
                 ),
             )
         }

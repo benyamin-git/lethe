@@ -25,14 +25,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +53,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
+import dev.benyamin.lethe.ui.components.LetheTextField
+import dev.benyamin.lethe.ui.components.TextButton
+import dev.benyamin.lethe.ui.components.OutlinedButton
+import dev.benyamin.lethe.ui.components.Button
 import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.settings.TransferBlock
@@ -642,12 +643,11 @@ private fun SyncNameDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalLetheColors.current.textSecondary,
                 )
-                OutlinedTextField(
+                LetheTextField(
                     value = value,
                     onValueChange = { value = it },
-                    label = { Text(stringResource(R.string.sync_name_field)) },
+                    label = stringResource(R.string.sync_name_field),
                     singleLine = true,
-                    colors = letheTextFieldColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("sync-name-field"),
@@ -688,12 +688,11 @@ private fun TokenDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalLetheColors.current.textSecondary,
                 )
-                OutlinedTextField(
+                LetheTextField(
                     value = value,
                     onValueChange = { value = it },
-                    label = { Text(stringResource(R.string.sync_token_field)) },
+                    label = stringResource(R.string.sync_token_field),
                     singleLine = true,
-                    colors = letheTextFieldColors(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done,

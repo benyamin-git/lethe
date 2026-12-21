@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +21,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.ui.components.Button
 import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.components.DetailChromeBar
 import dev.benyamin.lethe.ui.components.DetailHeaderContent

@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
+import dev.benyamin.lethe.ui.components.LetheTextField
 import dev.benyamin.lethe.ui.components.EmptyState
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.SectionHeader
@@ -119,7 +120,7 @@ fun SearchScreen(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item(key = "search-field") {
-                OutlinedTextField(
+                LetheTextField(
                     value = state.query,
                     onValueChange = actions.onQueryChanged,
                     modifier = Modifier
@@ -162,22 +163,12 @@ fun SearchScreen(
                         null
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(
                         onSearch = {
                             actions.onSearchSubmitted(state.query)
                             keyboard?.hide()
                         },
-                    ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = letheFieldColor(),
-                        unfocusedContainerColor = letheFieldColor(),
-                        focusedBorderColor = colors.primary,
-                        unfocusedBorderColor = controlOutlineColor(),
-                        cursorColor = colors.primary,
-                        focusedTextColor = colors.onSurface,
-                        unfocusedTextColor = colors.onSurface,
                     ),
                 )
             }

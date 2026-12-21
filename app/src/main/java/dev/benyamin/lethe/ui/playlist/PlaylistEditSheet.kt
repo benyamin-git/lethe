@@ -8,13 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +24,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheTextField
+import dev.benyamin.lethe.ui.components.TextButton
+import dev.benyamin.lethe.ui.components.Button
 import dev.benyamin.lethe.ui.components.LetheModalBottomSheet
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
@@ -66,24 +67,22 @@ fun PlaylistEditSheet(
                 color = colors.onSurface,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
-            OutlinedTextField(
+            LetheTextField(
                 value = name,
                 onValueChange = { value -> name = value },
-                label = { Text(stringResource(R.string.playlist_name)) },
+                label = stringResource(R.string.playlist_name),
                 singleLine = true,
-                colors = letheTextFieldColors(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("playlist-name"),
             )
-            OutlinedTextField(
+            LetheTextField(
                 value = description,
                 onValueChange = { value -> description = value },
-                label = { Text(stringResource(R.string.playlist_description)) },
+                label = stringResource(R.string.playlist_description),
                 minLines = 2,
                 maxLines = 4,
-                colors = letheTextFieldColors(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -119,7 +118,7 @@ fun PlaylistEditSheet(
                         .weight(1f)
                         .height(48.dp)
                         .testTag("playlist-save"),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.primary,
                         contentColor = colors.onPrimary,

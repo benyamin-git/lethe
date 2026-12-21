@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.tags.MAX_ARTWORK_BYTES
+import dev.benyamin.lethe.ui.components.TextButton
 import dev.benyamin.lethe.ui.components.Artwork
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import java.io.ByteArrayOutputStream

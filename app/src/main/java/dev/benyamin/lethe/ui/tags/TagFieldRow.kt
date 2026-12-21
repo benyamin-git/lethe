@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheTextField
 import dev.benyamin.lethe.ui.theme.controlOutlineColor
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.letheFieldColor
@@ -31,38 +32,17 @@ fun TagFieldRow(
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
 ) {
-    val colors = LocalLetheColors.current
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
-        )
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .testTag(testTag),
-            textStyle = MaterialTheme.typography.bodyLarge,
-            singleLine = true,
-            shape = RoundedCornerShape(10.dp),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = keyboardType,
-                imeAction = imeAction,
-            ),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = letheFieldColor(),
-                unfocusedContainerColor = letheFieldColor(),
-                focusedBorderColor = colors.primary,
-                unfocusedBorderColor = controlOutlineColor(),
-                cursorColor = colors.primary,
-                focusedTextColor = colors.onSurface,
-                unfocusedTextColor = colors.onSurface,
-            ),
-        )
-    }
+    LetheTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = label,
+        modifier = modifier.fillMaxWidth().testTag(testTag),
+        enabled = true,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = keyboardType,
+            imeAction = imeAction,
+        ),
+    )
 }

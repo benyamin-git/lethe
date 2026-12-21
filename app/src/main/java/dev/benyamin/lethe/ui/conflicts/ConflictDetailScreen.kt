@@ -18,11 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +37,8 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.ConflictType
 import dev.benyamin.lethe.data.sync.ConflictUi
 import dev.benyamin.lethe.data.sync.FieldChoice
+import dev.benyamin.lethe.ui.components.OutlinedButton
+import dev.benyamin.lethe.ui.components.Button
 import dev.benyamin.lethe.ui.components.ChromeScreen
 import dev.benyamin.lethe.ui.components.DetailChromeBar
 import dev.benyamin.lethe.ui.components.DetailHeaderContent

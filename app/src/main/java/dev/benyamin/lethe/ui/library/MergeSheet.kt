@@ -19,16 +19,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,6 +37,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.benyamin.lethe.ui.components.LetheTextField
+import dev.benyamin.lethe.ui.components.TextButton
+import dev.benyamin.lethe.ui.components.OutlinedButton
+import dev.benyamin.lethe.ui.components.Button
 import dev.benyamin.lethe.ui.components.LetheAlertDialog
 import dev.benyamin.lethe.ui.components.LetheModalBottomSheet
 import dev.benyamin.lethe.R
@@ -125,12 +126,11 @@ fun MergeSheet(
 
             if (state.loser == null) {
                 item {
-                    OutlinedTextField(
+                    LetheTextField(
                         value = state.query,
                         onValueChange = actions.setQuery,
-                        label = { Text(stringResource(R.string.merge_search)) },
+                        label = stringResource(R.string.merge_search),
                         singleLine = true,
-                        colors = letheTextFieldColors(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("merge-search"),

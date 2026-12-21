@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +40,7 @@ import dev.benyamin.lethe.data.recap.RecapAlbum
 import dev.benyamin.lethe.data.recap.RecapArtist
 import dev.benyamin.lethe.data.recap.RecapPage
 import dev.benyamin.lethe.data.recap.RecapSong
+import dev.benyamin.lethe.ui.components.Button
 import dev.benyamin.lethe.ui.components.Artwork
 import dev.benyamin.lethe.ui.components.formatCount
 import dev.benyamin.lethe.ui.components.formatTotalDuration
@@ -88,7 +88,7 @@ fun RecapPageContent(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .testTag("recap-share-button"),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_share),
@@ -257,7 +257,7 @@ private fun TopSongPage(song: RecapSong, onPlay: (String) -> Unit) {
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("recap-play"),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_play),
