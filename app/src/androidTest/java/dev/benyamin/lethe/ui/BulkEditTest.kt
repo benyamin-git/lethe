@@ -1,5 +1,7 @@
 package dev.benyamin.lethe.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -9,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -88,6 +91,17 @@ class BulkEditTest {
             compose.onAllNodesWithTag("bulk-toggle-album").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("bulk-toggle-album").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("bulk-field-album").fetchSemanticsNodes().isNotEmpty() &&
+                bulkFieldText("album") == "Old Album"
+        }
+        compose.onNodeWithTag("bulk-toggle-title").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("bulk-field-title").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("", bulkFieldText("title"))
+        compose.onNodeWithTag("bulk-toggle-title").performClick()
+        compose.onNodeWithTag("bulk-field-album").performTextClearance()
         compose.onNodeWithTag("bulk-field-album").performTextInput("New Album")
         compose.onNodeWithTag("bulk-apply").performClick()
 
@@ -180,6 +194,11 @@ class BulkEditTest {
             compose.onAllNodesWithTag("bulk-toggle-album").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("bulk-toggle-album").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("bulk-field-album").fetchSemanticsNodes().isNotEmpty() &&
+                bulkFieldText("album") == "Old Album"
+        }
+        compose.onNodeWithTag("bulk-field-album").performTextClearance()
         compose.onNodeWithTag("bulk-field-album").performTextInput("Folder Album")
         compose.onNodeWithTag("bulk-apply").performClick()
 
@@ -310,6 +329,14 @@ class BulkEditTest {
         }
         files.forEach { file -> assertFalse(file.exists()) }
     }
+
+    private fun bulkFieldText(field: String): String = compose
+        .onNodeWithTag("bulk-field-$field")
+        .fetchSemanticsNode()
+        .config
+        .getOrNull(SemanticsProperties.EditableText)
+        ?.text
+        .orEmpty()
 
     private fun selectSongsTab() {
         compose.onNodeWithTag("library-tab-songs")

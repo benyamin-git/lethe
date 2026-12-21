@@ -5,6 +5,7 @@ import dev.benyamin.lethe.data.db.dao.AlbumSummaryRow
 import dev.benyamin.lethe.data.db.dao.ArtistSummaryRow
 import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
 import dev.benyamin.lethe.data.db.dao.QueueDao
+import dev.benyamin.lethe.data.db.dao.SharedBulkFieldsRow
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.dao.TrackRecord
 import dev.benyamin.lethe.data.db.entity.PlayerStateEntity
@@ -384,6 +385,9 @@ internal class FakeTrackDao : TrackDao {
 
     override suspend fun getByIds(ids: List<String>): List<TrackEntity> =
         ids.mapNotNull { tracks[it] }
+
+    override suspend fun getSharedBulkFields(ids: List<String>): SharedBulkFieldsRow =
+        SharedBulkFieldsRow(null, null, null, null, null, null)
 
     override suspend fun upsert(track: TrackEntity) {
         tracks[track.id] = track

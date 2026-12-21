@@ -26,6 +26,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +61,9 @@ import dev.benyamin.lethe.ui.theme.letheTintColor
 
 /**
  * Sheet for editing several tracks at once. Only switched-on fields are sent;
- * every other tag stays exactly as it is on each track.
+ * every other tag stays exactly as it is on each track. Fields shared by the
+ * whole selection open prefilled with their current value; mixed fields stay
+ * empty and replace the value on every selected track when changed.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,13 +73,23 @@ fun BulkEditSheet(
     error: BulkEditError?,
     onApply: (TagPatch) -> Unit,
     onDismiss: () -> Unit,
+    sharedValues: Map<BulkField, String> = emptyMap(),
 ) {
     val colors = LocalLetheColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val enabled = remember { mutableStateMapOf<BulkField, Boolean>() }
     val values = remember { mutableStateMapOf<BulkField, String>() }
+    val touched = remember { mutableSetOf<BulkField>() }
     var invalidYear by remember { mutableStateOf(false) }
     val fieldCount = BulkField.entries.count { field -> enabled[field] == true }
+
+    LaunchedEffect(sharedValues) {
+        sharedValues.forEach { (field, value) ->
+            if (field !in touched) {
+                values[field] = value
+            }
+        }
+    }
 
     LetheModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -141,6 +154,7 @@ fun BulkEditSheet(
                             invalidYear = false
                         },
                         onValueChange = { value ->
+                            touched += field
                             values[field] = value
                             invalidYear = false
                         },

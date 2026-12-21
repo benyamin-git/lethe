@@ -9,6 +9,7 @@ import dev.benyamin.lethe.util.Clock
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -93,6 +94,32 @@ class BulkPatchTest {
         }
         assertEquals("First Light", trackDao.storedById.getValue(FIRST_ID).title)
         assertEquals("Second Wind", trackDao.storedById.getValue(SECOND_ID).title)
+    }
+
+    @Test
+    fun sharedBulkValuesOnlyIncludeFieldsMatchingAcrossTheWholeSelection() = runBlocking {
+        val shared = repository.sharedBulkValues(listOf(FIRST_ID, SECOND_ID))
+
+        assertEquals("Aria Dial", shared[BulkField.Artist])
+        assertEquals("Old Album", shared[BulkField.Album])
+        assertEquals("Aria Dial", shared[BulkField.AlbumArtist])
+        assertEquals("Dream Pop", shared[BulkField.Genre])
+        assertEquals("2026", shared[BulkField.Year])
+        assertNull(shared[BulkField.Title])
+
+        val single = repository.sharedBulkValues(listOf(FIRST_ID))
+        assertEquals("First Light", single[BulkField.Title])
+        assertTrue(repository.sharedBulkValues(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun sharedBulkValuesTreatMissingAndPresentValuesAsDifferent() = runBlocking {
+        trackDao.storedById[SECOND_ID] = entity(SECOND_ID, "Second Wind").copy(genre = null)
+
+        val shared = repository.sharedBulkValues(listOf(FIRST_ID, SECOND_ID))
+
+        assertNull(shared[BulkField.Genre])
+        assertEquals("Old Album", shared[BulkField.Album])
     }
 
     @Test

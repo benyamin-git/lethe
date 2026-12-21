@@ -199,6 +199,7 @@ fun LetheRoot(
                     trackCount = bulkState.selection.count,
                     busy = bulkState.busy,
                     error = bulkState.error,
+                    sharedValues = bulkState.sharedValues,
                     onApply = bulkEditViewModel::applyBulk,
                     onDismiss = bulkEditViewModel::closeBulkEdit,
                 )

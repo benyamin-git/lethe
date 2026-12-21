@@ -11,6 +11,7 @@ import dev.benyamin.lethe.data.db.dao.GenreSummaryRow
 import dev.benyamin.lethe.data.db.dao.PlayEventDao
 import dev.benyamin.lethe.data.db.dao.PlaylistDao
 import dev.benyamin.lethe.data.db.dao.PlaylistSummaryRow
+import dev.benyamin.lethe.data.db.dao.SharedBulkFieldsRow
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.dao.TrackFtsDao
 import dev.benyamin.lethe.data.db.dao.TrackRecord
@@ -79,6 +80,22 @@ class FakeTrackDao(
         }
     override suspend fun getByIds(ids: List<String>): List<TrackEntity> =
         ids.mapNotNull { id -> storedById[id] }
+    override suspend fun getSharedBulkFields(ids: List<String>): SharedBulkFieldsRow {
+        val tracks = ids.mapNotNull { id -> storedById[id] }
+            .filter { track -> track.deletedAt == null }
+        if (tracks.isEmpty()) {
+            return SharedBulkFieldsRow(null, null, null, null, null, null)
+        }
+        fun <T> shared(values: List<T>): T? = values.distinct().singleOrNull()
+        return SharedBulkFieldsRow(
+            title = shared(tracks.map { it.title }),
+            artist = shared(tracks.map { it.artist }),
+            album = shared(tracks.map { it.album }),
+            albumArtist = shared(tracks.map { it.albumArtist }),
+            genre = shared(tracks.map { it.genre }),
+            year = shared(tracks.map { it.year }),
+        )
+    }
     override suspend fun upsert(track: TrackEntity) {
         storedById[track.id] = track
         lastUpserted = track

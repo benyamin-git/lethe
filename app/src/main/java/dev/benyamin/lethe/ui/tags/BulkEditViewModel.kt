@@ -9,6 +9,7 @@ import dev.benyamin.lethe.data.library.DeleteResult
 import dev.benyamin.lethe.data.library.DeleteScope
 import dev.benyamin.lethe.data.library.PlaylistSummary
 import dev.benyamin.lethe.data.playlist.PlaylistRepository
+import dev.benyamin.lethe.data.tags.BulkField
 import dev.benyamin.lethe.data.tags.TagPatch
 import dev.benyamin.lethe.data.tags.TagRepository
 import dev.benyamin.lethe.ui.library.SelectionState
@@ -45,6 +46,7 @@ data class BulkEditUiState(
     val busy: Boolean = false,
     val error: BulkEditError? = null,
     val folderMarks: Map<String, Set<String>> = emptyMap(),
+    val sharedValues: Map<BulkField, String> = emptyMap(),
 )
 
 /** A pending "add anyway?" confirmation for tracks already in a playlist. */
@@ -343,17 +345,36 @@ class BulkEditViewModel @Inject constructor(
     }
 
     fun openBulkEdit() {
+        val current = mutableState.value
+        if (current.selection.count == 0) {
+            return
+        }
+        val ids = current.selection.selectedIds.toList()
         mutableState.update { state ->
-            if (state.selection.count == 0) {
-                state
-            } else {
-                state.copy(editing = true, confirmingDelete = false, error = null)
+            state.copy(
+                editing = true,
+                confirmingDelete = false,
+                error = null,
+                sharedValues = emptyMap(),
+            )
+        }
+        viewModelScope.launch {
+            val shared = runCatching { tagRepository.sharedBulkValues(ids) }
+                .getOrDefault(emptyMap())
+            mutableState.update { state ->
+                if (state.editing && state.selection.selectedIds == ids.toSet()) {
+                    state.copy(sharedValues = shared)
+                } else {
+                    state
+                }
             }
         }
     }
 
     fun closeBulkEdit() {
-        mutableState.update { state -> state.copy(editing = false, error = null) }
+        mutableState.update { state ->
+            state.copy(editing = false, error = null, sharedValues = emptyMap())
+        }
     }
 
     fun requestDelete() {
