@@ -23,6 +23,7 @@ import dev.benyamin.lethe.data.db.entity.PlayEventEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistEntity
 import dev.benyamin.lethe.data.db.entity.PlaylistItemEntity
 import dev.benyamin.lethe.data.db.entity.TrackEntity
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -71,8 +72,13 @@ class FakeTrackDao(
     override fun observeCount(): Flow<Int> = flowOf(storedById.size)
     override fun observeLibrarySize(): Flow<Long> =
         flowOf(storedById.values.filter { it.filePath.isNotBlank() }.sumOf { it.fileSize })
-    override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
-        storedById.values.firstOrNull { it.blobHash == hash }
+    var getAnyByBlobHashDelayMs: Long = 0
+    override suspend fun getAnyByBlobHash(hash: String): TrackEntity? {
+        if (getAnyByBlobHashDelayMs > 0) {
+            delay(getAnyByBlobHashDelayMs)
+        }
+        return storedById.values.firstOrNull { it.blobHash == hash && it.deletedAt == null }
+    }
     override suspend fun getLiveYouTubeIds(): List<String> =
         storedById.values
             .filter { track -> track.deletedAt == null && track.youtubeId != null }
@@ -282,15 +288,21 @@ class FakeDownloadDao(initialItems: List<DownloadItemEntity> = emptyList()) : Do
         publish()
     }
 
-    override suspend fun pruneCompleted(keep: Int) {
+    override suspend fun pruneCompleted(keep: Int, keepBatchId: String?) {
         val keepIds = items.values
             .filter { item -> item.status == "Completed" }
-            .sortedByDescending { item -> item.completedAt ?: Long.MIN_VALUE }
+            .sortedWith(
+                compareByDescending<DownloadItemEntity> { item ->
+                    item.completedAt ?: Long.MIN_VALUE
+                }.thenByDescending { item -> item.id },
+            )
             .take(keep)
             .map { item -> item.id }
             .toSet()
         items.values.removeAll { item ->
-            item.status == "Completed" && item.id !in keepIds
+            item.status == "Completed" &&
+                (keepBatchId == null || item.batchId != keepBatchId) &&
+                item.id !in keepIds
         }
         publish()
     }

@@ -62,7 +62,7 @@ class DownloadRepositoryTest {
             )
         }
 
-        assertEquals(20, dao.items.values.count { it.status == "Completed" })
+        assertEquals(25, dao.items.values.count { it.status == "Completed" })
         val recent = repository.observeRecent().first()
         assertEquals(20, recent.size)
         assertEquals("item-25", recent.first().id)
@@ -72,6 +72,44 @@ class DownloadRepositoryTest {
         assertEquals(100, recent.first().progress)
         assertNull(recent.first().etaSeconds)
         assertEquals(6, recent.last().id.removePrefix("item-").toInt())
+    }
+
+    @Test
+    fun pruneCompletedKeepsTheCurrentBatchAndCapsOtherHistory() = runBlocking {
+        repository.insertAll(
+            (1..25).map { index ->
+                queuedItem("old-$index", createdAt = index.toLong(), batchId = "old-batch")
+            },
+        )
+        repeat(25) { index ->
+            now = 2_000L + index
+            val claimed = repository.claimNextQueued()!!
+            repository.markCompleted(
+                claimed.id,
+                trackId = "track-${claimed.id}",
+                blobHash = "hash-${claimed.id}",
+                artworkHash = null,
+            )
+        }
+        repository.insertAll(
+            listOf(queuedItem("new", createdAt = 100L, batchId = "new-batch")),
+        )
+        now = 3_000L
+        val newItem = repository.claimNextQueued()!!
+        repository.markCompleted(
+            newItem.id,
+            trackId = "track-new",
+            blobHash = "hash-new",
+            artworkHash = null,
+        )
+
+        val completed = dao.items.values.filter { it.status == "Completed" }
+        assertEquals(20, completed.size)
+        assertTrue(completed.any { it.id == "new" })
+        assertNull(dao.items["old-1"])
+        assertTrue(completed.any { it.id == "old-7" })
+        assertEquals(20, repository.observeRecent().first().size)
+        assertEquals("new", repository.observeRecent().first().first().id)
     }
 
     @Test
@@ -184,9 +222,10 @@ class DownloadRepositoryTest {
         id: String,
         status: DownloadItemStatus = DownloadItemStatus.Queued,
         createdAt: Long = 100L,
+        batchId: String = "batch-1",
     ): DownloadItemEntity = DownloadItemEntity(
         id = id,
-        batchId = "batch-1",
+        batchId = batchId,
         batchTotal = 1,
         youtubeId = "dQw4w9WgXcQ",
         sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",

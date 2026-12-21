@@ -56,11 +56,13 @@ interface DownloadDao {
     suspend fun deleteByTrackIds(trackIds: List<String>)
 
     @Query(
-        "DELETE FROM download_items WHERE id IN (" +
+        "DELETE FROM download_items WHERE status = 'Completed' " +
+            "AND (:keepBatchId IS NULL OR batchId != :keepBatchId) " +
+            "AND id NOT IN (" +
             "SELECT id FROM download_items WHERE status = 'Completed' " +
-            "ORDER BY completedAt DESC LIMIT -1 OFFSET :keep)",
+            "ORDER BY completedAt DESC, id DESC LIMIT :keep)",
     )
-    suspend fun pruneCompleted(keep: Int = 20)
+    suspend fun pruneCompleted(keep: Int = 20, keepBatchId: String? = null)
 
     @Query("DELETE FROM download_items WHERE status != 'Completed'")
     suspend fun deleteActive()
@@ -87,7 +89,7 @@ internal object EmptyDownloadDao : DownloadDao {
     override suspend fun deleteByIds(ids: List<String>) = Unit
     override suspend fun deleteCompleted() = Unit
     override suspend fun deleteByTrackIds(trackIds: List<String>) = Unit
-    override suspend fun pruneCompleted(keep: Int) = Unit
+    override suspend fun pruneCompleted(keep: Int, keepBatchId: String?) = Unit
     override suspend fun deleteActive() = Unit
     override suspend fun resetInFlight(now: Long) = Unit
 }

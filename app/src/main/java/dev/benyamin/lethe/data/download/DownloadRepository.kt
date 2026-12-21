@@ -87,7 +87,7 @@ class DownloadRepository @Inject constructor(
                 updatedAt = now,
             ),
         )
-        dao.pruneCompleted(RECENT_LIMIT)
+        dao.pruneCompleted(RECENT_LIMIT, item.batchId)
     }
 
     suspend fun markFailed(id: String, error: DownloadErrorKind) = mutex.withLock {
@@ -146,7 +146,7 @@ class DownloadRepository @Inject constructor(
     }
 
     suspend fun pruneCompleted(keep: Int = RECENT_LIMIT) = mutex.withLock {
-        dao.pruneCompleted(keep)
+        dao.pruneCompleted(keep, null)
     }
 
     suspend fun clearRecent() = mutex.withLock {

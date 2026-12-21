@@ -43,6 +43,7 @@ private data class DownloadInput(
 private data class DownloadCollections(
     val active: List<DownloadItemEntity>,
     val recent: List<DownloadItemEntity>,
+    val activeBatchId: String?,
     val activeBatch: List<DownloadItemEntity>,
     val completedBatch: List<DownloadItemEntity>,
 )
@@ -71,7 +72,10 @@ class DownloadViewModel @Inject constructor(
         repository.observeRecent(RECENT_LIMIT),
     ) { active, recent -> active to recent }
         .flatMapLatest { (active, recent) ->
-            val activeBatchId = active.firstOrNull()?.batchId
+            val activeBatchId = active
+                .firstOrNull { item -> item.status != DownloadItemStatus.Failed.wireName }
+                ?.batchId
+                ?: active.maxByOrNull { item -> item.createdAt }?.batchId
             val completedBatchId = if (active.isEmpty()) {
                 recent.firstOrNull()?.batchId
             } else {
@@ -87,6 +91,7 @@ class DownloadViewModel @Inject constructor(
                 DownloadCollections(
                     active = active,
                     recent = recent,
+                    activeBatchId = activeBatchId,
                     activeBatch = activeBatch,
                     completedBatch = completedBatch,
                 )
@@ -351,10 +356,13 @@ class DownloadViewModel @Inject constructor(
     )
 
     private fun activeSummary(collections: DownloadCollections): ActiveBatchUi? {
-        val first = collections.active.firstOrNull() ?: return null
-        val batch = collections.activeBatch
+        val batchId = collections.activeBatchId ?: return null
+        val first = collections.activeBatch.firstOrNull()
+            ?: collections.active.firstOrNull { item -> item.batchId == batchId }
+            ?: return null
+        val batch = collections.activeBatch.ifEmpty { listOf(first) }
         val total = first.batchTotal.takeIf { it > 0 }
-            ?: batch.size.coerceAtLeast(collections.active.size)
+            ?: batch.size.coerceAtLeast(collections.active.count { it.batchId == batchId })
         val done = batch.count { item -> item.status == DownloadItemStatus.Completed.wireName }
         val queued = batch.count { item -> item.status == DownloadItemStatus.Queued.wireName }
         val progress = if (total > 0) {

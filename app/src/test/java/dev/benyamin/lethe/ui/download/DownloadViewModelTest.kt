@@ -320,6 +320,96 @@ class DownloadViewModelTest {
     }
 
     @Test
+    fun oldFailedBatchDoesNotOwnActiveSummary() = runBlocking {
+        withTimeout(5_000) {
+            repository.insertAll(
+                listOf(
+                    downloadItemEntity(
+                        id = "old-failed",
+                        status = DownloadItemStatus.Failed,
+                        batchId = "old-batch",
+                        batchTotal = 8,
+                        errorKind = DownloadErrorKind.Offline.wireName,
+                        createdAt = 1L,
+                    ),
+                    downloadItemEntity(
+                        id = "new-active",
+                        status = DownloadItemStatus.Downloading,
+                        batchId = "new-batch",
+                        batchTotal = 2,
+                        progress = 50,
+                        createdAt = 10L,
+                    ),
+                    downloadItemEntity(
+                        id = "new-queued",
+                        status = DownloadItemStatus.Queued,
+                        batchId = "new-batch",
+                        batchTotal = 2,
+                        createdAt = 11L,
+                    ),
+                ),
+            )
+
+            val state = viewModel.state.first { it.activeSummary != null }
+
+            assertEquals(
+                ActiveBatchUi(
+                    total = 2,
+                    done = 0,
+                    queued = 1,
+                    progress = 25,
+                    etaSeconds = null,
+                ),
+                state.activeSummary,
+            )
+            assertEquals(
+                listOf("old-failed", "new-active", "new-queued"),
+                state.active.map { it.id },
+            )
+        }
+    }
+
+    @Test
+    fun batchLargerThanRecentPruneKeepsFullCompletionSummary() = runBlocking {
+        withTimeout(5_000) {
+            val count = 25
+            repository.insertAll(
+                (1..count).map { index ->
+                    downloadItemEntity(
+                        id = "item-$index",
+                        status = DownloadItemStatus.Queued,
+                        batchId = "big-batch",
+                        batchTotal = count,
+                        playlistTitle = "Mix",
+                        embedTags = true,
+                        createdAt = index.toLong(),
+                    )
+                },
+            )
+            repeat(count) {
+                val claimed = repository.claimNextQueued()!!
+                repository.markCompleted(
+                    claimed.id,
+                    trackId = "track-${claimed.id}",
+                    blobHash = "hash-${claimed.id}",
+                    artworkHash = null,
+                )
+            }
+
+            val state = viewModel.state.first {
+                it.active.isEmpty() && it.completionSummary != null
+            }
+
+            assertEquals(
+                CompletionBatchUi(tracksAdded = 25, title = "Mix", embedTags = true),
+                state.completionSummary,
+            )
+            assertEquals(20, state.recent.size)
+            assertEquals("item-25", state.recent.first().id)
+        }
+    }
+
+    @Test
     fun retryCancelItemAndCancelAllUseTheQueueManager() = runBlocking {
         withTimeout(5_000) {
             repository.insertAll(
