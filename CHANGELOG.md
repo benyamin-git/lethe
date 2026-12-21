@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-21
+
+A library and metadata-editing pass with the latest ClyTrade-matched glass
+styling. Same signing key and server schema; no uninstall or server upgrade is
+needed.
+
+### Added
+
+- Add music from the Library top bar: choose one or more audio files or a whole
+  folder and its subfolders, with duplicate skipping, progress, per-file failure
+  counts and the existing rescan and sync flow
+- Bulk tag editing now shows the current value for fields shared by the whole
+  selection and leaves mixed fields empty to replace; selecting one track shows
+  its current metadata in every field
+
 ### Changed
 
 - Glass now matches the current ClyTrade recipe: the exact SVG turbulence grain
