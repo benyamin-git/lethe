@@ -1,5 +1,7 @@
 package dev.benyamin.lethe.ui.library
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,10 +55,18 @@ fun LibraryScreen(
     selection: SelectionState = SelectionState(),
     selectionActions: SelectionActions = SelectionActions(),
     folderMarks: Map<String, Set<String>> = emptyMap(),
+    importState: ImportUiState = ImportUiState(),
 ) {
     val colors = LocalLetheColors.current
     val pagedSongs = songs.collectAsLazyPagingItems()
     var creatingPlaylist by rememberSaveable { mutableStateOf(false) }
+    var addingMusic by rememberSaveable { mutableStateOf(false) }
+    val filePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris -> if (uris.isNotEmpty()) actions.importFiles(uris) }
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> uri?.let { picked -> actions.importFolder(picked) } }
     val showSelectionBar = selection.active &&
         (state.selectedTab == LibraryTab.Songs ||
             state.selectedTab == LibraryTab.Favourites ||
@@ -81,6 +91,17 @@ fun LibraryScreen(
                     .padding(start = 10.dp)
                     .semantics { heading() },
             )
+            IconButton(
+                onClick = { addingMusic = true },
+                modifier = Modifier.testTag("library-add-music"),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_plus),
+                    contentDescription = stringResource(R.string.library_add_music),
+                    tint = colors.onSurface,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
             IconButton(
                 onClick = actions.openSearch,
                 modifier = Modifier.testTag("library-search"),
@@ -208,6 +229,18 @@ fun LibraryScreen(
                 actions.createPlaylist(name, description, actions.openPlaylist)
             },
             onDismiss = { creatingPlaylist = false },
+        )
+    }
+
+    if (addingMusic) {
+        AddMusicSheet(
+            state = importState,
+            onChooseFiles = { filePicker.launch(arrayOf("audio/*")) },
+            onChooseFolder = { folderPicker.launch(null) },
+            onDismiss = {
+                addingMusic = false
+                actions.clearImportResult()
+            },
         )
     }
 }

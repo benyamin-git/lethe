@@ -37,6 +37,13 @@ class ImportManager @Inject constructor(
         importTree(safImport.open(treeUri), onProgress)
     }
 
+    suspend fun importFiles(
+        uris: List<Uri>,
+        onProgress: (ImportProgress) -> Unit = {},
+    ): ImportResult = withContext(Dispatchers.IO) {
+        importTree(safImport.openFiles(uris), onProgress)
+    }
+
     internal suspend fun importTree(
         tree: SafDocumentTree,
         onProgress: (ImportProgress) -> Unit = {},

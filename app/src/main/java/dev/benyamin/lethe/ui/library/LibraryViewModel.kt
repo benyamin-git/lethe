@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.ui.library
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +13,9 @@ import dev.benyamin.lethe.data.library.ArtistSummary
 import dev.benyamin.lethe.data.library.ExclusionRepository
 import dev.benyamin.lethe.data.library.FolderSummary
 import dev.benyamin.lethe.data.library.GenreSummary
+import dev.benyamin.lethe.data.library.ImportManager
+import dev.benyamin.lethe.data.library.ImportProgress
+import dev.benyamin.lethe.data.library.ImportResult
 import dev.benyamin.lethe.data.library.LibraryRepository
 import dev.benyamin.lethe.data.library.PlaylistSummary
 import dev.benyamin.lethe.data.library.SongFilter
@@ -31,11 +35,14 @@ import dev.benyamin.lethe.playback.PlaybackController
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class WeekStats(
@@ -70,6 +77,13 @@ data class LibraryUiState(
     val folders: List<FolderSummary> = emptyList(),
 )
 
+data class ImportUiState(
+    val importing: Boolean = false,
+    val progress: ImportProgress? = null,
+    val result: ImportResult? = null,
+    val failed: Boolean = false,
+)
+
 data class LibraryActions(
     val selectTab: (LibraryTab) -> Unit,
     val playSong: (ids: List<String>, startIndex: Int) -> Unit,
@@ -89,6 +103,9 @@ data class LibraryActions(
     val removeFromDevice: (String) -> Unit = {},
     val downloadTrack: (String) -> Unit = {},
     val toggleFavourite: (String, Boolean) -> Unit = { _, _ -> },
+    val importFiles: (List<Uri>) -> Unit = {},
+    val importFolder: (Uri) -> Unit = {},
+    val clearImportResult: () -> Unit = {},
 )
 
 @HiltViewModel
@@ -104,6 +121,7 @@ class LibraryViewModel @Inject constructor(
     private val progressStore: SyncProgressStore,
     private val exclusions: ExclusionRepository,
     private val savedStateHandle: SavedStateHandle,
+    private val importManager: ImportManager,
 ) : ViewModel() {
 
     init {
@@ -111,6 +129,9 @@ class LibraryViewModel @Inject constructor(
     }
 
     private val selectedTab = savedStateHandle.getStateFlow(TAB_KEY, LibraryTab.Home)
+
+    private val _importState = MutableStateFlow(ImportUiState())
+    val importState: StateFlow<ImportUiState> = _importState.asStateFlow()
 
     val songs: Flow<PagingData<Track>> = combine(
         preferences.songSort,
@@ -243,6 +264,37 @@ class LibraryViewModel @Inject constructor(
 
     fun downloadTrack(trackId: String) {
         viewModelScope.launch { exclusions.restoreTrack(trackId) }
+    }
+
+    fun importFiles(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        startImport { onProgress -> importManager.importFiles(uris, onProgress) }
+    }
+
+    fun importFolder(uri: Uri) {
+        startImport { onProgress -> importManager.importTree(uri, onProgress) }
+    }
+
+    fun clearImportResult() {
+        if (!_importState.value.importing) {
+            _importState.value = ImportUiState()
+        }
+    }
+
+    private fun startImport(block: suspend ((ImportProgress) -> Unit) -> ImportResult) {
+        if (_importState.value.importing) return
+        viewModelScope.launch {
+            _importState.value = ImportUiState(importing = true)
+            runCatching {
+                block { progress ->
+                    _importState.update { current -> current.copy(progress = progress) }
+                }
+            }.onSuccess { result ->
+                _importState.value = ImportUiState(result = result)
+            }.onFailure {
+                _importState.value = ImportUiState(failed = true)
+            }
+        }
     }
 
     private data class Summaries(

@@ -23,8 +23,9 @@ interface SafDocumentTree {
     fun open(entry: SafEntry): InputStream
 }
 
-fun interface SafImport {
+interface SafImport {
     fun open(treeUri: Uri): SafDocumentTree
+    fun openFiles(uris: List<Uri>): SafDocumentTree
 }
 
 @Singleton
@@ -44,6 +45,28 @@ class AndroidSafImport @Inject constructor(
         val root = DocumentFile.fromTreeUri(context, treeUri)
             ?: error("Cannot open the selected folder")
         return AndroidSafDocumentTree(context, root)
+    }
+
+    override fun openFiles(uris: List<Uri>): SafDocumentTree {
+        val entries = uris.map { uri ->
+            val document = runCatching { DocumentFile.fromSingleUri(context, uri) }.getOrNull()
+            val name = document?.name?.takeIf { it.isNotBlank() }
+                ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+                ?: DEFAULT_FILE_NAME
+            SafEntry(
+                documentUri = uri.toString(),
+                relativePath = name,
+                displayName = name,
+                sizeBytes = document?.length() ?: -1L,
+            )
+        }.sortedBy { it.displayName.lowercase() }
+        return object : SafDocumentTree {
+            override val rootName: String = DEFAULT_ROOT_NAME
+            override val entries: List<SafEntry> = entries
+            override fun open(entry: SafEntry): InputStream =
+                context.contentResolver.openInputStream(entry.documentUri.toUri())
+                    ?: error("Cannot read ${entry.displayName}")
+        }
     }
 }
 
@@ -90,3 +113,4 @@ private class AndroidSafDocumentTree(
 }
 
 private const val DEFAULT_ROOT_NAME = "Imported"
+private const val DEFAULT_FILE_NAME = "audio"

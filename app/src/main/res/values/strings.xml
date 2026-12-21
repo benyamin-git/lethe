@@ -381,6 +381,24 @@
     <string name="data_restore_result">Restore complete: tracks %1$d · playlists %2$d</string>
 
     <string name="library_title">Lethe</string>
+    <string name="library_add_music">Add music</string>
+    <string name="library_add_music_title">Add music</string>
+    <string name="library_add_music_close">Close</string>
+    <string name="library_add_music_files">Choose songs</string>
+    <string name="library_add_music_files_note">Pick one or more audio files</string>
+    <string name="library_add_music_folder">Choose folder</string>
+    <string name="library_add_music_folder_note">Import a folder and its subfolders</string>
+    <string name="library_add_music_preparing">Preparing import…</string>
+    <string name="library_add_music_progress">Importing %1$d of %2$d</string>
+    <string name="library_add_music_failed">Import failed. Try again.</string>
+    <plurals name="library_add_music_result">
+        <item quantity="one">Added %1$d song · skipped %2$d duplicates</item>
+        <item quantity="other">Added %1$d songs · skipped %2$d duplicates</item>
+    </plurals>
+    <plurals name="library_add_music_failed_count">
+        <item quantity="one">%1$d file could not be imported</item>
+        <item quantity="other">%1$d files could not be imported</item>
+    </plurals>
     <string name="library_tab_home">Home</string>
     <string name="library_tab_songs">Songs</string>
     <string name="library_tab_favourites">Favourites</string>
@@ -443,7 +461,7 @@
     <string name="library_empty_week_body">Play a song and your week appears here.</string>
     <string name="library_empty_recent">Nothing here yet</string>
     <string name="library_empty_songs">No songs yet</string>
-    <string name="library_empty_songs_body">Import a folder to bring your music in.</string>
+    <string name="library_empty_songs_body">Add songs or a folder to bring your music in.</string>
     <string name="favourites_empty_title">No favourites yet</string>
     <string name="favourites_empty_body">Tap the heart on any song to add it here.</string>
     <string name="favourites_play_all">Play all</string>

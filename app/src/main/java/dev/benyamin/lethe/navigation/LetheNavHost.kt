@@ -124,6 +124,7 @@ fun LetheNavHost(
         composable(Destination.Library.route) {
             val viewModel: LibraryViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val importState by viewModel.importState.collectAsStateWithLifecycle()
 
             LibraryScreen(
                 state = state,
@@ -175,10 +176,14 @@ fun LetheNavHost(
                     createPlaylist = viewModel::createPlaylist,
                     openMerge = onMergeTrack,
                     toggleFavourite = onToggleFavourite,
+                    importFiles = viewModel::importFiles,
+                    importFolder = viewModel::importFolder,
+                    clearImportResult = viewModel::clearImportResult,
                 ),
                 selection = selection,
                 selectionActions = selectionActions,
                 folderMarks = folderMarks,
+                importState = importState,
             )
         }
         composable(ALBUM_ROUTE) {

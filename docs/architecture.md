@@ -48,9 +48,9 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
 - `data/db/` contains Room entities, DAOs and migrations at Room schema version
   5. The library is the source of truth for metadata, playlists, listening
   history, favourites and sync state.
-- `data/library/` imports SAF folders into app-managed storage, rescans missing
-  files and owns the exclusion list. `data/tags/` reads and writes tags through
-  the vendored TagLib JNI bridge.
+- `data/library/` imports SAF folders and picked audio files (one or a batch)
+  into app-managed storage, rescans missing files and owns the exclusion list.
+  `data/tags/` reads and writes tags through the vendored TagLib JNI bridge.
 - `data/sync/` is the client: one configured server with ordered URLs, a
   Keystore-backed device token, revision-based pulls/pushes, conflict records,
   a full-mirror download queue and resumable blob transfers. The current pass

@@ -9,6 +9,7 @@ There is no account, no telemetry and no cloud you do not control.
 ## Features
 
 - Offline playback of MP3, FLAC, M4A, OGG/Opus and WAV from an app-managed library
+- Add songs one at a time, in batches, or as whole folders from the library
 - Library views for songs, albums, artists, genres, folders, playlists,
   favourites and search
 - Single-track and bulk metadata editing, plus an explicit "write tags to file"

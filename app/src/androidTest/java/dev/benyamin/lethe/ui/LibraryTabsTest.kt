@@ -30,6 +30,7 @@ import dev.benyamin.lethe.data.library.ArtistSummary
 import dev.benyamin.lethe.data.library.AudioFormat
 import dev.benyamin.lethe.data.library.FolderSummary
 import dev.benyamin.lethe.data.library.GenreSummary
+import dev.benyamin.lethe.data.library.ImportResult
 import dev.benyamin.lethe.data.library.PlaylistSummary
 import dev.benyamin.lethe.data.library.SongFilter
 import dev.benyamin.lethe.data.library.SongSort
@@ -37,6 +38,7 @@ import dev.benyamin.lethe.data.library.Track
 import dev.benyamin.lethe.data.library.TrackAvailability
 import dev.benyamin.lethe.navigation.LibraryTab
 import dev.benyamin.lethe.ui.library.HomeUiState
+import dev.benyamin.lethe.ui.library.ImportUiState
 import dev.benyamin.lethe.ui.library.LibraryActions
 import dev.benyamin.lethe.ui.library.LibraryScreen
 import dev.benyamin.lethe.ui.library.LibraryUiState
@@ -368,6 +370,33 @@ class LibraryTabsTest {
             .config[SemanticsProperties.VerticalScrollAxisRange]
             .value()
         assertTrue("expected selection to keep scroll position", after > 0f)
+    }
+
+    @Test
+    fun addMusicSheetShowsImportOptionsAndResult() {
+        compose.setContent {
+            LetheTheme {
+                LibraryScreen(
+                    state = LibraryUiState(),
+                    songs = emptySongs(),
+                    actions = actions(),
+                    importState = ImportUiState(
+                        result = ImportResult(
+                            imported = 2,
+                            skipped = 1,
+                            failed = emptyList(),
+                        ),
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("library-add-music").performClick()
+        compose.onNodeWithTag("add-music-sheet").assertExists()
+        compose.onNodeWithTag("add-music-result")
+            .assertTextEquals("Added 2 songs · skipped 1 duplicates")
+        compose.onNodeWithTag("add-music-files").assertExists()
+        compose.onNodeWithTag("add-music-folder").assertExists()
     }
 
     private fun selectTab(tab: LibraryTab) {

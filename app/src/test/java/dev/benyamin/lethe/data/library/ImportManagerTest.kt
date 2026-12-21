@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.data.library
 
+import android.net.Uri
 import androidx.paging.PagingSource
 import dev.benyamin.lethe.data.FakeExclusionDao
 import dev.benyamin.lethe.data.FakeFolderDao
@@ -266,6 +267,46 @@ class ImportManagerTest {
     }
 
     @Test
+    fun importsSelectedFilesAsOneBatch() = runBlocking {
+        val tree = FakeTree(
+            rootName = "Imported",
+            files = listOf(
+                "first.mp3" to "first".toByteArray(),
+                "second.flac" to "second".toByteArray(),
+            ),
+        )
+        @Suppress("UNCHECKED_CAST")
+        val uris = listOf(
+            "content://docs/first",
+            "content://docs/second",
+        ) as List<Uri>
+        var opened: List<Uri>? = null
+        val manager = manager(
+            TagReader { null },
+            safImport = object : SafImport {
+                override fun open(treeUri: Uri): SafDocumentTree = error("Not used")
+
+                override fun openFiles(uris: List<Uri>): SafDocumentTree {
+                    opened = uris
+                    return tree
+                }
+            },
+        )
+
+        val result = manager.importFiles(uris)
+
+        assertEquals(uris, opened)
+        assertEquals(2, result.imported)
+        assertEquals(0, result.skipped)
+        assertTrue(result.failed.isEmpty())
+        assertEquals(
+            "Imported/first.mp3",
+            trackDao.tracks.values.first { it.title == "first" }.relativePath,
+        )
+        assertEquals(1, syncRequests)
+    }
+
+    @Test
     fun sanitizesLibraryPaths() {
         assertEquals(
             "Root One/Album/01.mp3",
@@ -281,13 +322,22 @@ class ImportManagerTest {
         )
     }
 
-    private fun manager(tagReader: TagReader) = ImportManager(
+    private fun manager(
+        tagReader: TagReader,
+        safImport: SafImport = object : SafImport {
+            override fun open(treeUri: Uri): SafDocumentTree =
+                error("SAF is not used in these tests")
+
+            override fun openFiles(uris: List<Uri>): SafDocumentTree =
+                error("SAF is not used in these tests")
+        },
+    ) = ImportManager(
         storage = storage,
         artworkRepository = ArtworkRepository(storage, ArtworkProcessor()),
         tagReader = tagReader,
         trackDao = trackDao,
         clock = clock,
-        safImport = SafImport { error("SAF is not used in these tests") },
+        safImport = safImport,
         folderIndexer = FolderIndexer(trackDao, folderDao),
         rescanScheduler = RescanScheduler { rescans++ },
         uploadQueue = uploadQueue,
