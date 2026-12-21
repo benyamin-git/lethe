@@ -20,17 +20,6 @@ There is no account, no telemetry and no cloud you do not control.
 - Light, Dark and OLED themes with six accents, glass or solid surfaces, live
   theme previews, and an app or system font option
 
-## Screenshots
-
-| Home | Now Playing | Stats | Year in Review |
-| --- | --- | --- | --- |
-| ![Home](docs/screenshots/01-home-dark.png) | ![Now Playing](docs/screenshots/04-now-playing-dark.png) | ![Stats](docs/screenshots/08-stats-dark.png) | ![Year in Review](docs/screenshots/09-year-review-dark.png) |
-
-All ten states in Light, Dark and OLED are under
-[`docs/screenshots/`](docs/screenshots/), with the state-by-state index in
-[`docs/screenshots/README.md`](docs/screenshots/README.md). The approved UI
-decisions are in [`docs/mockups/decisions.md`](docs/mockups/decisions.md).
-
 ## Install
 
 Download the latest signed universal APK from

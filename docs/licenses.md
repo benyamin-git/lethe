@@ -81,7 +81,7 @@ The subset bundled in the app is `app/src/main/res/font/jetbrains_mono.ttf`.
 Copyright 2022 The Noto Project Authors. Distributed under the SIL Open Font
 License 1.1. The font is used to derive the Old Persian *la* glyph path for the
 launcher mark; the complete license text is
-`docs/mockups/assets/fonts/NotoSansOldPersian-OFL.txt`. Source:
+`third_party/noto-sans-old-persian/NotoSansOldPersian-OFL.txt`. Source:
 <https://github.com/notofonts/old-persian>.
 
 ## Rust sync server

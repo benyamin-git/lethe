@@ -45,7 +45,7 @@ Copyright 2022 The Noto Project Authors
 Noto Sans Old Persian is distributed under the SIL Open Font License, Version
 1.1. It is used to derive the Old Persian *la* glyph path for the launcher
 mark. The complete license text is
-`docs/mockups/assets/fonts/NotoSansOldPersian-OFL.txt`.
+`third_party/noto-sans-old-persian/NotoSansOldPersian-OFL.txt`.
 
 ## Android and Kotlin dependencies
 

@@ -18,7 +18,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
-FONT = ROOT / "docs/mockups/assets/fonts/NotoSansOldPersian-Regular.ttf"
+FONT = ROOT / "third_party/noto-sans-old-persian/NotoSansOldPersian-Regular.ttf"
 CODEPOINT = 0x103BE
 VIEWPORT = 108.0
 CENTER = VIEWPORT / 2

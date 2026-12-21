@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Glass now matches the current ClyTrade recipe: the exact SVG turbulence grain
+  tile, 160deg sheen, CSS exterior box-shadow lifts, glass sheet/dialog/menu
+  overlays with the 50% modal scrim, and control outlines that switch to the
+  theme outline when Glass effects is off
+- Accent secondary, tertiary and container roles, vivid profit/loss status
+  tones, neutral secondary text and the missing Material typography slots now
+  follow ClyTrade's current palette and type scale
+
+### Removed
+
+- Obsolete `docs/mockups/` and `docs/screenshots/` design artifacts; the Noto
+  Old Persian font and license moved to `third_party/noto-sans-old-persian/`
+
 ## [0.4.1] - 2026-12-19
 
 The quiet-field backdrop pool now follows the selected accent, and the Light
