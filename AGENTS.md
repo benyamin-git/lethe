@@ -49,7 +49,7 @@ release assets change.
 cargo fmt --check --manifest-path server/Cargo.toml
 cargo clippy --manifest-path server/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path server/Cargo.toml
-actionlint .github/workflows/release.yml .github/workflows/server-image.yml
+actionlint .github/workflows/release.yml .github/workflows/server-release.yml .github/workflows/server-image.yml
 ```
 
 Instrumented tests need an emulator, and the target must be pinned so the LAN

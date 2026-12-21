@@ -116,15 +116,18 @@ The tag starts `.github/workflows/release.yml`:
   that all three ABIs exist and that no resource was replaced by AAPT2's
   `STRING_TOO_LARGE` (an over-long vector path), then stages
   `Lethe-vX.Y.Z.apk`.
-- `server` calls `.github/workflows/server-image.yml` to build and push the
-  multi-arch image. A stable release also moves `latest`.
-- `release` creates the GitHub Release with the changelog section, the APK and
-  the SHA-256 checksum in the notes. The image is referenced by tag.
+- `release` creates the GitHub Release draft with the changelog section, the
+  APK and the SHA-256 checksum in the notes. The image is referenced by tag.
 
-The release is created as a draft only after both builds succeed. Review the
+The release is created as a draft only after the APK build succeeds. Review the
 draft, its notes and the attached APK, then publish it from the releases page
 when it is ready. Re-running the workflow for the same tag updates the draft and
 overwrites its assets; it never publishes it.
+
+Publishing the release triggers `.github/workflows/server-release.yml`, which
+calls `.github/workflows/server-image.yml` to build and push the multi-arch
+image and move `latest` for a stable release. Discarding a draft leaves no
+server image tags behind.
 
 ## Dry run
 
@@ -136,10 +139,12 @@ git push origin v0.0.0-test
 ```
 
 The workflow treats it as a prerelease: it skips the manifest version equality
-check, publishes `Lethe-v0.0.0-test.apk`, pushes
-`ghcr.io/benyamin-git/lethe-server:v0.0.0-test`, and creates a prerelease.
+check and creates a draft prerelease with `Lethe-v0.0.0-test.apk`. Publishing
+the draft triggers the server image workflow, which pushes
+`ghcr.io/benyamin-git/lethe-server:v0.0.0-test` without moving `latest`.
 Inspect the release, the APK certificate and the image manifest. Then delete
-the test release and tag:
+the test release and tag (and the test server image tag if you do not want to
+keep it):
 
 ```sh
 gh release delete v0.0.0-test --yes --cleanup-tag
@@ -151,10 +156,13 @@ required, so a dry run needs the real keystore secrets.
 
 ## Failure recovery
 
-- If a job fails before `release`, fix the cause and re-run the workflow from
-  the Actions page. The image build is cached by BuildKit.
+- If a release workflow job fails before `release`, fix the cause and re-run
+  the workflow from the Actions page. The image build is cached by BuildKit.
 - If the GitHub Release was created but the asset is wrong, fix and re-run; the
   existing release and asset are updated.
+- If the Server release workflow fails after publishing, fix the cause and
+  re-run it from the Actions page or run the Server image workflow manually for
+  the same version tag.
 - A pushed tag is never reused for different content. Bump the patch version
   and tag again.
 - To publish by hand when CI is unavailable, run `scripts/release.sh`, create

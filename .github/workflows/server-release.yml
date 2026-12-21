@@ -1,0 +1,20 @@
+name: Server release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  server:
+    name: Server image
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/server-image.yml
+    with:
+      version: ${{ github.event.release.tag_name }}
+      latest: ${{ !github.event.release.prerelease }}

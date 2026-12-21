@@ -130,20 +130,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  server:
-    name: Server image
-    needs: prepare
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/server-image.yml
-    with:
-      version: v${{ needs.prepare.outputs.version }}
-      latest: ${{ needs.prepare.outputs.prerelease == 'false' }}
-
   release:
     name: Publish GitHub release
-    needs: [prepare, android, server]
+    needs: [prepare, android]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
