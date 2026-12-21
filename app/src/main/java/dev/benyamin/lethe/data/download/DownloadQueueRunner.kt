@@ -9,7 +9,6 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -17,7 +16,6 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 @Singleton
 class DownloadQueueRunner @Inject constructor(
@@ -94,10 +92,6 @@ class DownloadQueueRunner @Inject constructor(
                 onChanged()
             }
         } catch (cancelled: CancellationException) {
-            withContext(NonCancellable) {
-                repository.deleteById(item.id)
-                onChanged()
-            }
             throw cancelled
         } catch (failure: DownloadFailureException) {
             PipelineOutcome.Failed(failure.kind)

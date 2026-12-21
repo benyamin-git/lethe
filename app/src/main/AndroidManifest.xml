@@ -31,6 +31,10 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".work.DownloadCancelReceiver"
+            android:exported="false" />
+
         <!-- Local debug logs are shared only after an explicit export in Settings. -->
         <provider
             android:name="androidx.core.content.FileProvider"

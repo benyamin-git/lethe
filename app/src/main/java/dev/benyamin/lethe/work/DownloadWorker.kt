@@ -32,7 +32,7 @@ class DownloadWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val notifications = DownloadNotifications(applicationContext, id)
+        val notifications = DownloadNotifications(applicationContext)
         val initial = repository.observeActive().first()
         if (initial.none { item -> item.status in QUEUED_OR_IN_FLIGHT }) {
             notifications.clear()
@@ -55,7 +55,6 @@ class DownloadWorker @AssistedInject constructor(
         } catch (cancelled: CancellationException) {
             withContext(NonCancellable) {
                 activeJobs.cancelAll()
-                repository.deleteActiveAndQueued()
                 notifications.clear()
             }
             throw cancelled

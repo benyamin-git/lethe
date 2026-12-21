@@ -76,6 +76,7 @@ class DownloadManager @Inject constructor(
 
     suspend fun cancelItem(itemId: String) {
         if (activeJobs.cancel(itemId)) {
+            repository.deleteById(itemId)
             return
         }
         repository.deleteQueuedOrFailed(itemId)

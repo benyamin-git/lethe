@@ -8,12 +8,14 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -181,9 +183,18 @@ class DownloadQueueRunnerTest {
                 storage = env.storage,
                 clock = clock,
             )
+            val manager = DownloadManager(
+                repository = env.repository,
+                activeJobs = activeJobs,
+                scheduler = object : dev.benyamin.lethe.work.DownloadScheduler {
+                    override fun enqueue() = Unit
+                    override fun cancel() = Unit
+                },
+                clock = clock,
+            )
             val runJob = launch { runner.run { } }
             firstStarted.await()
-            assertTrue(activeJobs.cancel("first"))
+            manager.cancelItem("first")
             runJob.join()
 
             assertNull(env.repository.getById("first"))
@@ -191,6 +202,41 @@ class DownloadQueueRunnerTest {
                 DownloadItemStatus.Completed.wireName,
                 env.repository.getById("second")?.status,
             )
+        }
+    }
+
+    @Test
+    fun externalCancellationPreservesRowAndResumesNextRun() = runBlocking {
+        withTimeout(10_000) {
+            val env = PipelineEnvironment(temporaryFolder.newFolder("library"), clock)
+            val started = CompletableDeferred<Unit>()
+            env.engine.behavior = { _, _, _, _ ->
+                started.complete(Unit)
+                awaitCancellation()
+            }
+            env.repository.insertAll(listOf(downloadItemEntity(id = "resume", createdAt = 1L)))
+            val runner = runner(env, freeBytes = Long.MAX_VALUE)
+            val runJob = launch { runner.run { } }
+            started.await()
+            runJob.cancelAndJoin()
+
+            val preserved = env.repository.getById("resume")
+            assertNotNull(preserved)
+            assertEquals(DownloadItemStatus.Downloading.wireName, preserved?.status)
+
+            env.engine.behavior = { _, entry, workDir, _ ->
+                val file = File(workDir, "raw.webm").apply {
+                    writeBytes(entry.youtubeId.toByteArray())
+                }
+                EngineDownload(file, entry.title, entry.artist, entry.durationMs, null, 2024)
+            }
+            runner.run { }
+
+            assertEquals(
+                DownloadItemStatus.Completed.wireName,
+                env.repository.getById("resume")?.status,
+            )
+            assertEquals(1, env.trackDao.storedById.size)
         }
     }
 

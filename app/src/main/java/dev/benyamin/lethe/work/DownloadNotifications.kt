@@ -7,21 +7,23 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import androidx.work.WorkManager
 import dev.benyamin.lethe.MainActivity
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.db.entity.DownloadItemEntity
 import dev.benyamin.lethe.data.download.DownloadItemStatus
-import java.util.UUID
 
 /** Foreground progress notification for the download queue, with Cancel all. */
-class DownloadNotifications(context: Context, workId: UUID) {
+class DownloadNotifications(context: Context) {
 
     private val context = context.applicationContext
     private val manager = context.getSystemService(NotificationManager::class.java)
     val notificationId = NOTIFICATION_ID
-    private val cancelIntent: PendingIntent =
-        WorkManager.getInstance(context).createCancelPendingIntent(workId)
+    private val cancelIntent: PendingIntent = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, DownloadCancelReceiver::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
     private val openIntent: PendingIntent = PendingIntent.getActivity(
         context,
         0,

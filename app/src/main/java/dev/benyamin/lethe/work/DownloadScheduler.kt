@@ -24,7 +24,7 @@ class WorkManagerDownloadScheduler @Inject constructor(
     override fun enqueue() {
         WorkManager.getInstance(context).enqueueUniqueWork(
             WORK_NAME,
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
             request(),
         )
     }
