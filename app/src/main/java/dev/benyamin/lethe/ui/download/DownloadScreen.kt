@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.ui.download
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -232,12 +233,20 @@ private fun LinkSection(
                     disabledContainerColor = if (fetching) {
                         letheTintColor()
                     } else {
-                        letheTintColor().copy(alpha = 0.38f)
+                        letheTintColor().copy(alpha = letheTintColor().alpha * 0.38f)
                     },
                     disabledContentColor = if (fetching) {
                         colors.onSurface
                     } else {
-                        colors.textSecondary.copy(alpha = 0.38f)
+                        colors.textSecondary.copy(alpha = 0.8f)
+                    },
+                ),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (state.link.isNotBlank() || fetching) {
+                        colors.outlineVariant
+                    } else {
+                        colors.outlineVariant.copy(alpha = 0.55f)
                     },
                 ),
                 contentPadding = PaddingValues(horizontal = 14.dp),
