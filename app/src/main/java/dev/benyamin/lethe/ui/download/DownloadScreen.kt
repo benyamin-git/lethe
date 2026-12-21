@@ -229,16 +229,25 @@ private fun LinkSection(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = letheTintColor(),
                     contentColor = colors.onSurface,
-                    disabledContainerColor = letheTintColor(),
-                    disabledContentColor = colors.textSecondary,
+                    disabledContainerColor = if (fetching) {
+                        letheTintColor()
+                    } else {
+                        letheTintColor().copy(alpha = 0.38f)
+                    },
+                    disabledContentColor = if (fetching) {
+                        colors.onSurface
+                    } else {
+                        colors.textSecondary.copy(alpha = 0.38f)
+                    },
                 ),
                 contentPadding = PaddingValues(horizontal = 14.dp),
             ) {
                 if (fetching) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = colors.textSecondary,
+                        color = colors.primary,
+                        trackColor = colors.surface3,
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.download_fetching))
@@ -930,6 +939,8 @@ private fun ActiveSection(
                         .clip(RoundedCornerShape(999.dp)),
                     color = colors.primary,
                     trackColor = colors.surface3,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1084,6 +1095,8 @@ private fun ActiveItemRow(
                         .clip(RoundedCornerShape(999.dp)),
                     color = colors.primary,
                     trackColor = colors.surface3,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
