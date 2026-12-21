@@ -124,6 +124,7 @@ internal fun parseDownloadJson(raw: String): DownloadParseResult {
             "cancelled" -> DownloadParseResult.Cancelled
             "offline" -> DownloadParseResult.Failure(DownloadErrorKind.Offline)
             "unavailable" -> DownloadParseResult.Failure(DownloadErrorKind.Unavailable)
+            "storage" -> DownloadParseResult.Failure(DownloadErrorKind.Storage)
             else -> DownloadParseResult.Failure(DownloadErrorKind.Extraction)
         }
     }
@@ -146,6 +147,7 @@ private fun previewError(error: String?): DownloadErrorKind = when (error) {
     "invalid" -> DownloadErrorKind.InvalidLink
     "unavailable" -> DownloadErrorKind.Unavailable
     "empty_playlist" -> DownloadErrorKind.EmptyPlaylist
+    "storage" -> DownloadErrorKind.Storage
     else -> DownloadErrorKind.Extraction
 }
 
@@ -165,10 +167,10 @@ class ChaquopyDownloadEngine @Inject constructor(
             throw cancelled
         } catch (error: Exception) {
             PreviewResult.Failure(
-                if (looksOffline(error)) {
-                    DownloadErrorKind.Offline
-                } else {
-                    DownloadErrorKind.Extraction
+                when {
+                    looksOffline(error) -> DownloadErrorKind.Offline
+                    looksStorage(error) -> DownloadErrorKind.Storage
+                    else -> DownloadErrorKind.Extraction
                 },
             )
         }
@@ -226,10 +228,10 @@ class ChaquopyDownloadEngine @Inject constructor(
             throw failure
         } catch (error: Exception) {
             throw DownloadFailureException(
-                if (looksOffline(error)) {
-                    DownloadErrorKind.Offline
-                } else {
-                    DownloadErrorKind.Extraction
+                when {
+                    looksOffline(error) -> DownloadErrorKind.Offline
+                    looksStorage(error) -> DownloadErrorKind.Storage
+                    else -> DownloadErrorKind.Extraction
                 },
                 error,
             )
@@ -262,6 +264,18 @@ class ChaquopyDownloadEngine @Inject constructor(
                 current is SocketTimeoutException ||
                 current is NoRouteToHostException
             ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
+    }
+
+    private fun looksStorage(error: Throwable): Boolean {
+        var current: Throwable? = error
+        val seen = HashSet<Throwable>()
+        while (current != null && seen.add(current)) {
+            if (isStorageFailureText(current.message.orEmpty())) {
                 return true
             }
             current = current.cause

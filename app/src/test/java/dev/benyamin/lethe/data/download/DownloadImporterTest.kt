@@ -10,6 +10,8 @@ import dev.benyamin.lethe.data.library.FolderIndexer
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.data.trackEntity
 import dev.benyamin.lethe.data.sync.BlobUploader
+import dev.benyamin.lethe.data.sync.FreeSpace
+import dev.benyamin.lethe.data.sync.StoragePreflight
 import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.TransferResult
 import dev.benyamin.lethe.data.sync.UploadQueue
@@ -22,6 +24,7 @@ import dev.benyamin.lethe.util.sha256
 import dev.benyamin.lethe.util.trackIdForSha256
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -47,6 +50,7 @@ class DownloadImporterTest {
     private lateinit var thumbnailFetcher: FakeThumbnailFetcher
     private var tagReads = 0
     private var syncRequests = 0
+    private var freeBytes = Long.MAX_VALUE
     private val clock = Clock { NOW }
 
     private val thumbnail = byteArrayOf(
@@ -72,6 +76,7 @@ class DownloadImporterTest {
         thumbnailFetcher = FakeThumbnailFetcher(thumbnail)
         syncRequests = 0
         tagReads = 0
+        freeBytes = Long.MAX_VALUE
         uploadQueue = UploadQueue(
             trackDao = trackDao,
             exclusionDao = FakeExclusionDao(),
@@ -225,6 +230,9 @@ class DownloadImporterTest {
         assertEquals(NOW, track.updatedAt)
         assertTrue(track.dirty)
         assertEquals(1, trackDao.tracksWith("existing"))
+        assertEquals(1, syncRequests)
+        assertTrue(uploadQueue.observe().first().any { it.trackId == "existing" })
+        assertFalse(storage.artworkFile(sha256(thumbnail)).isFile)
         assertTrue(source.isFile)
     }
 
@@ -249,7 +257,63 @@ class DownloadImporterTest {
         val track = trackDao.storedById.getValue("existing")
         assertEquals("otherYoutubeId", track.youtubeId)
         assertFalse(track.dirty)
+        assertFalse(storage.artworkFile(sha256(thumbnail)).isFile)
+        assertEquals(0, syncRequests)
         assertTrue(source.isFile)
+    }
+
+    @Test
+    fun reimportAfterDeleteResurrectsTheLiveTrack() = runBlocking {
+        val bytes = "deleted audio".toByteArray()
+        val hash = sha256(bytes)
+        val id = trackIdForSha256(hash)
+        val source = sourceFile(bytes)
+        trackDao.upsert(
+            trackEntity(id = id, filePath = "")
+                .copy(
+                    blobHash = hash,
+                    youtubeId = YOUTUBE_ID,
+                    deletedAt = 1L,
+                    dirty = true,
+                    updatedAt = 1L,
+                ),
+        )
+        val request = baseRequest(source, embedTags = false)
+
+        val outcome = importer { null }.import(request)
+
+        assertTrue(outcome is ImportOutcome.Imported)
+        outcome as ImportOutcome.Imported
+        assertEquals(id, outcome.trackId)
+        val track = trackDao.storedById.getValue(id)
+        assertNull(track.deletedAt)
+        assertEquals(YOUTUBE_ID, track.youtubeId)
+        assertEquals(hash, track.blobHash)
+        assertTrue(track.dirty)
+        assertTrue(storage.fileFor(track.relativePath).isFile)
+        assertEquals(1, trackDao.storedById.size)
+        assertEquals(1, syncRequests)
+        assertTrue(uploadQueue.observe().first().any { it.trackId == id })
+    }
+
+    @Test
+    fun concurrentImportsOfTheSameAudioDedupeToImportedAndLinkedExisting() = runBlocking {
+        val bytes = "concurrent audio".toByteArray()
+        val first = sourceFile(bytes)
+        val second = sourceFile(bytes)
+        trackDao.getAnyByBlobHashDelayMs = 100
+
+        val outcomes = listOf(
+            async { importer { null }.import(baseRequest(first, embedTags = false)) },
+            async { importer { null }.import(baseRequest(second, embedTags = false)) },
+        ).map { it.await() }
+
+        assertEquals(1, outcomes.count { it is ImportOutcome.Imported })
+        assertEquals(1, outcomes.count { it is ImportOutcome.LinkedExisting })
+        val track = trackDao.storedById.values.single()
+        assertEquals(trackIdForSha256(sha256(bytes)), track.id)
+        assertTrue(storage.fileFor(track.relativePath).isFile)
+        assertEquals(1, trackDao.storedById.size)
     }
 
     @Test
@@ -287,6 +351,23 @@ class DownloadImporterTest {
             fail("expected DownloadFailureException")
         } catch (error: DownloadFailureException) {
             assertEquals(DownloadErrorKind.Conversion, error.kind)
+        }
+        assertTrue(source.isFile)
+        assertTrue(trackDao.storedById.isEmpty())
+    }
+
+    @Test
+    fun tagWriteFailureWithLowStorageMapsToStorageError() = runBlocking {
+        val source = sourceFile("tag storage failure".toByteArray())
+        fileWriter.succeed = false
+        freeBytes = 0L
+        val request = baseRequest(source, embedTags = true)
+
+        try {
+            importer { null }.import(request)
+            fail("expected DownloadFailureException")
+        } catch (error: DownloadFailureException) {
+            assertEquals(DownloadErrorKind.Storage, error.kind)
         }
         assertTrue(source.isFile)
         assertTrue(trackDao.storedById.isEmpty())
@@ -357,6 +438,7 @@ class DownloadImporterTest {
         uploadQueue = uploadQueue,
         syncTrigger = SyncTrigger { _ -> syncRequests++ },
         clock = clock,
+        preflight = StoragePreflight(FreeSpace { freeBytes }),
     )
 
     private fun sourceFile(bytes: ByteArray): File =

@@ -183,7 +183,7 @@ interface TrackDao {
     @Query("SELECT COALESCE(SUM(fileSize), 0) FROM tracks WHERE deletedAt IS NULL AND filePath != ''")
     fun observeLibrarySize(): Flow<Long>
 
-    @Query("SELECT * FROM tracks WHERE blobHash = :hash LIMIT 1")
+    @Query("SELECT * FROM tracks WHERE blobHash = :hash AND deletedAt IS NULL LIMIT 1")
     suspend fun getAnyByBlobHash(hash: String): TrackEntity?
 
     @Query("SELECT youtubeId FROM tracks WHERE deletedAt IS NULL AND youtubeId IS NOT NULL")

@@ -382,7 +382,7 @@ private class FakeTrackDao : TrackDao {
         flowOf(tracks.values.sumOf { it.fileSize })
 
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
-        tracks.values.firstOrNull { it.blobHash == hash }
+        tracks.values.firstOrNull { it.blobHash == hash && it.deletedAt == null }
 
     override suspend fun getLiveYouTubeIds(): List<String> =
         tracks.values

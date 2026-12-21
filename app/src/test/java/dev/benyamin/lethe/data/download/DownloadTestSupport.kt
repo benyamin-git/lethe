@@ -11,6 +11,8 @@ import dev.benyamin.lethe.data.library.BlobHasher
 import dev.benyamin.lethe.data.library.FolderIndexer
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.data.sync.BlobUploader
+import dev.benyamin.lethe.data.sync.FreeSpace
+import dev.benyamin.lethe.data.sync.StoragePreflight
 import dev.benyamin.lethe.data.sync.SyncTrigger
 import dev.benyamin.lethe.data.sync.TransferResult
 import dev.benyamin.lethe.data.sync.UploadQueue
@@ -125,6 +127,7 @@ internal class PipelineEnvironment(
         uploadQueue = uploadQueue,
         syncTrigger = SyncTrigger { _ -> },
         clock = clock,
+        preflight = StoragePreflight(FreeSpace { Long.MAX_VALUE }),
     )
     val engine = FakeDownloadEngine()
     val converter = FakeAudioConverter()

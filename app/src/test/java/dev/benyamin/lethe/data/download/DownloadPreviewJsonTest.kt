@@ -2,6 +2,7 @@ package dev.benyamin.lethe.data.download
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -115,6 +116,10 @@ class DownloadPreviewJsonTest {
             parsePreviewJson("""{"ok":false,"error":"empty_playlist"}"""),
         )
         assertEquals(
+            PreviewResult.Failure(DownloadErrorKind.Storage),
+            parsePreviewJson("""{"ok":false,"error":"storage"}"""),
+        )
+        assertEquals(
             PreviewResult.Failure(DownloadErrorKind.Extraction),
             parsePreviewJson("""{"ok":false,"error":"extraction"}"""),
         )
@@ -168,6 +173,10 @@ class DownloadPreviewJsonTest {
             parseDownloadJson("""{"ok":false,"error":"unavailable"}"""),
         )
         assertEquals(
+            DownloadParseResult.Failure(DownloadErrorKind.Storage),
+            parseDownloadJson("""{"ok":false,"error":"storage"}"""),
+        )
+        assertEquals(
             DownloadParseResult.Failure(DownloadErrorKind.Extraction),
             parseDownloadJson("""{"ok":false,"error":"extraction"}"""),
         )
@@ -179,5 +188,13 @@ class DownloadPreviewJsonTest {
             DownloadParseResult.Failure(DownloadErrorKind.Extraction),
             parseDownloadJson("broken"),
         )
+    }
+
+    @Test
+    fun detectsStorageFailureDiagnosticsWithoutExposingRawOutput() {
+        assertTrue(isStorageFailureText("Error: No space left on device"))
+        assertTrue(isStorageFailureText("ffmpeg: write failed (ENOSPC)"))
+        assertTrue(isStorageFailureText("Disk quota exceeded"))
+        assertFalse(isStorageFailureText("Invalid data found when processing input"))
     }
 }

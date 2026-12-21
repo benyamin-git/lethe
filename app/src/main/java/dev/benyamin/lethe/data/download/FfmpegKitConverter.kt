@@ -28,7 +28,7 @@ class FfmpegKitConverter @Inject constructor() : AudioConverter {
             throw DownloadFailureException(DownloadErrorKind.Conversion)
         }
         if (!workingDir.isDirectory && !workingDir.mkdirs()) {
-            throw DownloadFailureException(DownloadErrorKind.Conversion)
+            throw DownloadFailureException(DownloadErrorKind.Storage)
         }
         val plan = conversionPlan(input, format)
         val output = File(workingDir, plan.fileName)
@@ -38,7 +38,20 @@ class FfmpegKitConverter @Inject constructor() : AudioConverter {
         val arguments = arrayOf("-y", "-hide_banner", "-nostdin") +
             plan.arguments.toTypedArray() +
             output.absolutePath
-        runFfmpeg(arguments, durationMs, onProgress)
+        try {
+            runFfmpeg(arguments, durationMs, onProgress)
+        } catch (failure: DownloadFailureException) {
+            throw failure
+        } catch (error: Exception) {
+            throw DownloadFailureException(
+                if (isStorageFailureText(error.message.orEmpty())) {
+                    DownloadErrorKind.Storage
+                } else {
+                    DownloadErrorKind.Conversion
+                },
+                error,
+            )
+        }
         if (!output.isFile || output.length() <= 0L) {
             throw DownloadFailureException(DownloadErrorKind.Conversion)
         }
@@ -129,8 +142,15 @@ class FfmpegKitConverter @Inject constructor() : AudioConverter {
                     onProgress(100)
                     continuation.resume(Unit)
                 } else {
+                    val diagnostic = session.output.orEmpty() + "\n" +
+                        session.failStackTrace.orEmpty()
+                    val kind = if (isStorageFailureText(diagnostic)) {
+                        DownloadErrorKind.Storage
+                    } else {
+                        DownloadErrorKind.Conversion
+                    }
                     continuation.resumeWithException(
-                        DownloadFailureException(DownloadErrorKind.Conversion),
+                        DownloadFailureException(kind),
                     )
                 }
             }
@@ -164,3 +184,18 @@ class FfmpegKitConverter @Inject constructor() : AudioConverter {
         val arguments: List<String>,
     )
 }
+
+internal fun isStorageFailureText(text: String): Boolean {
+    val lower = text.lowercase()
+    return STORAGE_FAILURE_SIGNALS.any { signal -> signal in lower }
+}
+
+private val STORAGE_FAILURE_SIGNALS = listOf(
+    "no space left on device",
+    "disk full",
+    "disk quota exceeded",
+    "quota exceeded",
+    "file too large",
+    "enospc",
+    "edquot",
+)

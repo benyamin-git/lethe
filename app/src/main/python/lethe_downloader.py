@@ -1,3 +1,4 @@
+import errno
 import importlib.metadata
 import json
 import os
@@ -45,6 +46,21 @@ NETWORK_ERRNO = {
     getattr(socket, "ECONNRESET", None),
     getattr(socket, "ETIMEDOUT", None),
 }
+STORAGE_ERRNO = {
+    value
+    for value in (
+        getattr(errno, "ENOSPC", None),
+        getattr(errno, "EDQUOT", None),
+        getattr(errno, "EFBIG", None),
+    )
+    if value is not None
+}
+STORAGE_MESSAGES = (
+    "no space left on device",
+    "disk full",
+    "disk quota exceeded",
+    "file too large",
+)
 OFFLINE_MESSAGES = (
     "timed out",
     "temporary failure in name resolution",
@@ -476,9 +492,20 @@ def _map_error(exc: Exception) -> str:
     text = _exception_text(exc)
     if any(message in text for message in UNAVAILABLE_MESSAGES):
         return "unavailable"
+    if _is_storage_error(exc):
+        return "storage"
     if any(message in text for message in OFFLINE_MESSAGES):
         return "offline"
     return "extraction"
+
+
+def _is_storage_error(exc: Exception) -> bool:
+    for current in _iter_causes(exc):
+        errno_value = getattr(current, "errno", None)
+        if errno_value in STORAGE_ERRNO and errno_value is not None:
+            return True
+    text = _exception_text(exc)
+    return any(message in text for message in STORAGE_MESSAGES)
 
 
 def _iter_causes(exc):
