@@ -26,6 +26,16 @@ data class GenreSummaryRow(
     val trackCount: Int,
 )
 
+/** Tag values shared by the whole selection; null where values differ or are absent. */
+data class SharedBulkFieldsRow(
+    val title: String?,
+    val artist: String?,
+    val album: String?,
+    val albumArtist: String?,
+    val genre: String?,
+    val year: Int?,
+)
+
 data class PlaylistSummaryRow(
     @Embedded val playlist: PlaylistEntity,
     val trackCount: Int,

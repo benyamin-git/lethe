@@ -199,6 +199,27 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id IN (:ids) AND deletedAt IS NULL")
     suspend fun getByIds(ids: List<String>): List<TrackEntity>
 
+    @Query(
+        """
+        SELECT
+            CASE WHEN COUNT(*) > 0 AND MIN(title) = MAX(title)
+                THEN MIN(title) END AS title,
+            CASE WHEN COUNT(*) > 0 AND MIN(artist) = MAX(artist)
+                THEN MIN(artist) END AS artist,
+            CASE WHEN COUNT(*) > 0 AND MIN(album) = MAX(album)
+                THEN MIN(album) END AS album,
+            CASE WHEN COUNT(*) > 0 AND MIN(albumArtist) = MAX(albumArtist)
+                THEN MIN(albumArtist) END AS albumArtist,
+            CASE WHEN COUNT(genre) = COUNT(*) AND MIN(genre) = MAX(genre)
+                THEN MIN(genre) END AS genre,
+            CASE WHEN COUNT(year) = COUNT(*) AND MIN(year) = MAX(year)
+                THEN MIN(year) END AS year
+        FROM tracks
+        WHERE id IN (:ids) AND deletedAt IS NULL
+        """,
+    )
+    suspend fun getSharedBulkFields(ids: List<String>): SharedBulkFieldsRow
+
     @Upsert
     suspend fun upsert(track: TrackEntity)
 

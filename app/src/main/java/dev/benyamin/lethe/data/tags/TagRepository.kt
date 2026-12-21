@@ -24,6 +24,23 @@ class TagRepository @Inject constructor(
 
     suspend fun track(trackId: String): Track? = trackDao.getById(trackId)?.toTrack()
 
+    /** Current values shared by every selected track, for prefilling the bulk editor. */
+    suspend fun sharedBulkValues(trackIds: Collection<String>): Map<BulkField, String> =
+        withContext(Dispatchers.IO) {
+            if (trackIds.isEmpty()) {
+                return@withContext emptyMap()
+            }
+            val shared = trackDao.getSharedBulkFields(trackIds.toList())
+            buildMap {
+                shared.title?.let { put(BulkField.Title, it) }
+                shared.artist?.let { put(BulkField.Artist, it) }
+                shared.album?.let { put(BulkField.Album, it) }
+                shared.albumArtist?.let { put(BulkField.AlbumArtist, it) }
+                shared.genre?.let { put(BulkField.Genre, it) }
+                shared.year?.let { put(BulkField.Year, it.toString()) }
+            }
+        }
+
     suspend fun applyPatch(trackId: String, patch: TagPatch): Track = withContext(Dispatchers.IO) {
         val entity = trackDao.getById(trackId)
             ?: throw IllegalArgumentException("Track $trackId not found")
