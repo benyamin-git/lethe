@@ -85,7 +85,7 @@ export LETHE_KEYSTORE_BASE64="$(base64 -w0 lethe-release.keystore)"
 read -rsp 'Keystore password: ' LETHE_KEYSTORE_PASSWORD; export LETHE_KEYSTORE_PASSWORD
 export LETHE_KEY_ALIAS=lethe
 read -rsp 'Key password: ' LETHE_KEY_PASSWORD; export LETHE_KEY_PASSWORD
-scripts/release.sh v0.4.1
+scripts/release.sh v0.5.0
 ```
 
 The script:
@@ -97,7 +97,7 @@ The script:
 3. Verifies the APK certificate and that both TagLib and QuickJS native
    libraries are present for `arm64-v8a` and `x86_64` (`lib/<abi>/libtaglib_jni.so`
    and `lib/<abi>/libqjs.so`).
-4. Writes `dist/Lethe-v0.4.1.apk` and its `.sha256` file.
+4. Writes `dist/Lethe-v0.5.0.apk` and its `.sha256` file.
 5. Builds the server image for `linux/amd64` and `linux/arm64`.
 
 Pass `--skip-image` to skip the multi-arch Docker build and `--allow-dirty`
@@ -113,8 +113,8 @@ only while testing the script itself.
 4. Tag and push:
 
    ```sh
-   git tag -a v0.4.1 -m "Lethe v0.4.1"
-   git push origin v0.4.1
+   git tag -a v0.5.0 -m "Lethe v0.5.0"
+   git push origin v0.5.0
    ```
 
 The tag starts `.github/workflows/release.yml`:

@@ -6,6 +6,61 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-21
+
+On-device YouTube downloads. Paste a public video, Shorts or playlist link,
+pick tracks and download them through yt-dlp, FFmpegKit and TagLib into the
+library without a Lethe server. The app now targets 64-bit ABIs only and ships
+Room schema 6, server schema 3 and app-data archive version 3; back up before
+upgrading because migrations are forward-only. Same signing key.
+
+### Added
+
+- Library top-bar Download entry opening a pinned "Download" page: fetch public
+  YouTube videos, Shorts and playlists on-device, preview tracks with cover,
+  title, channel, count, duration and skipped-unavailable note, and select
+  tracks (in-library matches are disabled and marked "In library")
+- Formats MP3 320 kbps, M4A AAC 256 kbps, Opus 160 kbps and Original
+  (lossless remux/keep as M4A or Opus when possible); persisted options with
+  MP3 320 + "Embed tags & cover art" default, snapshotted per queued track
+- Persisted two-at-a-time foreground download queue with progress notification
+  and Cancel all, automatic retry once for transient network failures, per-track
+  progress, cancel and Retry, mapped errors and a 256 MB storage preflight pause
+- Download naming `Downloads/<playlist>/<NN - Title>.<ext>` for playlists and
+  `Downloads/<channel>/<Title>.<ext>` for single videos, with direct yt-dlp
+  metadata, best YouTube thumbnail artwork, hash dedupe/linking and a synced
+  nullable `youtubeId` / `youtube_id`
+- Room schema 6 (`youtubeId`, download queue/history), server schema 3
+  (`youtube_id` preserved when older payloads omit it) and archive version 3;
+  restoring an archive clears device-local download history
+- On-device engine stack: Chaquopy 17.2.0 with Python 3.13, pinned yt-dlp
+  2026.12.12, yt-dlp-ejs 0.9.0 and dependency subset (no mutagen), vendored
+  quickjs-ng 0.18.0, FFmpegKit Audio 8.1.7 and smart-exception 0.2.1
+- Download page accessibility checks covering empty, error, expanded
+  preview/options and active/failed/recent states
+
+### Changed
+
+- APK support is 64-bit only (`arm64-v8a`, `x86_64`); `armeabi-v7a` is dropped
+- Builds require Python 3.13 for Chaquopy and CMake 3.22+ for the QuickJS-ng
+  build; CI, release checks and docs record the engine stack and licenses
+- Privacy wording states the app contacts YouTube only when fetching or
+  downloading a link, with no account, cookies, analytics or crash reporting
+
+### Fixed
+
+- System/network WorkManager stops preserve the download queue so interrupted
+  tracks resume instead of being discarded; explicit cancellation still clears
+  active and queued items, and missed wake-ups are avoided
+- Re-downloading a deleted track creates a live row instead of matching its
+  tombstone; linked existing tracks enqueue sync; concurrent imports serialize
+  dedupe; artwork is not left orphaned by duplicate imports
+- Large playlist batches keep exact progress and Downloaded counts beyond the
+  20 Recent entries; Active totals follow the current batch instead of an older
+  failed one; disk-full conversion/write failures map to the storage reason
+- Download options embed switch is a labelled switch row with 48 dp format
+  segments and row actions; progress bars drop the stray stop-indicator dots
+
 ## [0.4.1] - 2026-12-19
 
 The quiet-field backdrop pool now follows the selected accent, and the Light

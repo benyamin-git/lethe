@@ -59,11 +59,14 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   TagLib embed when enabled → hash/dedupe/import → sync queue. Downloads use
   public links only (no account or cookies);
   the Room-persisted queue runs up to two concurrent foreground WorkManager
-  pipelines, retries transient network failures once, pauses when
-  `StoragePreflight`'s 256 MB margin is short, and keeps Recent local. Original
-  audio is remuxed to M4A/Opus when possible or converted to Opus 160. Files
-  embed tags/cover through TagLib when enabled, then hash, dedupe/link and
-  enter the same library invariants and sync queue as other imports.
+  pipelines, preserves rows through system/network interruptions so they
+  resume from the start, retries transient network failures once, pauses when
+  `StoragePreflight`'s 256 MB margin is short, and keeps Recent local. The
+  latest batch's completed rows stay available for exact Active/Downloaded
+  summaries while Recent shows the newest 20. Original audio is remuxed to
+  M4A/Opus when possible or converted to Opus 160. Files embed tags/cover
+  through TagLib when enabled, then hash, dedupe/link and enter the same
+  library invariants and sync queue as other imports.
 - `data/sync/` is the client: one configured server with ordered URLs, a
   Keystore-backed device token, revision-based pulls/pushes, conflict records,
   a full-mirror download queue and resumable blob transfers. The current pass
