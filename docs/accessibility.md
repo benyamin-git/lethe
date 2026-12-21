@@ -38,9 +38,10 @@ using `compose.enableAccessibilityChecks()` and
 
 It covers the ten approved states — Library Home, Songs in multi-select, a
 playlist detail, Now Playing, Queue, the tag editor, the bulk-edit sheet, the
-stats dashboard, Year in Review and sync setup — plus Settings, Search and the
-conflict inbox. The test fails on any ATF error, including touch-target and
-label violations.
+stats dashboard, Year in Review and sync setup — plus Settings, Search, the
+conflict inbox and the Download page (empty, error, expanded preview/options and
+active/failed/recent states). The test fails on any ATF error, including
+touch-target and label violations.
 
 Run the whole connected suite:
 

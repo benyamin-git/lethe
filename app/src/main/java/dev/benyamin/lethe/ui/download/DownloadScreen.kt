@@ -400,7 +400,7 @@ private fun OptionsSection(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 40.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(if (selected) colors.primary else Color.Transparent)
                                     .selectable(
@@ -426,7 +426,16 @@ private fun OptionsSection(
                     }
                     HorizontalDivider(color = colors.outlineSoft, thickness = 1.dp)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("download-embed-tags")
+                            .toggleable(
+                                value = state.options.embedTags,
+                                role = Role.Switch,
+                                onValueChange = actions.setEmbedTags,
+                            )
+                            .heightIn(min = 56.dp)
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -444,8 +453,7 @@ private fun OptionsSection(
                         }
                         Switch(
                             checked = state.options.embedTags,
-                            onCheckedChange = actions.setEmbedTags,
-                            modifier = Modifier.testTag("download-embed-tags"),
+                            onCheckedChange = null,
                         )
                     }
                 }
@@ -1090,7 +1098,7 @@ private fun ActiveItemRow(
         IconButton(
             onClick = { actions.cancelItem(item.id) },
             modifier = Modifier
-                .size(40.dp)
+                .size(48.dp)
                 .testTag("download-cancel-${item.id}"),
         ) {
             Icon(

@@ -1,12 +1,19 @@
 package dev.benyamin.lethe.a11y
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.benyamin.lethe.data.download.DownloadErrorKind
+import dev.benyamin.lethe.data.download.DownloadFormat
+import dev.benyamin.lethe.data.download.DownloadItemStatus
+import dev.benyamin.lethe.data.download.DownloadOptions
+import dev.benyamin.lethe.data.download.PreviewKind
 import dev.benyamin.lethe.data.library.AlbumSummary
 import dev.benyamin.lethe.data.library.ArtistSummary
 import dev.benyamin.lethe.data.library.AudioFormat
@@ -35,6 +42,15 @@ import dev.benyamin.lethe.playback.RepeatMode
 import dev.benyamin.lethe.ui.conflicts.ConflictInboxActions
 import dev.benyamin.lethe.ui.conflicts.ConflictInboxScreen
 import dev.benyamin.lethe.ui.conflicts.ConflictInboxUiState
+import dev.benyamin.lethe.ui.download.ActiveBatchUi
+import dev.benyamin.lethe.ui.download.DownloadActions
+import dev.benyamin.lethe.ui.download.DownloadFetchUi
+import dev.benyamin.lethe.ui.download.DownloadItemUi
+import dev.benyamin.lethe.ui.download.DownloadScreen
+import dev.benyamin.lethe.ui.download.DownloadUiState
+import dev.benyamin.lethe.ui.download.PreviewEntryUi
+import dev.benyamin.lethe.ui.download.PreviewUi
+import dev.benyamin.lethe.ui.download.RecentDownloadUi
 import dev.benyamin.lethe.ui.library.HomeUiState
 import dev.benyamin.lethe.ui.library.LibraryActions
 import dev.benyamin.lethe.ui.library.LibraryScreen
@@ -449,6 +465,167 @@ class AccessibilityTest {
         }
 
         compose.onNodeWithTag("search-screen").assertExists()
+        validate()
+    }
+
+    @Test
+    fun downloadEmpty() {
+        compose.setContent {
+            LetheTheme {
+                DownloadScreen(
+                    state = DownloadUiState(),
+                    actions = DownloadActions(),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("download-screen").assertExists()
+        validate()
+    }
+
+    @Test
+    fun downloadError() {
+        compose.setContent {
+            LetheTheme {
+                DownloadScreen(
+                    state = DownloadUiState(
+                        link = "https://www.youtube.com/playlist?list=PLprivate",
+                        fetch = DownloadFetchUi.Error(DownloadErrorKind.Unavailable),
+                    ),
+                    actions = DownloadActions(),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("download-screen").assertExists()
+        validate()
+    }
+
+    @Test
+    fun downloadPreviewOptionsExpanded() {
+        compose.setContent {
+            LetheTheme {
+                DownloadScreen(
+                    state = DownloadUiState(
+                        link = "https://www.youtube.com/playlist?list=PLnight",
+                        fetch = DownloadFetchUi.Preview(
+                            PreviewUi(
+                                kind = PreviewKind.Playlist,
+                                title = "Night Drive Sessions",
+                                channel = "Sable FM",
+                                thumbnailUrl = null,
+                                totalDurationMs = 3_120_000L,
+                                skippedUnavailable = 1,
+                                expanded = false,
+                                entries = listOf(
+                                    PreviewEntryUi(
+                                        youtubeId = "aaaaaaaaaaa",
+                                        title = "Midnight Drive",
+                                        artist = "Sable FM",
+                                        durationMs = 252_000L,
+                                        playlistIndex = 1,
+                                        inLibrary = false,
+                                        selected = true,
+                                    ),
+                                    PreviewEntryUi(
+                                        youtubeId = "bbbbbbbbbbb",
+                                        title = "Paper Sun",
+                                        artist = "Oskar Lane",
+                                        durationMs = 254_000L,
+                                        playlistIndex = 2,
+                                        inLibrary = false,
+                                        selected = true,
+                                    ),
+                                    PreviewEntryUi(
+                                        youtubeId = "ccccccccccc",
+                                        title = "Glass Harbor",
+                                        artist = "Aria Dial",
+                                        durationMs = 246_000L,
+                                        playlistIndex = 3,
+                                        inLibrary = true,
+                                        selected = false,
+                                    ),
+                                ),
+                                selectedCount = 2,
+                                inLibraryCount = 1,
+                            ),
+                        ),
+                        options = DownloadOptions(format = DownloadFormat.M4a, embedTags = true),
+                        optionsExpanded = true,
+                    ),
+                    actions = DownloadActions(),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("download-screen").assertExists()
+        validate()
+        compose.onNodeWithTag("download-list")
+            .performScrollToNode(hasTestTag("download-preview"))
+        validate()
+        compose.onNodeWithTag("download-list")
+            .performScrollToNode(hasTestTag("download-start"))
+        validate()
+    }
+
+    @Test
+    fun downloadActiveFailedAndRecent() {
+        compose.setContent {
+            LetheTheme {
+                DownloadScreen(
+                    state = DownloadUiState(
+                        activeSummary = ActiveBatchUi(
+                            total = 3,
+                            done = 0,
+                            queued = 1,
+                            progress = 30,
+                            etaSeconds = 120L,
+                        ),
+                        active = listOf(
+                            DownloadItemUi(
+                                id = "active-1",
+                                youtubeId = "aaaaaaaaaaa",
+                                title = "Midnight Drive",
+                                artist = "Sable FM",
+                                status = DownloadItemStatus.Downloading,
+                                progress = 42,
+                                etaSeconds = 120L,
+                                error = null,
+                            ),
+                            DownloadItemUi(
+                                id = "failed-1",
+                                youtubeId = "bbbbbbbbbbb",
+                                title = "Paper Sun",
+                                artist = "Oskar Lane",
+                                status = DownloadItemStatus.Failed,
+                                progress = 12,
+                                etaSeconds = null,
+                                error = DownloadErrorKind.Storage,
+                            ),
+                        ),
+                        recent = listOf(
+                            RecentDownloadUi(
+                                id = "recent-1",
+                                trackId = "track-1",
+                                title = "Glass Horizon",
+                                artist = "Vela Nights",
+                                artworkHash = null,
+                                completedAt = 1_000L,
+                            ),
+                        ),
+                    ),
+                    actions = DownloadActions(),
+                )
+            }
+        }
+
+        compose.onNodeWithTag("download-screen").assertExists()
+        validate()
+        compose.onNodeWithTag("download-list")
+            .performScrollToNode(hasTestTag("download-active-row-active-1"))
+        validate()
+        compose.onNodeWithTag("download-list")
+            .performScrollToNode(hasTestTag("download-recent-row-recent-1"))
         validate()
     }
 
