@@ -90,6 +90,9 @@ of those builds requires uninstalling it once.
   `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml` and
   `ic_splash_glyph.xml`; keep the four in sync.
 - Conventional commits, one logical change per commit.
+- Forms and dialogs use the house wrappers instead of raw Material3
+  equivalents: `Buttons.kt` (8dp buttons), `LetheTextField` (label-above 6dp
+  glass field) and `GlassOverlays.kt` (sheet, dialog and dropdown menu plates).
 - Glass is a user setting, default on. All screens use the quiet-field glass
   system: chrome bars (top bar + tabs, bottom mini player + nav/actions) float
   over scrolling content, the panel tier blurs (cards, summary panels, sheets,
@@ -136,7 +139,7 @@ of those builds requires uninstalling it once.
   and sync summary; `glass-sub` on feed cards, grouped panels, rows, stats
   cards and fields with no blur; `glass-tint` / `glass-field` / `glass-track`
   on chips, tonal buttons, badges, inputs and segmented tracks; recipe `glass`
-  copied from ClyTrade v0.13.7; Settings toggle, default on; Onboarding keeps
+  copied from ClyTrade v0.13.10; Settings toggle, default on; Onboarding keeps
   its non-glass full-screen flow; approved 2026-12-19
 - Navigation: bottom bar destinations are Library · Queue · Playing · Stats
   · Settings (Now Playing centre as the "Now Playing" page, bottom-bar label

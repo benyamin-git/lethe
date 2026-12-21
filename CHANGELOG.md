@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The format follows
 - Accent secondary, tertiary and container roles, vivid profit/loss status
   tones, neutral secondary text and the missing Material typography slots now
   follow ClyTrade's current palette and type scale
+- Buttons, form fields, segmented tracks and tabs now follow the house
+  geometry: 8dp buttons with on-surface outlined labels, 6dp label-above glass
+  fields, and the current dialog, menu and segment radii
 
 ### Removed
 
