@@ -2,7 +2,6 @@ package dev.benyamin.lethe.ui.sync
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +32,6 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.SyncOutcome
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
-import dev.benyamin.lethe.ui.theme.glassField
 import dev.benyamin.lethe.ui.theme.glassPanel
 import dev.benyamin.lethe.ui.theme.glassTint
 import dev.benyamin.lethe.util.FileSize
