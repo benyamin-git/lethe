@@ -109,7 +109,7 @@ fun PlaybackModeSelector(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLetheColors.current
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(8.dp)
 
     Column(modifier = modifier) {
         Text(
@@ -162,7 +162,7 @@ private fun ModeOption(
     Row(
         modifier = modifier
             .heightIn(min = 40.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(if (selected) colors.primary else Color.Transparent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 6.dp),

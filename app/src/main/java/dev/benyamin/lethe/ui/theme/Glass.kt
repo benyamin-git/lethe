@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -62,7 +61,6 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** One CSS box-shadow lift layer: `0 offset-y blur spread` black at [alpha]. */
@@ -340,10 +338,19 @@ private fun tintSheen(glass: LetheGlass): ShaderBrush = SheenBrush(
     stops = listOf(0f, 0.42f, 0.72f, 1f),
 )
 
-private fun fillOn(glass: LetheGlass, fill: GlassPanelFill): Color = when (fill) {
-    GlassPanelFill.Panel -> glass.panel
-    GlassPanelFill.Sheet -> glass.sheet
-    GlassPanelFill.Menu -> glass.menu
+private fun fillOn(glass: LetheGlass, fill: GlassPanelFill): Color {
+    val base = when (fill) {
+        GlassPanelFill.Panel -> glass.panel
+        GlassPanelFill.Sheet -> glass.sheet
+        GlassPanelFill.Menu -> glass.menu
+    }
+    // Menus float over dense text; double-layer the menu fill so bright
+    // content never ghosts through the popup (matching Kumiho/ClyTrade).
+    return if (fill == GlassPanelFill.Menu) {
+        base.copy(alpha = 1f - (1f - base.alpha) * (1f - base.alpha))
+    } else {
+        base
+    }
 }
 
 private fun fillOff(colors: LetheColors, fill: GlassPanelFill): Color = when (fill) {
@@ -688,12 +695,12 @@ private fun Modifier.glassControlSurface(
         )
 }
 
-/** Field: sub fill with sheen and edge, no blur. */
+/** Field: sub fill with sheen and edge, no blur. The field paints its own border. */
 @Composable
 fun Modifier.glassField(
-    shape: Shape = RoundedCornerShape(10.dp),
+    shape: Shape = RoundedCornerShape(6.dp),
     borderColor: Color? = null,
-    showBorder: Boolean = true,
+    showBorder: Boolean = false,
 ): Modifier {
     val colors = LocalLetheColors.current
     return glassControlSurface(
@@ -708,7 +715,7 @@ fun Modifier.glassField(
 /** Segmented track: field fill with the control outline hairline. */
 @Composable
 fun Modifier.glassTrack(
-    shape: Shape = RoundedCornerShape(10.dp),
+    shape: Shape = RoundedCornerShape(8.dp),
     borderColor: Color? = null,
     showBorder: Boolean = true,
 ): Modifier {

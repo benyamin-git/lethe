@@ -39,25 +39,29 @@ fun Button(
     )
 }
 
-/** House outlined button: 8dp corners with the theme outline border. */
+/** House outlined button: 8dp corners, theme outline border, on-surface label. */
 @Composable
 fun OutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = HouseButtonShape,
-    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(),
+    colors: ButtonColors? = null,
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colorsState = LocalLetheColors.current
+    val resolvedColors = colors ?: ButtonDefaults.outlinedButtonColors(
+        contentColor = colorsState.onSurface,
+        disabledContentColor = colorsState.onSurface.copy(alpha = 0.38f),
+    )
     MaterialOutlinedButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         shape = shape,
-        colors = colors,
+        colors = resolvedColors,
         border = border ?: BorderStroke(1.dp, colorsState.outline),
         contentPadding = contentPadding,
         content = content,
