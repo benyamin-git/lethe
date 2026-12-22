@@ -9,6 +9,7 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Keeps the mirror idle when no server has been configured on this device. */
@@ -49,13 +52,16 @@ class MirrorManager @Inject constructor(
     private val _downloads = MutableStateFlow(TransferActivity())
     val downloads: StateFlow<TransferActivity> = _downloads.asStateFlow()
 
+    /** Serializes plan snapshots so an older plan cannot overwrite a newer one. */
+    private val planMutex = Mutex()
+
     suspend fun refreshStatus(): MirrorStatus = plan().toStatus()
 
-    suspend fun plan(): MirrorPlan {
+    suspend fun plan(): MirrorPlan = planMutex.withLock {
         val plan = computePlan()
         _status.value = plan.toStatus()
         _missing.value = plan.missing
-        return plan
+        plan
     }
 
     private suspend fun computePlan(): MirrorPlan = withContext(Dispatchers.IO) {
@@ -90,6 +96,12 @@ class MirrorManager @Inject constructor(
                 target.isFile &&
                 target.length() == track.fileSize
             if (settled) {
+                // Repair rows left without a path when a pass was interrupted
+                // after the file reached its destination.
+                val absolute = target.absolutePath
+                if (track.filePath != absolute) {
+                    trackDao.upsert(track.copy(filePath = absolute))
+                }
                 continue
             }
             val size = if (track.downloadHash == null) track.fileSize else 0L
@@ -102,6 +114,7 @@ class MirrorManager @Inject constructor(
                 title = track.title,
                 artist = track.artist,
                 album = track.album,
+                albumArtist = track.albumArtist,
             )
             if (countedAudio.add(hash)) {
                 bytesNeeded += size
@@ -127,6 +140,7 @@ class MirrorManager @Inject constructor(
                 title = track.title,
                 artist = track.artist,
                 album = track.album,
+                albumArtist = track.albumArtist,
             )
         }
 
@@ -167,11 +181,19 @@ class MirrorManager @Inject constructor(
         }
 
         val total = plan.bytesNeeded
-        _downloads.value = TransferActivity(
-            running = true,
-            filesTotal = plan.missing.size,
-            bytesTotal = total,
-        )
+        val plannedKeys = plan.missing.map { it.key }.toSet()
+        _downloads.update { current ->
+            current.copy(
+                running = true,
+                active = emptyList(),
+                filesTotal = plan.missing.size,
+                filesDone = 0,
+                filesFailed = 0,
+                bytesTotal = total,
+                bytesDone = 0L,
+                failed = current.failed.filterNot { it.key in plannedKeys },
+            )
+        }
 
         fun publishProgress() {
             onProgress(_downloads.value.bytesDone, total)
@@ -240,21 +262,36 @@ class MirrorManager @Inject constructor(
             }
         }
 
+        var planned = false
         try {
             val outcomes = coroutineScope {
                 plan.missing.map { ref ->
                     async(Dispatchers.IO) {
-                        val key = "${ref.kind.name}:${ref.hash}:${ref.trackId.orEmpty()}"
+                        val key = ref.key
                         val destination = destinationFor(ref)
                         if (destination == null) {
                             finishActive(ref, key, success = false, bytes = 0)
                             publishProgress()
+                            val error = SyncError.InvalidResponse("A missing blob had no local path")
+                            val failure = TransferFailure(
+                                key = ref.key,
+                                hash = ref.hash,
+                                kind = ref.kind,
+                                title = ref.title.orEmpty(),
+                                artist = ref.artist,
+                                album = ref.album,
+                                trackId = ref.trackId,
+                                error = error,
+                            )
+                            _downloads.update { current ->
+                                current.copy(
+                                    failed = current.failed.filterNot { it.key == failure.key } +
+                                        failure,
+                                )
+                            }
                             return@async Outcome(
                                 ref,
-                                TransferResult.Failure(
-                                    ref.hash,
-                                    SyncError.InvalidResponse("A missing blob had no local path"),
-                                ),
+                                TransferResult.Failure(ref.hash, error),
                             )
                         }
                         var lastPercent = -2
@@ -281,6 +318,34 @@ class MirrorManager @Inject constructor(
                         val bytes = (result as? TransferResult.Success)?.bytes ?: 0L
                         finishActive(ref, key, success = success, bytes = bytes)
                         publishProgress()
+                        if (success) {
+                            // Apply each file as it lands so the row leaves the
+                            // missing list immediately, even if a later transfer
+                            // is cancelled or fails.
+                            withContext(NonCancellable) {
+                                if (ref.kind == BlobKind.Audio) {
+                                    applyDownloaded(ref)
+                                }
+                                removeFromMissing(ref)
+                            }
+                        } else {
+                            val failure = TransferFailure(
+                                key = ref.key,
+                                hash = ref.hash,
+                                kind = ref.kind,
+                                title = ref.title.orEmpty(),
+                                artist = ref.artist,
+                                album = ref.album,
+                                trackId = ref.trackId,
+                                error = (result as TransferResult.Failure).error,
+                            )
+                            _downloads.update { current ->
+                                current.copy(
+                                    failed = current.failed.filterNot { it.key == failure.key } +
+                                        failure,
+                                )
+                            }
+                        }
                         Outcome(ref, result)
                     }
                 }.awaitAll()
@@ -293,7 +358,6 @@ class MirrorManager @Inject constructor(
                 when (val result = outcome.result) {
                     is TransferResult.Success -> {
                         if (outcome.ref.kind == BlobKind.Audio) {
-                            applyDownloaded(outcome.ref)
                             downloaded++
                         }
                     }
@@ -310,6 +374,7 @@ class MirrorManager @Inject constructor(
             }
 
             val refreshed = plan()
+            planned = true
             _downloads.update { it.copy(running = false, active = emptyList()) }
             return MirrorDownloadResult(
                 downloaded = downloaded,
@@ -318,6 +383,9 @@ class MirrorManager @Inject constructor(
                 error = firstError,
             )
         } finally {
+            if (!planned) {
+                withContext(NonCancellable) { runCatching { plan() } }
+            }
             _downloads.update { current ->
                 if (current.running || current.active.isNotEmpty()) {
                     current.copy(running = false, active = emptyList())
@@ -326,6 +394,36 @@ class MirrorManager @Inject constructor(
                 }
             }
         }
+    }
+
+    private suspend fun removeFromMissing(ref: BlobRef) = planMutex.withLock {
+        _missing.update { current ->
+            current.filterNot { item ->
+                item.kind == ref.kind &&
+                    item.hash == ref.hash &&
+                    (ref.kind != BlobKind.Audio || item.trackId == ref.trackId)
+            }
+        }
+        _downloads.update { current ->
+            current.copy(failed = current.failed.filterNot { it.key == ref.key })
+        }
+    }
+
+    /** Downloads one missing row without starting a full mirror pass. */
+    suspend fun downloadSingle(ref: BlobRef): MirrorDownloadResult? {
+        val current = plan()
+        val target = current.missing.firstOrNull { it.key == ref.key } ?: return null
+        val bytes = if (target.kind == BlobKind.Audio) target.size else 0L
+        val assessment = preflight.assess(bytes, current.freeBytes)
+        return download(
+            current.copy(
+                missing = listOf(target),
+                bytesNeeded = bytes,
+                freeBytes = assessment.freeBytes,
+                canProceed = assessment.canProceed,
+                shortfallBytes = assessment.shortfallBytes,
+            ),
+        )
     }
 
     private suspend fun applyDownloaded(ref: BlobRef) {

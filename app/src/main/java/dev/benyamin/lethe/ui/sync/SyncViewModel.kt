@@ -4,14 +4,17 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.benyamin.lethe.data.db.dao.ExclusionDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.entity.SyncStateEntity
+import dev.benyamin.lethe.data.library.ExclusionRepository
 import dev.benyamin.lethe.data.settings.TransferBlock
 import dev.benyamin.lethe.data.sync.BlobRef
 import dev.benyamin.lethe.data.sync.ConflictRepository
 import dev.benyamin.lethe.data.sync.ConflictUi
 import dev.benyamin.lethe.data.sync.MirrorManager
 import dev.benyamin.lethe.data.sync.MirrorStatus
+import dev.benyamin.lethe.data.sync.MirrorTrigger
 import dev.benyamin.lethe.data.sync.PendingSyncChanges
 import dev.benyamin.lethe.data.sync.ServerConfig
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
@@ -63,6 +66,13 @@ data class SyncSetupUiState(
     val localTracks: Int = 0,
     /** Tracks in this device's library, including ones not downloaded yet. */
     val libraryTracks: Int = 0,
+    val localBytes: Long = 0L,
+    val excludedCount: Int = 0,
+    val pendingUploads: Int = 0,
+    val pendingUploadBytes: Long = 0L,
+    val lastCheckedAt: Long? = null,
+    val refreshing: Boolean = false,
+    val hasUnsavedChanges: Boolean = false,
 )
 
 data class SyncStatus(
@@ -107,6 +117,16 @@ data class SyncSetupActions(
     val dismissInsecureHttp: () -> Unit = {},
     val syncNow: () -> Unit = {},
     val downloadAll: () -> Unit = {},
+    val downloadRef: (BlobRef) -> Unit = {},
+    val cancelSync: () -> Unit = {},
+    val pauseDownloads: () -> Unit = {},
+    val refresh: () -> Unit = {},
+    val discardChanges: () -> Unit = {},
+    val excludeTrack: (String) -> Unit = {},
+    val restoreExclusions: () -> Unit = {},
+    val openStorage: () -> Unit = {},
+    val openExclusions: () -> Unit = {},
+    val openAlbum: (String) -> Unit = {},
     val openNetwork: () -> Unit = {},
     val openConflicts: () -> Unit = {},
     val openConflict: (String) -> Unit = {},
@@ -128,7 +148,10 @@ class SyncViewModel @Inject constructor(
     private val progressStore: SyncProgressStore,
     pendingChanges: PendingSyncChanges,
     private val syncTrigger: SyncTrigger,
+    private val mirrorTrigger: MirrorTrigger,
     private val trackDao: TrackDao,
+    private val exclusionDao: ExclusionDao,
+    private val exclusionRepository: ExclusionRepository,
     private val mirrorManager: MirrorManager,
     private val uploadQueue: UploadQueue,
 ) : ViewModel() {
@@ -168,6 +191,19 @@ class SyncViewModel @Inject constructor(
         val uploads: TransferActivity = TransferActivity(),
         val localTracks: Int = 0,
         val libraryTracks: Int = 0,
+        val localBytes: Long = 0L,
+        val excludedCount: Int = 0,
+        val pendingUploads: Int = 0,
+        val pendingUploadBytes: Long = 0L,
+    )
+
+    private data class LibraryCounts(
+        val library: Int,
+        val local: Int,
+        val localBytes: Long,
+        val excluded: Int,
+        val pendingUploads: Int,
+        val pendingUploadBytes: Long,
     )
 
     init {
@@ -176,21 +212,42 @@ class SyncViewModel @Inject constructor(
             val trackCounts = combine(
                 trackDao.observeCount(),
                 trackDao.observeLocalCount(),
-            ) { library, local -> library to local }
+                trackDao.observeLibrarySize(),
+                exclusionDao.observeAll(),
+            ) { library, local, localBytes, exclusions ->
+                LibraryCounts(
+                    library = library,
+                    local = local,
+                    localBytes = localBytes,
+                    excluded = exclusions.size,
+                    pendingUploads = 0,
+                    pendingUploadBytes = 0L,
+                )
+            }
+            val counts = combine(trackCounts, uploadQueue.observe()) { current, pending ->
+                current.copy(
+                    pendingUploads = pending.size,
+                    pendingUploadBytes = pending.sumOf { request -> request.size },
+                )
+            }
             val live = combine(
                 mirrorManager.status,
                 mirrorManager.missing,
                 mirrorManager.downloads,
                 uploadQueue.transfers,
-                trackCounts,
-            ) { mirror, missing, downloads, uploads, counts ->
+                counts,
+            ) { mirror, missing, downloads, uploads, libraryCounts ->
                 LiveState(
                     mirror = mirror,
                     missing = missing,
                     downloads = downloads,
                     uploads = uploads,
-                    localTracks = counts.second,
-                    libraryTracks = counts.first,
+                    localTracks = libraryCounts.local,
+                    libraryTracks = libraryCounts.library,
+                    localBytes = libraryCounts.localBytes,
+                    excludedCount = libraryCounts.excluded,
+                    pendingUploads = libraryCounts.pendingUploads,
+                    pendingUploadBytes = libraryCounts.pendingUploadBytes,
                 )
             }
             combine(
@@ -240,10 +297,12 @@ class SyncViewModel @Inject constructor(
 
     fun setServerName(name: String) {
         _state.update { it.copy(serverName = name, error = null) }
+        markDirty()
     }
 
     fun setDeviceName(name: String) {
         _state.update { it.copy(deviceName = name, error = null) }
+        markDirty()
     }
 
     fun setToken(token: String) {
@@ -254,6 +313,64 @@ class SyncViewModel @Inject constructor(
         }
         pendingToken = trimmed
         _state.update { it.copy(tokenMasked = MASKED_TOKEN, error = null) }
+        markDirty()
+    }
+
+    fun discardChanges() {
+        val config = appliedConfig ?: return
+        pendingToken = null
+        viewModelScope.launch {
+            val hasToken = tokenStore.get() != null
+            _state.update {
+                it.copy(
+                    serverName = config.name,
+                    deviceName = config.deviceName,
+                    urls = config.urls.map { url -> ServerUrlUi(url, url == lastWorking) },
+                    tokenMasked = if (hasToken) MASKED_TOKEN else "",
+                    insecureHttp = containsInsecureHttp(config.urls),
+                    hasUnsavedChanges = false,
+                    error = null,
+                    pendingInsecureHttp = false,
+                )
+            }
+        }
+    }
+
+    fun refresh() {
+        _state.update { it.copy(refreshing = true) }
+        refreshStatus()
+        refreshMirrorStatus()
+    }
+
+    fun cancelSync() {
+        syncTrigger.cancel()
+    }
+
+    fun pauseDownloads() {
+        mirrorTrigger.cancel()
+    }
+
+    fun excludeTrack(trackId: String) {
+        viewModelScope.launch {
+            exclusionRepository.excludeTrack(trackId)
+            mirrorManager.refreshStatus()
+        }
+    }
+
+    fun restoreExclusions() {
+        viewModelScope.launch {
+            exclusionRepository.restoreAll()
+            mirrorManager.refreshStatus()
+        }
+    }
+
+    fun downloadRef(ref: BlobRef) {
+        val current = _state.value
+        if (!current.configured || current.authRevoked || current.downloads.running) {
+            return
+        }
+        _state.update { it.copy(error = null) }
+        viewModelScope.launch { mirrorManager.downloadSingle(ref) }
     }
 
     fun addUrl(raw: String) {
@@ -311,7 +428,11 @@ class SyncViewModel @Inject constructor(
                     remoteReachable = true
                     selector.markSuccess(urls.first())
                     _state.update {
-                        it.copy(testing = false, status = currentStatus(online = true))
+                        it.copy(
+                            testing = false,
+                            status = currentStatus(online = true),
+                            lastCheckedAt = System.currentTimeMillis(),
+                        )
                     }
                 }
                 is TestResult.Failure -> {
@@ -324,6 +445,7 @@ class SyncViewModel @Inject constructor(
                             testing = false,
                             status = currentStatus(online = false),
                             error = result.error.toSetupError(),
+                            lastCheckedAt = System.currentTimeMillis(),
                         )
                     }
                 }
@@ -387,6 +509,7 @@ class SyncViewModel @Inject constructor(
                         insecureHttp = containsInsecureHttp(urls),
                         error = null,
                         pendingInsecureHttp = false,
+                        hasUnsavedChanges = false,
                     )
                 }
                 refreshStatus()
@@ -397,26 +520,24 @@ class SyncViewModel @Inject constructor(
     }
 
     fun syncNow() {
-        if (_state.value.busy || !_state.value.configured) {
+        val current = _state.value
+        if (current.busy || !current.configured || current.authRevoked) {
             return
         }
         _state.update { it.copy(error = null) }
         syncTrigger.request(foreground = true)
     }
 
-    /**
-     * Pulls any server tracks this device does not know yet and asks the
-     * mirror to fetch every missing audio file and cover.
-     */
+    /** Starts a mirror pass for files already known to be missing. */
     fun downloadAll() {
         val current = _state.value
-        if (!current.configured || current.authRevoked || current.busy ||
-            current.downloads.running
+        if (!current.configured || current.authRevoked || current.downloads.running ||
+            current.mirrorStatus.lowStorage
         ) {
             return
         }
         _state.update { it.copy(error = null) }
-        syncTrigger.request(foreground = true)
+        mirrorTrigger.request()
     }
 
     private suspend fun apply(snapshot: Snapshot) {
@@ -445,6 +566,7 @@ class SyncViewModel @Inject constructor(
                         tokenMasked = if (hasToken) MASKED_TOKEN else "",
                         insecureHttp = containsInsecureHttp(config.urls),
                         configured = true,
+                        hasUnsavedChanges = false,
                     )
                 }
                 refreshStatus()
@@ -469,6 +591,10 @@ class SyncViewModel @Inject constructor(
                 uploads = snapshot.live.uploads,
                 localTracks = snapshot.live.localTracks,
                 libraryTracks = snapshot.live.libraryTracks,
+                localBytes = snapshot.live.localBytes,
+                excludedCount = snapshot.live.excludedCount,
+                pendingUploads = snapshot.live.pendingUploads,
+                pendingUploadBytes = snapshot.live.pendingUploadBytes,
             )
         }
         if (syncCompleted && !configChanged && config != null) {
@@ -483,35 +609,47 @@ class SyncViewModel @Inject constructor(
 
     private fun refreshStatus() {
         viewModelScope.launch {
-            val config = configRepository.config.first() ?: return@launch
-            if (configRepository.authRevoked.first()) {
-                remoteReachable = false
-                _state.update {
-                    it.copy(
-                        authRevoked = true,
-                        status = currentStatus(online = false),
-                    )
-                }
-                return@launch
-            }
-            val url = selector.current() ?: return@launch
             try {
-                val status = apiFactory.create(url).status()
-                remoteStatus = status
-                remoteReachable = true
-                selector.markSuccess(url)
-                _state.update { it.copy(status = currentStatus(online = true)) }
-            } catch (error: SyncException) {
-                remoteReachable = false
-                if (error.error == SyncError.TokenRevoked) {
-                    configRepository.markAuthRevoked()
+                val config = configRepository.config.first()
+                if (config == null) return@launch
+                if (configRepository.authRevoked.first()) {
+                    remoteReachable = false
+                    _state.update {
+                        it.copy(
+                            authRevoked = true,
+                            status = currentStatus(online = false),
+                            lastCheckedAt = System.currentTimeMillis(),
+                        )
+                    }
+                    return@launch
                 }
-                _state.update {
-                    it.copy(
-                        authRevoked = it.authRevoked || error.error == SyncError.TokenRevoked,
-                        status = currentStatus(online = false),
-                    )
+                val url = selector.current() ?: return@launch
+                try {
+                    val status = apiFactory.create(url).status()
+                    remoteStatus = status
+                    remoteReachable = true
+                    selector.markSuccess(url)
+                    _state.update {
+                        it.copy(
+                            status = currentStatus(online = true),
+                            lastCheckedAt = System.currentTimeMillis(),
+                        )
+                    }
+                } catch (error: SyncException) {
+                    remoteReachable = false
+                    if (error.error == SyncError.TokenRevoked) {
+                        configRepository.markAuthRevoked()
+                    }
+                    _state.update {
+                        it.copy(
+                            authRevoked = it.authRevoked || error.error == SyncError.TokenRevoked,
+                            status = currentStatus(online = false),
+                            lastCheckedAt = System.currentTimeMillis(),
+                        )
+                    }
                 }
+            } finally {
+                _state.update { it.copy(refreshing = false) }
             }
         }
     }
@@ -533,6 +671,19 @@ class SyncViewModel @Inject constructor(
                 insecureHttp = containsInsecureHttp(urls.map { entry -> entry.url }),
             )
         }
+        markDirty()
+    }
+
+    private fun markDirty() {
+        _state.update { it.copy(hasUnsavedChanges = dirtyState(it)) }
+    }
+
+    private fun dirtyState(current: SyncSetupUiState): Boolean {
+        if (pendingToken != null) return true
+        val config = appliedConfig ?: return false
+        return current.serverName != config.name ||
+            current.deviceName != config.deviceName ||
+            current.urls.map { entry -> entry.url } != config.urls
     }
 
     private fun setError(error: SyncSetupError) {
@@ -553,18 +704,18 @@ class SyncViewModel @Inject constructor(
     private fun markActive(urls: List<ServerUrlUi>, active: String?): List<ServerUrlUi> =
         urls.map { entry -> entry.copy(lastWorking = entry.url == active) }
 
-    private fun SyncError.toSetupError(): SyncSetupError = when (this) {
-        SyncError.Offline, is SyncError.Network -> SyncSetupError.Offline
-        SyncError.TokenRevoked -> SyncSetupError.TokenRejected
-        is SyncError.Http -> SyncSetupError.Http(code)
-        is SyncError.InvalidResponse -> SyncSetupError.InvalidResponse
-    }
-
     private companion object {
         const val MASKED_TOKEN = "••••••••"
         const val DEFAULT_SERVER_NAME = "Lethe"
         const val DEFAULT_DEVICE_NAME = "Android"
     }
+}
+
+internal fun SyncError.toSetupError(): SyncSetupError = when (this) {
+    SyncError.Offline, is SyncError.Network -> SyncSetupError.Offline
+    SyncError.TokenRevoked -> SyncSetupError.TokenRejected
+    is SyncError.Http -> SyncSetupError.Http(code)
+    is SyncError.InvalidResponse -> SyncSetupError.InvalidResponse
 }
 
 /** True when any configured URL would send traffic without TLS. */

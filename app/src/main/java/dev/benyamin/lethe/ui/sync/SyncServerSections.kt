@@ -2,6 +2,7 @@ package dev.benyamin.lethe.ui.sync
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,13 +17,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,19 +48,28 @@ import dev.benyamin.lethe.data.sync.BlobKind
 import dev.benyamin.lethe.data.sync.BlobRef
 import dev.benyamin.lethe.data.sync.ConflictType
 import dev.benyamin.lethe.data.sync.ConflictUi
+import dev.benyamin.lethe.data.sync.TransferFailure
 import dev.benyamin.lethe.ui.components.Button
+import dev.benyamin.lethe.ui.components.LetheDropdownMenu
+import dev.benyamin.lethe.ui.components.LetheTextField
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.SectionHeader
+import dev.benyamin.lethe.ui.components.TextButton
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.components.panelRow
 import dev.benyamin.lethe.ui.components.panelRowPosition
 import dev.benyamin.lethe.ui.conflicts.conflictSummary
 import dev.benyamin.lethe.ui.conflicts.conflictTypeLabel
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
+import dev.benyamin.lethe.ui.theme.glassTint
 import dev.benyamin.lethe.util.FileSize
 
 private const val CONFLICT_PREVIEW_LIMIT = 5
 private const val MISSING_PREVIEW_LIMIT = 8
+
+internal enum class MissingFilter { All, Tracks, Covers, Failed }
+
+internal enum class MissingSort { Default, Title, Size }
 
 /** Conflicts waiting for review, reachable directly from the server page. */
 @Composable
@@ -184,17 +202,63 @@ private fun SyncConflictRow(
 internal fun LazyListScope.syncMissingItems(
     state: SyncSetupUiState,
     expanded: Boolean,
+    filter: MissingFilter,
+    sort: MissingSort,
+    query: String,
     onToggleExpanded: () -> Unit,
+    onFilterChange: (MissingFilter) -> Unit,
+    onSortChange: (MissingSort) -> Unit,
+    onQueryChange: (String) -> Unit,
     onDownloadAll: () -> Unit,
+    onDownloadRef: (BlobRef) -> Unit,
+    onExclude: (String) -> Unit,
+    onOpenAlbum: (String) -> Unit,
+    onOpenStorage: () -> Unit,
 ) {
     val missing = state.missing
     val mirror = state.mirrorStatus
     val serverTracks = state.status?.serverTracks ?: 0
-    val serverPlaylists = state.status?.serverPlaylists ?: 0
     val audioCount = missing.count { ref -> ref.kind == BlobKind.Audio }
     val artworkCount = missing.count { ref -> ref.kind == BlobKind.Artwork }
-    val showToggle = missing.size > MISSING_PREVIEW_LIMIT
-    val shown = if (expanded) missing else missing.take(MISSING_PREVIEW_LIMIT)
+    val failedKeys = state.downloads.failed.associateBy { failure -> failure.key }
+    val text = query.trim()
+    val filtered = missing.asSequence().filter { ref ->
+        val isFailed = failedKeys[ref.key] != null
+        val matchesFilter = when (filter) {
+            MissingFilter.All -> true
+            MissingFilter.Tracks -> ref.kind == BlobKind.Audio
+            MissingFilter.Covers -> ref.kind == BlobKind.Artwork
+            MissingFilter.Failed -> isFailed
+        }
+        val matchesQuery = text.isEmpty() ||
+            listOfNotNull(ref.title, ref.artist, ref.album)
+                .any { value -> value.contains(text, ignoreCase = true) }
+        matchesFilter && matchesQuery
+    }.let { sequence ->
+        when (sort) {
+            MissingSort.Default -> sequence.toList()
+            MissingSort.Title -> sequence.sortedWith(
+                compareBy(
+                    { ref -> ref.title.orEmpty().lowercase() },
+                    { ref -> ref.artist.orEmpty().lowercase() },
+                ),
+            )
+            MissingSort.Size -> sequence.sortedByDescending { ref -> ref.size }
+        }
+    }
+    val showToggle = filtered.size > MISSING_PREVIEW_LIMIT
+    val shown = if (expanded) filtered else filtered.take(MISSING_PREVIEW_LIMIT)
+    val downloadReason = when {
+        state.authRevoked -> R.string.sync_missing_reason_token
+        mirror.lowStorage -> R.string.sync_missing_reason_space
+        state.downloads.running -> R.string.sync_missing_reason_running
+        state.busy -> R.string.sync_missing_reason_busy
+        state.status?.online == false -> R.string.sync_missing_reason_offline
+        else -> null
+    }
+    val canDownloadSingle = state.configured && !state.authRevoked &&
+        !state.busy && !state.downloads.running && !mirror.lowStorage &&
+        state.status?.online != false
 
     item(key = "sync-missing-header") {
         SectionHeader(
@@ -202,8 +266,8 @@ internal fun LazyListScope.syncMissingItems(
             trailing = if (!showToggle) {
                 pluralStringResource(
                     R.plurals.sync_missing_count,
-                    missing.size,
-                    missing.size,
+                    filtered.size,
+                    filtered.size,
                 )
             } else {
                 null
@@ -227,18 +291,37 @@ internal fun LazyListScope.syncMissingItems(
             artworkCount = artworkCount,
             state = state,
             serverTracks = serverTracks,
-            serverPlaylists = serverPlaylists,
+            downloadReason = downloadReason,
             onDownloadAll = onDownloadAll,
+            onOpenStorage = onOpenStorage,
         )
     }
-    if (missing.isEmpty()) {
+    item(key = "sync-missing-controls") {
+        MissingFilterControls(
+            filter = filter,
+            onFilter = onFilterChange,
+            sort = sort,
+            onSort = onSortChange,
+            query = query,
+            onQueryChange = onQueryChange,
+        )
+    }
+    if (filtered.isEmpty()) {
+        item(key = "sync-missing-no-results") {
+            Text(
+                text = stringResource(R.string.sync_missing_no_results),
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalLetheColors.current.textSecondary,
+                modifier = Modifier
+                    .padding(horizontal = 4.dp, vertical = 12.dp)
+                    .testTag("sync-missing-no-results"),
+            )
+        }
         return
     }
     itemsIndexed(
         items = shown,
-        key = { index, ref ->
-            "sync-missing-${ref.kind.name}-${ref.hash}-${ref.trackId ?: index}"
-        },
+        key = { _, ref -> "sync-missing-${ref.key}" },
     ) { index, ref ->
         val active = state.downloads.active.firstOrNull { transfer ->
             transfer.hash == ref.hash &&
@@ -254,8 +337,26 @@ internal fun LazyListScope.syncMissingItems(
             MissingBlobRow(
                 ref = ref,
                 active = active,
+                failed = failedKeys[ref.key],
                 downloadsRunning = state.downloads.running,
                 lowStorage = mirror.lowStorage,
+                downloadEnabled = canDownloadSingle,
+                onDownload = { onDownloadRef(ref) },
+                onExclude = if (ref.kind == BlobKind.Audio && ref.trackId != null) {
+                    { onExclude(ref.trackId) }
+                } else {
+                    null
+                },
+                onOpenAlbum = if (!ref.album.isNullOrBlank() &&
+                    (!ref.albumArtist.isNullOrBlank() || !ref.artist.isNullOrBlank())
+                ) {
+                    {
+                        val albumArtist = ref.albumArtist?.takeIf { it.isNotBlank() } ?: ref.artist
+                        onOpenAlbum("$albumArtist|${ref.album}")
+                    }
+                } else {
+                    null
+                },
             )
             if (index < shown.lastIndex) {
                 HorizontalDivider(
@@ -274,8 +375,9 @@ private fun MissingSummary(
     artworkCount: Int,
     state: SyncSetupUiState,
     serverTracks: Int,
-    serverPlaylists: Int,
+    downloadReason: Int?,
     onDownloadAll: () -> Unit,
+    onOpenStorage: () -> Unit,
 ) {
     val colors = LocalLetheColors.current
     val mirror = state.mirrorStatus
@@ -287,15 +389,25 @@ private fun MissingSummary(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         if (mirror.lowStorage && missingCount > 0) {
-            Text(
-                text = stringResource(
-                    R.string.storage_low_space_note,
-                    FileSize.format(mirror.shortfallBytes),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.warning,
-                modifier = Modifier.testTag("sync-missing-blocked"),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(
+                        R.string.storage_low_space_note,
+                        FileSize.format(mirror.shortfallBytes),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.warning,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("sync-missing-blocked"),
+                )
+                TextButton(
+                    onClick = onOpenStorage,
+                    modifier = Modifier.testTag("sync-missing-storage"),
+                ) {
+                    Text(stringResource(R.string.storage_title))
+                }
+            }
         } else if (missingCount > 0) {
             val audioLabel = pluralStringResource(
                 R.plurals.sync_missing_audio_count,
@@ -375,35 +487,10 @@ private fun MissingSummary(
                 modifier = Modifier.testTag("sync-missing-comparison"),
             )
         }
-        if (serverTracks > state.libraryTracks) {
-            val notLocal = serverTracks - state.libraryTracks
-            Text(
-                text = pluralStringResource(
-                    R.plurals.sync_missing_pull_hint,
-                    notLocal,
-                    notLocal,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                modifier = Modifier.testTag("sync-missing-pull-hint"),
-            )
-        }
-        if (missingCount == 0 && serverTracks <= state.libraryTracks &&
-            (state.status?.online == true || serverTracks > 0 || serverPlaylists > 0)
-        ) {
-            Text(
-                text = stringResource(R.string.sync_missing_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                modifier = Modifier.testTag("sync-missing-empty"),
-            )
-        }
-        if (state.configured && !state.authRevoked &&
-            (missingCount > 0 || serverTracks > state.libraryTracks)
-        ) {
+        if (state.configured && !state.authRevoked && missingCount > 0) {
             Button(
                 onClick = onDownloadAll,
-                enabled = !state.busy && !state.downloads.running && !mirror.lowStorage,
+                enabled = downloadReason == null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
@@ -416,9 +503,151 @@ private fun MissingSummary(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.sync_download_all))
+                Text(stringResource(R.string.sync_download_missing))
             }
         }
+        if (downloadReason != null && missingCount > 0) {
+            Text(
+                text = stringResource(downloadReason),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .testTag("sync-download-reason"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MissingFilterControls(
+    filter: MissingFilter,
+    onFilter: (MissingFilter) -> Unit,
+    sort: MissingSort,
+    onSort: (MissingSort) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LetheTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = stringResource(R.string.sync_missing_search),
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("sync-missing-search"),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MissingFilterChip(
+                    text = stringResource(R.string.sync_missing_filter_all),
+                    selected = filter == MissingFilter.All,
+                    onClick = { onFilter(MissingFilter.All) },
+                )
+                MissingFilterChip(
+                    text = stringResource(R.string.sync_missing_filter_tracks),
+                    selected = filter == MissingFilter.Tracks,
+                    onClick = { onFilter(MissingFilter.Tracks) },
+                )
+                MissingFilterChip(
+                    text = stringResource(R.string.sync_missing_filter_covers),
+                    selected = filter == MissingFilter.Covers,
+                    onClick = { onFilter(MissingFilter.Covers) },
+                )
+                MissingFilterChip(
+                    text = stringResource(R.string.sync_missing_filter_failed),
+                    selected = filter == MissingFilter.Failed,
+                    onClick = { onFilter(MissingFilter.Failed) },
+                )
+            }
+            Box {
+                TextButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.testTag("sync-missing-sort"),
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.sync_missing_sort_label,
+                            stringResource(missingSortLabel(sort)),
+                        ),
+                    )
+                }
+                LetheDropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    MissingSort.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(missingSortLabel(option))) },
+                            onClick = {
+                                menuOpen = false
+                                onSort(option)
+                            },
+                            modifier = Modifier.testTag("sync-missing-sort-${option.name.lowercase()}"),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun missingSortLabel(sort: MissingSort): Int = when (sort) {
+    MissingSort.Default -> R.string.sync_missing_sort_default
+    MissingSort.Title -> R.string.sync_missing_sort_title
+    MissingSort.Size -> R.string.sync_missing_sort_size
+}
+
+@Composable
+private fun MissingFilterChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+    val shape = RoundedCornerShape(6.dp)
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .then(
+                if (selected) {
+                    Modifier.background(colors.primary, shape)
+                } else {
+                    Modifier.glassTint(shape, showBorder = true)
+                },
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) colors.onPrimary else colors.textSecondary,
+        )
     }
 }
 
@@ -426,22 +655,30 @@ private fun MissingSummary(
 private fun MissingBlobRow(
     ref: BlobRef,
     active: ActiveTransfer?,
+    failed: TransferFailure?,
     downloadsRunning: Boolean,
     lowStorage: Boolean,
+    downloadEnabled: Boolean,
+    onDownload: () -> Unit,
+    onExclude: (() -> Unit)?,
+    onOpenAlbum: (() -> Unit)?,
 ) {
     val colors = LocalLetheColors.current
+    var menuOpen by remember { mutableStateOf(false) }
     val stateText = when {
         active != null && active.bytesTotal > 0 -> stringResource(
             R.string.sync_missing_state_downloading,
             ((active.bytesDone * 100) / active.bytesTotal).toInt().coerceIn(0, 100),
         )
         active != null -> stringResource(R.string.sync_missing_state_starting)
+        failed != null -> stringResource(R.string.sync_missing_state_failed)
         downloadsRunning -> stringResource(R.string.sync_missing_state_queued)
         lowStorage -> stringResource(R.string.sync_missing_state_blocked)
         else -> stringResource(R.string.sync_missing_state_waiting)
     }
     val stateColor = when {
         active != null -> colors.primary
+        failed != null -> colors.error
         lowStorage && !downloadsRunning -> colors.warning
         else -> colors.textSecondary
     }
@@ -472,7 +709,7 @@ private fun MissingBlobRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -490,7 +727,11 @@ private fun MissingBlobRow(
                     },
                 ),
                 contentDescription = null,
-                tint = if (active != null) colors.primary else colors.textSecondary,
+                tint = when {
+                    active != null -> colors.primary
+                    failed != null -> colors.error
+                    else -> colors.textSecondary
+                },
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -529,6 +770,16 @@ private fun MissingBlobRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (failed != null) {
+                Text(
+                    text = failed.error.toSetupError().message(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("sync-missing-error"),
+                )
+            }
             if (active != null) {
                 if (fraction != null) {
                     LinearProgressIndicator(
@@ -550,6 +801,56 @@ private fun MissingBlobRow(
                         trackColor = colors.surface3,
                     )
                 }
+            }
+        }
+        IconButton(
+            onClick = { menuOpen = true },
+            modifier = Modifier.testTag("sync-missing-more-${ref.hash.take(8)}"),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more),
+                contentDescription = stringResource(R.string.sync_missing_actions),
+                tint = colors.textSecondary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        LetheDropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sync_missing_download_one)) },
+                enabled = downloadEnabled,
+                onClick = {
+                    menuOpen = false
+                    onDownload()
+                },
+                modifier = Modifier.testTag("sync-missing-download-${ref.hash.take(8)}"),
+            )
+            if (onOpenAlbum != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sync_missing_open_album)) },
+                    onClick = {
+                        menuOpen = false
+                        onOpenAlbum()
+                    },
+                    modifier = Modifier.testTag("sync-missing-album-${ref.hash.take(8)}"),
+                )
+            }
+            if (onExclude != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.sync_missing_exclude),
+                            color = colors.error,
+                        )
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onExclude()
+                    },
+                    modifier = Modifier.testTag("sync-missing-exclude-${ref.hash.take(8)}"),
+                )
             }
         }
     }

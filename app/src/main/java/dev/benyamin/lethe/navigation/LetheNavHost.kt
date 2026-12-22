@@ -103,6 +103,9 @@ private fun syncSetupActions(
     onOpenNetwork: () -> Unit,
     onOpenConflicts: () -> Unit,
     onOpenConflict: (String) -> Unit,
+    onOpenStorage: () -> Unit,
+    onOpenExclusions: () -> Unit,
+    onOpenAlbum: (String) -> Unit,
     onBack: () -> Unit = {},
 ): SyncSetupActions = SyncSetupActions(
     back = onBack,
@@ -119,6 +122,16 @@ private fun syncSetupActions(
     dismissInsecureHttp = viewModel::dismissInsecureHttp,
     syncNow = viewModel::syncNow,
     downloadAll = viewModel::downloadAll,
+    downloadRef = viewModel::downloadRef,
+    cancelSync = viewModel::cancelSync,
+    pauseDownloads = viewModel::pauseDownloads,
+    refresh = viewModel::refresh,
+    discardChanges = viewModel::discardChanges,
+    excludeTrack = viewModel::excludeTrack,
+    restoreExclusions = viewModel::restoreExclusions,
+    openStorage = onOpenStorage,
+    openExclusions = onOpenExclusions,
+    openAlbum = onOpenAlbum,
     openNetwork = onOpenNetwork,
     openConflicts = onOpenConflicts,
     openConflict = onOpenConflict,
@@ -231,6 +244,19 @@ fun LetheNavHost(
                         navController.navigate(Destination.ConflictDetail(id).route) {
                             launchSingleTop = true
                         }
+                    },
+                    onOpenStorage = {
+                        navController.navigate(Destination.Storage.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenExclusions = {
+                        navController.navigate(Destination.Exclusions.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenAlbum = { key ->
+                        navController.navigate(Destination.Album(key).route)
                     },
                 ),
             )
@@ -550,6 +576,19 @@ fun LetheNavHost(
                         navController.navigate(Destination.ConflictDetail(id).route) {
                             launchSingleTop = true
                         }
+                    },
+                    onOpenStorage = {
+                        navController.navigate(Destination.Storage.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenExclusions = {
+                        navController.navigate(Destination.Exclusions.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenAlbum = { key ->
+                        navController.navigate(Destination.Album(key).route)
                     },
                     onBack = { navController.popBackStack() },
                 ),

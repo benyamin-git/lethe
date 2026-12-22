@@ -61,11 +61,13 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   survives the app being closed; per-file upload/download activity and the
   missing-blob plan stay in memory and feed the server page's live indicators.
   Only the transfers holding a download permit are marked active, so a large
-  mirror does not queue hundreds of live rows. The Library Server tab exposes
-  the server dashboard, missing-file counts split into tracks and covers,
-  on-device vs total library track counts and a Download all action. The track
-  payload carries the favourite flag, so it follows the same revision rules and
-  appears in the conflict inbox.
+  mirror does not queue hundreds of live rows. The Library Server tab exposes a
+  health card with refresh and a contextual action, a library/storage breakdown
+  (server, library, on-device, excluded, pending uploads and missing files), a
+  filterable missing-file list with per-row retry/exclude/album actions, live
+  sync/download controls and a collapsible connection editor with unsaved-change
+  handling. The track payload carries the favourite flag, so it follows the
+  same revision rules and appears in the conflict inbox.
 - `playback/` wraps Media3 ExoPlayer and a `MediaSessionService`; the queue,
   position, shuffle and repeat state survive process death. Bottom destinations
   are Library, Queue, Playing (the Now Playing page), Stats and Settings (Now

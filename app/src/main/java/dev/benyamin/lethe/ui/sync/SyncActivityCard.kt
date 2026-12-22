@@ -27,10 +27,190 @@ import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.ActiveTransfer
 import dev.benyamin.lethe.data.sync.BlobKind
 import dev.benyamin.lethe.data.sync.TransferActivity
+import dev.benyamin.lethe.data.sync.TransferFailure
+import dev.benyamin.lethe.ui.components.OutlinedButton
+import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.glassPanel
 import dev.benyamin.lethe.util.FileSize
+
+/** Live sync/download activity with pause, cancel and retry controls. */
+@Composable
+fun SyncActivitySection(
+    state: SyncSetupUiState,
+    onCancelSync: () -> Unit,
+    onPauseDownloads: () -> Unit,
+    onRetryFailedUploads: () -> Unit,
+    onRetryFailedDownloads: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val progress = state.progress
+    val uploads = state.uploads
+    val downloads = state.downloads
+    val syncRunning = progress.running || uploads.running
+    val downloadsRunning = downloads.running
+    val downloadSummary = !downloadsRunning &&
+        (downloads.filesDone > 0 || downloads.filesFailed > 0)
+    val uploadFailures = uploads.failed.isNotEmpty()
+    if (!syncRunning && !downloadsRunning && !downloadSummary && !uploadFailures) {
+        return
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        SectionHeader(title = stringResource(R.string.sync_activity_section))
+        Column(
+            modifier = Modifier.padding(top = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (syncRunning) {
+                SyncProgressCard(progress = progress, uploads = uploads)
+            }
+            if (downloadsRunning) {
+                SyncDownloadCard(activity = downloads)
+            }
+            if (downloadSummary) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glassPanel(RoundedCornerShape(12.dp))
+                        .padding(14.dp)
+                        .testTag("sync-download-summary"),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.sync_activity_last_download,
+                            downloads.filesDone,
+                            downloads.filesFailed,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalLetheColors.current.onSurface,
+                    )
+                }
+            }
+            if (uploadFailures) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glassPanel(RoundedCornerShape(12.dp))
+                        .padding(14.dp)
+                        .testTag("sync-upload-failures"),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.sync_activity_failed_uploads),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = LocalLetheColors.current.onSurface,
+                    )
+                    uploads.failed.take(5).forEach { failure ->
+                        TransferFailureRow(failure)
+                    }
+                }
+            }
+            if (progress.running || downloadsRunning || uploadFailures || downloads.failed.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (progress.running) {
+                        OutlinedButton(
+                            onClick = onCancelSync,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("sync-cancel-sync"),
+                        ) {
+                            Text(stringResource(R.string.sync_activity_cancel_sync))
+                        }
+                    }
+                    if (downloadsRunning) {
+                        OutlinedButton(
+                            onClick = onPauseDownloads,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("sync-pause-downloads"),
+                        ) {
+                            Text(stringResource(R.string.sync_activity_pause_downloads))
+                        }
+                    }
+                    if (uploadFailures) {
+                        OutlinedButton(
+                            onClick = onRetryFailedUploads,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("sync-retry-uploads"),
+                        ) {
+                            Text(stringResource(R.string.sync_activity_retry_failed))
+                        }
+                    }
+                    if (!downloadsRunning && downloads.failed.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = onRetryFailedDownloads,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("sync-retry-downloads"),
+                        ) {
+                            Text(stringResource(R.string.sync_activity_retry_failed))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransferFailureRow(
+    failure: TransferFailure,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+    val title = if (failure.kind == BlobKind.Audio) {
+        failure.title.ifBlank { stringResource(R.string.sync_transfer_audio) }
+    } else {
+        stringResource(R.string.sync_transfer_artwork)
+    }
+    val subtitle = if (failure.kind == BlobKind.Audio) {
+        metaLine(failure.artist, failure.album)
+    } else {
+        metaLine(failure.title, failure.artist, failure.album)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("failed-transfer-${failure.hash.take(8)}"),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            text = failure.error.toSetupError().message(),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.error,
+        )
+    }
+}
 
 /** Live mirror downloads with per-file progress. */
 @Composable

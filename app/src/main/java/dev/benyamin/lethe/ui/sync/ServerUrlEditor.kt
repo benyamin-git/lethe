@@ -1,5 +1,7 @@
 package dev.benyamin.lethe.ui.sync
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -122,6 +125,7 @@ fun ServerUrlRow(
     showDivider: Boolean,
 ) {
     val colors = LocalLetheColors.current
+    val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -183,6 +187,15 @@ fun ServerUrlRow(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
             ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sync_url_copy)) },
+                    onClick = {
+                        menuOpen = false
+                        context.getSystemService(ClipboardManager::class.java)
+                            ?.setPrimaryClip(ClipData.newPlainText("server_url", entry.url))
+                    },
+                    modifier = Modifier.testTag("sync-url-copy-$index"),
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.sync_url_move_up)) },
                     enabled = index > 0,

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import dev.benyamin.lethe.ui.components.LetheTextField
+import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.TextButton
 import dev.benyamin.lethe.ui.components.OutlinedButton
 import dev.benyamin.lethe.ui.components.Button
@@ -65,7 +66,9 @@ import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.util.definesPermission
 import dev.benyamin.lethe.ui.components.ChromeScreen
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.style.TextOverflow
 import dev.benyamin.lethe.ui.theme.glassField
+import dev.benyamin.lethe.ui.theme.glassPanel
 
 private enum class SyncDialog { None, ServerName, DeviceName, Token, Url, InsecureHttp }
 
@@ -133,6 +136,10 @@ fun SyncServerContent(
     val colors = LocalLetheColors.current
     var dialog by remember { mutableStateOf(SyncDialog.None) }
     var missingExpanded by rememberSaveable { mutableStateOf(false) }
+    var missingFilter by rememberSaveable { mutableStateOf(MissingFilter.All) }
+    var missingSort by rememberSaveable { mutableStateOf(MissingSort.Default) }
+    var missingQuery by rememberSaveable { mutableStateOf("") }
+    var connectionExpanded by rememberSaveable { mutableStateOf(!state.configured) }
     val context = LocalContext.current
     var pendingNetworkAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var localNetworkDenied by remember { mutableStateOf(false) }
@@ -169,6 +176,8 @@ fun SyncServerContent(
         save = { withLocalNetworkAccess(actions.save) },
         syncNow = { withLocalNetworkAccess(actions.syncNow) },
         downloadAll = { withLocalNetworkAccess(actions.downloadAll) },
+        downloadRef = { ref -> withLocalNetworkAccess { actions.downloadRef(ref) } },
+        refresh = { withLocalNetworkAccess(actions.refresh) },
     )
 
     if (dialog == SyncDialog.ServerName) {
@@ -283,192 +292,346 @@ fun SyncServerContent(
                 bottom = 24.dp,
             ),
         ) {
-        item(key = "status") {
-            SyncStatusCard(state = state)
-        }
-
-        if (state.progress.running) {
-            item(key = "progress") {
-                SyncProgressCard(
-                    progress = state.progress,
-                    modifier = Modifier.padding(top = 8.dp),
-                    uploads = state.uploads,
+            item(key = "status") {
+                SyncStatusCard(
+                    state = state,
+                    onSyncNow = resolvedActions.syncNow,
+                    onRefresh = resolvedActions.refresh,
+                    onReplaceToken = {
+                        connectionExpanded = true
+                        dialog = SyncDialog.Token
+                    },
+                    onDownloadMissing = resolvedActions.downloadAll,
                 )
             }
-        }
 
-        if (state.downloads.running) {
-            item(key = "downloads") {
-                SyncDownloadCard(
-                    activity = state.downloads,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-        }
-
-        if (state.configured && state.conflicts.isNotEmpty()) {
-            item(key = "conflicts") {
-                SyncConflictsSection(
-                    conflicts = state.conflicts,
-                    onReviewAll = actions.openConflicts,
-                    onOpen = actions.openConflict,
-                )
-            }
-        }
-
-        if (state.configured && !state.authRevoked &&
-            (state.missing.isNotEmpty() || state.libraryTracks > 0 ||
-                state.status?.online == true)
-        ) {
-            syncMissingItems(
-                state = state,
-                expanded = missingExpanded,
-                onToggleExpanded = { missingExpanded = !missingExpanded },
-                onDownloadAll = resolvedActions.downloadAll,
-            )
-        }
-
-        item(key = "server-section") {
-            SettingsSection(title = stringResource(R.string.sync_section_server)) {
-                SettingsRow(
-                    title = state.serverName.ifBlank {
-                        stringResource(R.string.sync_server_default)
-                    },
-                    subtitle = stringResource(R.string.sync_server_note),
-                    showDivider = false,
-                    modifier = Modifier.testTag("sync-server"),
-                    trailing = {
-                        TextButton(
-                            onClick = { dialog = SyncDialog.ServerName },
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("sync-server-rename"),
-                        ) {
-                            Text(stringResource(R.string.sync_server_rename))
-                        }
-                    },
-                )
-                SettingsRow(
-                    title = stringResource(R.string.sync_token),
-                    subtitle = state.tokenMasked.ifBlank {
-                        stringResource(R.string.sync_token_missing)
-                    },
-                    modifier = Modifier.testTag("sync-token"),
-                    trailing = {
-                        TextButton(
-                            onClick = { dialog = SyncDialog.Token },
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("sync-token-action"),
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (state.tokenMasked.isBlank()) {
-                                        R.string.sync_token_add
-                                    } else {
-                                        R.string.sync_token_replace
-                                    },
-                                ),
-                            )
-                        }
-                    },
-                )
-                SettingsRow(
-                    title = stringResource(R.string.sync_device),
-                    subtitle = state.deviceName,
-                    modifier = Modifier.testTag("sync-device"),
-                    trailing = {
-                        TextButton(
-                            onClick = { dialog = SyncDialog.DeviceName },
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("sync-device-rename"),
-                        ) {
-                            Text(stringResource(R.string.sync_server_rename))
-                        }
-                    },
-                )
-                SettingsRow(
-                    title = stringResource(R.string.sync_network),
-                    subtitle = stringResource(R.string.sync_network_note),
-                    modifier = Modifier.testTag("sync-network"),
-                    interaction = Modifier.clickable(
-                        role = Role.Button,
-                        onClick = actions.openNetwork,
-                    ),
-                    trailing = {
-                        SettingsValue(stringResource(R.string.sync_network_manage))
-                    },
-                )
-            }
-        }
-
-        item(key = "urls") {
-            SettingsSection(title = stringResource(R.string.sync_urls)) {
-                Text(
-                    text = stringResource(R.string.sync_urls_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                )
-                if (state.urls.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.sync_urls_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            if (state.configured && state.hasUnsavedChanges) {
+                item(key = "unsaved") {
+                    SyncUnsavedChangesBar(
+                        onSave = resolvedActions.save,
+                        onDiscard = resolvedActions.discardChanges,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
-                } else {
-                    state.urls.forEachIndexed { index, entry ->
-                        ServerUrlRow(
-                            entry = entry,
-                            index = index,
-                            count = state.urls.size,
-                            onMoveUp = { actions.moveUrlUp(entry.url) },
-                            onMoveDown = { actions.moveUrlDown(entry.url) },
-                            onRemove = { actions.removeUrl(entry.url) },
-                            showDivider = index > 0,
+                }
+            }
+
+            state.error?.let { error ->
+                item(key = "error") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp, end = 4.dp, top = 8.dp),
+                    ) {
+                        Text(
+                            text = error.message(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.error,
+                            modifier = Modifier.testTag("sync-error"),
+                        )
+                        if (error is SyncSetupError.TransfersBlocked) {
+                            TextButton(
+                                onClick = actions.openNetwork,
+                                modifier = Modifier.testTag("sync-error-network"),
+                            ) {
+                                Text(stringResource(R.string.sync_open_network))
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (state.configured && !state.authRevoked && state.conflicts.isNotEmpty()) {
+                item(key = "conflicts") {
+                    SyncConflictsSection(
+                        conflicts = state.conflicts,
+                        onReviewAll = actions.openConflicts,
+                        onOpen = actions.openConflict,
+                    )
+                }
+            }
+
+            val showActivity = state.progress.running || state.uploads.running ||
+                state.downloads.running ||
+                state.downloads.filesDone > 0 || state.downloads.filesFailed > 0 ||
+                state.downloads.failed.isNotEmpty() || state.uploads.failed.isNotEmpty() ||
+                state.uploads.filesFailed > 0
+            if (showActivity) {
+                item(key = "activity") {
+                    SyncActivitySection(
+                        state = state,
+                        onCancelSync = resolvedActions.cancelSync,
+                        onPauseDownloads = resolvedActions.pauseDownloads,
+                        onRetryFailedUploads = resolvedActions.syncNow,
+                        onRetryFailedDownloads = resolvedActions.downloadAll,
+                    )
+                }
+            }
+
+            if (state.configured || state.libraryTracks > 0) {
+                item(key = "library") {
+                    SyncLibraryStorageSection(
+                        state = state,
+                        onOpenStorage = resolvedActions.openStorage,
+                        onOpenExclusions = resolvedActions.openExclusions,
+                        onRestoreExclusions = resolvedActions.restoreExclusions,
+                        onSyncNow = resolvedActions.syncNow,
+                    )
+                }
+            }
+
+            if (state.configured && !state.authRevoked && state.missing.isNotEmpty()) {
+                syncMissingItems(
+                    state = state,
+                    expanded = missingExpanded,
+                    filter = missingFilter,
+                    sort = missingSort,
+                    query = missingQuery,
+                    onToggleExpanded = { missingExpanded = !missingExpanded },
+                    onFilterChange = { missingFilter = it },
+                    onSortChange = { missingSort = it },
+                    onQueryChange = { missingQuery = it },
+                    onDownloadAll = resolvedActions.downloadAll,
+                    onDownloadRef = resolvedActions.downloadRef,
+                    onExclude = resolvedActions.excludeTrack,
+                    onOpenAlbum = resolvedActions.openAlbum,
+                    onOpenStorage = resolvedActions.openStorage,
+                )
+            }
+
+            item(key = "connection-header") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SectionHeader(
+                        title = stringResource(R.string.sync_connection_section),
+                        actionLabel = stringResource(
+                            if (connectionExpanded) {
+                                R.string.sync_connection_hide
+                            } else {
+                                R.string.sync_connection_edit
+                            },
+                        ),
+                        actionTag = "sync-connection-toggle",
+                        onAction = { connectionExpanded = !connectionExpanded },
+                    )
+                    if (!connectionExpanded && state.configured) {
+                        val activeUrl = state.urls.firstOrNull { entry -> entry.lastWorking }?.url
+                            ?: state.urls.firstOrNull()?.url
+                        val summary = if (activeUrl != null) {
+                            stringResource(
+                                R.string.sync_connection_summary,
+                                state.serverName.ifBlank {
+                                    stringResource(R.string.sync_server_default)
+                                },
+                                activeUrl,
+                            )
+                        } else {
+                            state.serverName.ifBlank {
+                                stringResource(R.string.sync_server_default)
+                            }
+                        }
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .padding(start = 4.dp, top = 4.dp)
+                                .testTag("sync-connection-summary"),
                         )
                     }
                 }
             }
-        }
 
-        item(key = "add-url") {
-            AddUrlRow(
-                onClick = { dialog = SyncDialog.Url },
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
+            if (connectionExpanded) {
+                item(key = "server-section") {
+                    SettingsSection(
+                        title = stringResource(R.string.sync_section_server),
+                        titleTopPadding = 8.dp,
+                    ) {
+                        SettingsRow(
+                            title = state.serverName.ifBlank {
+                                stringResource(R.string.sync_server_default)
+                            },
+                            subtitle = stringResource(R.string.sync_server_note),
+                            showDivider = false,
+                            modifier = Modifier.testTag("sync-server"),
+                            trailing = {
+                                TextButton(
+                                    onClick = { dialog = SyncDialog.ServerName },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("sync-server-rename"),
+                                ) {
+                                    Text(stringResource(R.string.sync_server_rename))
+                                }
+                            },
+                        )
+                        SettingsRow(
+                            title = stringResource(R.string.sync_token),
+                            subtitle = state.tokenMasked.ifBlank {
+                                stringResource(R.string.sync_token_missing)
+                            },
+                            modifier = Modifier.testTag("sync-token"),
+                            trailing = {
+                                TextButton(
+                                    onClick = { dialog = SyncDialog.Token },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("sync-token-action"),
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (state.tokenMasked.isBlank()) {
+                                                R.string.sync_token_add
+                                            } else {
+                                                R.string.sync_token_replace
+                                            },
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                        SettingsRow(
+                            title = stringResource(R.string.sync_device),
+                            subtitle = state.deviceName,
+                            modifier = Modifier.testTag("sync-device"),
+                            trailing = {
+                                TextButton(
+                                    onClick = { dialog = SyncDialog.DeviceName },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("sync-device-rename"),
+                                ) {
+                                    Text(stringResource(R.string.sync_server_rename))
+                                }
+                            },
+                        )
+                        SettingsRow(
+                            title = stringResource(R.string.sync_network),
+                            subtitle = stringResource(R.string.sync_network_note),
+                            modifier = Modifier.testTag("sync-network"),
+                            interaction = Modifier.clickable(
+                                role = Role.Button,
+                                onClick = actions.openNetwork,
+                            ),
+                            trailing = {
+                                SettingsValue(stringResource(R.string.sync_network_manage))
+                            },
+                        )
+                    }
+                }
 
-        if (state.insecureHttp) {
-            item(key = "insecure") {
-                Row(
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SyncChip(
-                        text = stringResource(R.string.sync_insecure_chip),
-                        color = colors.warning,
-                        modifier = Modifier.testTag("sync-insecure-chip"),
+                item(key = "urls") {
+                    SettingsSection(title = stringResource(R.string.sync_urls)) {
+                        Text(
+                            text = stringResource(R.string.sync_urls_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                        if (state.urls.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.sync_urls_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            )
+                        } else {
+                            state.urls.forEachIndexed { index, entry ->
+                                ServerUrlRow(
+                                    entry = entry,
+                                    index = index,
+                                    count = state.urls.size,
+                                    onMoveUp = { actions.moveUrlUp(entry.url) },
+                                    onMoveDown = { actions.moveUrlDown(entry.url) },
+                                    onRemove = { actions.removeUrl(entry.url) },
+                                    showDivider = index > 0,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item(key = "add-url") {
+                    AddUrlRow(
+                        onClick = { dialog = SyncDialog.Url },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+
+                if (state.insecureHttp) {
+                    item(key = "insecure") {
+                        Row(
+                            modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SyncChip(
+                                text = stringResource(R.string.sync_insecure_chip),
+                                color = colors.warning,
+                                modifier = Modifier.testTag("sync-insecure-chip"),
+                            )
+                        }
+                    }
+                }
+
+                item(key = "actions") {
+                    SyncActions(
+                        state = state,
+                        actions = resolvedActions,
                     )
                 }
             }
         }
+    }
+}
 
-        item(key = "actions") {
-            SyncActions(
-                state = state,
-                actions = resolvedActions,
-            )
-        }
-
-        state.error?.let { error ->
-            item(key = "error") {
-                Text(
-                    text = error.message(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.error,
-                    modifier = Modifier
-                        .padding(top = 4.dp)
-                        .testTag("sync-error"),
-                )
+@Composable
+private fun SyncUnsavedChangesBar(
+    onSave: () -> Unit,
+    onDiscard: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassPanel(RoundedCornerShape(12.dp))
+            .padding(14.dp)
+            .testTag("sync-unsaved"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.sync_unsaved_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.sync_unsaved_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = onDiscard,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("sync-unsaved-discard"),
+            ) {
+                Text(stringResource(R.string.sync_discard))
             }
-        }
+            Button(
+                onClick = onSave,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("sync-unsaved-save"),
+            ) {
+                Text(stringResource(R.string.sync_save_changes))
+            }
         }
     }
 }
@@ -557,50 +720,26 @@ private fun SyncActions(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.configured) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            OutlinedButton(
+                onClick = actions.testConnection,
+                enabled = !state.testing && !state.busy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("sync-test-connection"),
             ) {
-                Button(
-                    onClick = actions.syncNow,
-                    enabled = !state.busy && !state.authRevoked,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("sync-sync-now"),
-                ) {
-                    if (state.busy) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.sync_syncing))
-                    } else {
-                        Text(stringResource(R.string.sync_sync_now))
-                    }
-                }
-                OutlinedButton(
-                    onClick = actions.testConnection,
-                    enabled = !state.testing && !state.busy,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("sync-test-connection"),
-                ) {
-                    if (state.testing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.sync_testing))
-                    } else {
-                        Text(stringResource(R.string.sync_test))
-                    }
+                if (state.testing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.sync_testing))
+                } else {
+                    Text(stringResource(R.string.sync_test))
                 }
             }
-            OutlinedButton(
+            Button(
                 onClick = actions.save,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -742,7 +881,7 @@ private fun TokenDialog(
 }
 
 @Composable
-private fun SyncSetupError.message(): String = when (this) {
+internal fun SyncSetupError.message(): String = when (this) {
     SyncSetupError.NoServerUrl -> stringResource(R.string.sync_error_no_urls)
     SyncSetupError.InvalidUrl -> stringResource(R.string.sync_error_invalid_url)
     SyncSetupError.TokenRequired -> stringResource(R.string.sync_error_token)

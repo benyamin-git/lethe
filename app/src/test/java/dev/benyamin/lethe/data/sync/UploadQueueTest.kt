@@ -95,6 +95,7 @@ class UploadQueueTest {
         assertEquals(listOf(hash('a'), hash('b')), uploaded)
         assertEquals(setOf(hash('a')), result.blocked)
         assertEquals(setOf(hash('b')), result.uploaded)
+        assertEquals(setOf(hash('a')), queue.transfers.value.failed.map { it.hash }.toSet())
     }
 
     @Test

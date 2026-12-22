@@ -112,12 +112,18 @@ object SyncModule {
     @Provides
     @Singleton
     fun provideMirrorTrigger(scheduler: MirrorScheduler): MirrorTrigger =
-        MirrorTrigger { scheduler.enqueue() }
+        object : MirrorTrigger {
+            override fun request() = scheduler.enqueue()
+            override fun cancel() = scheduler.cancel()
+        }
 
     @Provides
     @Singleton
     fun provideSyncTrigger(scheduler: SyncScheduler): SyncTrigger =
-        SyncTrigger { foreground -> scheduler.syncNow(foreground) }
+        object : SyncTrigger {
+            override fun request(foreground: Boolean) = scheduler.syncNow(foreground)
+            override fun cancel() = scheduler.cancelNow()
+        }
 
     @Provides
     @Singleton

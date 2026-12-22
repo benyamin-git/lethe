@@ -272,6 +272,21 @@ class UploadQueue @Inject constructor(
                         stopped = result.error == SyncError.Offline ||
                             result.error == SyncError.TokenRevoked
                         finishActive(item.hash, 0L, success = false)
+                        val failure = TransferFailure(
+                            key = "${item.kind.name}:${item.hash}:${item.trackId}",
+                            hash = item.hash,
+                            kind = item.kind,
+                            title = item.title,
+                            artist = item.artist,
+                            album = item.album,
+                            trackId = item.trackId,
+                            error = result.error,
+                        )
+                        _transfers.update { current ->
+                            current.copy(
+                                failed = current.failed.filterNot { it.key == failure.key } + failure,
+                            )
+                        }
                     }
                 }
                 filesDone++

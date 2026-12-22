@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,7 +19,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,20 +35,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.benyamin.lethe.R
 import dev.benyamin.lethe.data.sync.SyncOutcome
+import dev.benyamin.lethe.ui.components.Button
+import dev.benyamin.lethe.ui.components.OutlinedButton
 import dev.benyamin.lethe.ui.components.metaLine
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import dev.benyamin.lethe.ui.theme.glassPanel
 import dev.benyamin.lethe.ui.theme.glassTint
 import dev.benyamin.lethe.util.FileSize
+import kotlinx.coroutines.delay
 
 /**
- * Overview of the configured server: reachability, last sync, device count,
- * storage use, and the open conflict count. The grouped rows below the card
- * are edited in [SyncSetupScreen].
+ * Overview of the configured server: reachability, last sync, active URL,
+ * last check, storage use and the open conflict count. The grouped rows below
+ * the card are edited in [SyncSetupScreen].
  */
 @Composable
 fun SyncStatusCard(
     state: SyncSetupUiState,
+    onSyncNow: () -> Unit = {},
+    onRefresh: () -> Unit = {},
+    onReplaceToken: () -> Unit = {},
+    onDownloadMissing: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLetheColors.current
@@ -56,6 +68,29 @@ fun SyncStatusCard(
         quotaBytes = null,
         conflictCount = 0,
     )
+    val now = rememberNow()
+    val activeUrl = state.urls.firstOrNull { entry -> entry.lastWorking }?.url
+        ?: state.urls.firstOrNull()?.url
+    val primaryLabel = when {
+        state.authRevoked -> R.string.sync_health_replace_token
+        !state.configured -> null
+        status.online != true -> R.string.sync_health_retry
+        state.missing.isNotEmpty() && state.pendingChanges == 0 &&
+            status.serverTracks <= state.libraryTracks -> R.string.sync_health_download_missing
+        else -> R.string.sync_sync_now
+    }
+    val primaryAction: () -> Unit = when {
+        state.authRevoked -> onReplaceToken
+        status.online != true -> onRefresh
+        state.missing.isNotEmpty() && state.pendingChanges == 0 &&
+            status.serverTracks <= state.libraryTracks -> onDownloadMissing
+        else -> onSyncNow
+    }
+    val primaryEnabled = when {
+        state.authRevoked -> true
+        primaryLabel == R.string.sync_health_retry -> !state.refreshing
+        else -> !state.busy && !state.downloads.running && !state.refreshing
+    }
 
     Column(
         modifier = modifier
@@ -102,7 +137,7 @@ fun SyncStatusCard(
                         stringResource(R.string.sync_status_token_rejected_body)
                     } else {
                         metaLine(
-                            lastSyncLabel(status.lastSyncAt),
+                            lastSyncLabel(status.lastSyncAt, now),
                             pluralStringResource(
                                 R.plurals.sync_device_count,
                                 status.deviceCount,
@@ -114,6 +149,24 @@ fun SyncStatusCard(
                     color = colors.textSecondary,
                     modifier = Modifier.testTag("sync-status-subtitle"),
                 )
+                if (state.configured && activeUrl != null) {
+                    Text(
+                        text = stringResource(R.string.sync_health_using_url, activeUrl),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("sync-active-url"),
+                    )
+                }
+                if (state.configured) {
+                    Text(
+                        text = lastCheckedLabel(state.lastCheckedAt, now),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier.testTag("sync-last-checked"),
+                    )
+                }
                 if (state.configured && !state.authRevoked) {
                     when (state.progress.outcome) {
                         SyncOutcome.Partial -> Text(
@@ -130,6 +183,51 @@ fun SyncStatusCard(
                         )
                         SyncOutcome.None, SyncOutcome.Success -> Unit
                     }
+                }
+            }
+        }
+
+        if (state.configured) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (primaryLabel != null) {
+                    val label = primaryLabel
+                    Button(
+                        onClick = primaryAction,
+                        enabled = primaryEnabled,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag(
+                                if (label == R.string.sync_sync_now) {
+                                    "sync-sync-now"
+                                } else {
+                                    "sync-health-action"
+                                },
+                            ),
+                    ) {
+                        Text(stringResource(label))
+                    }
+                }
+                OutlinedButton(
+                    onClick = onRefresh,
+                    enabled = !state.refreshing,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("sync-refresh"),
+                ) {
+                    Text(
+                        stringResource(
+                            if (state.refreshing) {
+                                R.string.sync_health_refreshing
+                            } else {
+                                R.string.sync_health_refresh
+                            },
+                        ),
+                    )
                 }
             }
         }
@@ -173,6 +271,18 @@ fun SyncStatusCard(
 }
 
 @Composable
+private fun rememberNow(): Long {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            now = System.currentTimeMillis()
+        }
+    }
+    return now
+}
+
+@Composable
 private fun StatusStat(
     label: String,
     value: String,
@@ -196,11 +306,10 @@ private fun StatusStat(
 }
 
 @Composable
-private fun lastSyncLabel(lastSyncAt: Long?): String {
+private fun lastSyncLabel(lastSyncAt: Long?, now: Long): String {
     if (lastSyncAt == null) {
         return stringResource(R.string.sync_status_last_sync_never)
     }
-    val now = remember(lastSyncAt) { System.currentTimeMillis() }
     val relative = DateUtils.getRelativeTimeSpanString(
         lastSyncAt,
         now,
@@ -208,6 +317,20 @@ private fun lastSyncLabel(lastSyncAt: Long?): String {
         DateUtils.FORMAT_ABBREV_RELATIVE,
     ).toString()
     return stringResource(R.string.sync_status_last_sync, relative)
+}
+
+@Composable
+private fun lastCheckedLabel(lastCheckedAt: Long?, now: Long): String {
+    if (lastCheckedAt == null) {
+        return stringResource(R.string.sync_health_checked_never)
+    }
+    val relative = DateUtils.getRelativeTimeSpanString(
+        lastCheckedAt,
+        now,
+        DateUtils.MINUTE_IN_MILLIS,
+        DateUtils.FORMAT_ABBREV_RELATIVE,
+    ).toString()
+    return stringResource(R.string.sync_health_last_checked, relative)
 }
 
 @Composable

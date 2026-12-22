@@ -21,7 +21,10 @@ data class BlobRef(
     val title: String? = null,
     val artist: String? = null,
     val album: String? = null,
-)
+    val albumArtist: String? = null,
+) {
+    val key: String get() = "${kind.name}:$hash:${trackId.orEmpty()}"
+}
 
 /**
  * Everything the server knows about that is absent on this device. The safety
@@ -54,6 +57,9 @@ data class MirrorDownloadResult(
 /** Asks for a mirror pass without exposing WorkManager to the sync engine. */
 fun interface MirrorTrigger {
     fun request()
+
+    /** Stops the running mirror pass; a later request resumes from saved state. */
+    fun cancel() {}
 }
 
 /** The download half of [BlobTransferClient], kept small for queue tests. */

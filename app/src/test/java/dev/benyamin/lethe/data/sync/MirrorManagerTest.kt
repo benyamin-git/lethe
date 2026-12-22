@@ -158,6 +158,65 @@ class MirrorManagerTest {
         assertTrue(plan.missing.isEmpty())
         assertEquals(0, plan.bytesNeeded)
         assertTrue(plan.canProceed)
+        assertEquals(
+            storage.fileFor(track.relativePath).absolutePath,
+            trackDao.getById("track-1")!!.filePath,
+        )
+    }
+
+    @Test
+    fun aFinishedFileLeavesTheMissingListDuringThePass() = runBlocking {
+        trackDao.upsert(
+            trackEntity(id = "track-1").copy(
+                blobHash = HASH_A,
+                fileSize = 4,
+                artworkHash = null,
+                filePath = "",
+                relativePath = "Root/one.flac",
+            ),
+        )
+        trackDao.upsert(
+            trackEntity(id = "track-2").copy(
+                blobHash = HASH_B,
+                fileSize = 4,
+                artworkHash = null,
+                filePath = "",
+                relativePath = "Root/two.flac",
+            ),
+        )
+        val slowStarted = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val live = MirrorManager(
+            trackDao = trackDao,
+            exclusionDao = exclusions,
+            storage = storage,
+            preflight = StoragePreflight(FreeSpace { freeBytes }),
+            downloadQueue = DownloadQueue(
+                BlobDownloader { hash, destination, _ ->
+                    if (hash == HASH_B) {
+                        slowStarted.complete(Unit)
+                        release.await()
+                    }
+                    destination.parentFile?.mkdirs()
+                    destination.writeBytes(byteArrayOf(1, 2, 3, 4))
+                    TransferResult.Success(hash, 4)
+                },
+            ),
+            gate = MirrorGate { true },
+        )
+
+        val job = launch { live.download(live.plan()) }
+        slowStarted.await()
+        live.missing.first { list -> list.none { ref -> ref.hash == HASH_A } }
+
+        assertTrue(live.missing.value.any { ref -> ref.hash == HASH_B })
+        assertEquals(
+            storage.fileFor("Root/one.flac").absolutePath,
+            trackDao.getById("track-1")!!.filePath,
+        )
+        release.complete(Unit)
+        job.join()
+        assertTrue(live.missing.value.isEmpty())
     }
 
     @Test

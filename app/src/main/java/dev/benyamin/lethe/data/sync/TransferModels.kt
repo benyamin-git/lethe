@@ -28,6 +28,18 @@ data class ActiveTransfer(
     val bytesTotal: Long = 0L,
 )
 
+/** One blob that failed during the last upload or download pass. */
+data class TransferFailure(
+    val key: String,
+    val hash: String,
+    val kind: BlobKind,
+    val title: String,
+    val artist: String? = null,
+    val album: String? = null,
+    val trackId: String? = null,
+    val error: SyncError,
+)
+
 /** Observable state of one upload or download pass. */
 data class TransferActivity(
     val running: Boolean = false,
@@ -37,6 +49,7 @@ data class TransferActivity(
     val filesFailed: Int = 0,
     val bytesTotal: Long = 0L,
     val bytesDone: Long = 0L,
+    val failed: List<TransferFailure> = emptyList(),
 )
 
 @Serializable

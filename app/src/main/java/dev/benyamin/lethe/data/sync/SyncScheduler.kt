@@ -27,6 +27,9 @@ fun interface SyncTrigger {
      * running it as a foreground worker with a progress notification.
      */
     fun request(foreground: Boolean)
+
+    /** Cancels a running user-started sync; the next pass resumes safely. */
+    fun cancel() {}
 }
 
 /** The WorkManager surface used by [SyncScheduler], kept small for testing. */
@@ -42,6 +45,8 @@ interface SyncWorkEnqueuer {
         policy: ExistingWorkPolicy,
         request: OneTimeWorkRequest,
     ): Operation?
+
+    fun cancelNow() {}
 }
 
 @Singleton
@@ -64,6 +69,12 @@ class WorkManagerSyncEnqueuer @Inject constructor(
     ): Operation? = runCatching {
         WorkManager.getInstance(context).enqueueUniqueWork(name, policy, request)
     }.getOrNull()
+
+    override fun cancelNow() {
+        runCatching {
+            WorkManager.getInstance(context).cancelUniqueWork(SyncScheduler.NOW_WORK_NAME)
+        }
+    }
 }
 
 /** Registers a network callback while the process is alive. */
@@ -123,6 +134,10 @@ class SyncScheduler @Inject constructor(
             ExistingWorkPolicy.KEEP,
             nowRequest(foreground),
         )
+    }
+
+    fun cancelNow() {
+        enqueuer.cancelNow()
     }
 
     fun observeConnectivity() {

@@ -24,6 +24,7 @@ import dev.benyamin.lethe.data.db.dao.ConflictDao
 import dev.benyamin.lethe.data.db.dao.SyncStateDao
 import dev.benyamin.lethe.data.db.entity.ConflictEntity
 import dev.benyamin.lethe.data.db.entity.SyncStateEntity
+import dev.benyamin.lethe.data.library.ExclusionRepository
 import dev.benyamin.lethe.data.library.LibraryStorage
 import dev.benyamin.lethe.data.sync.BlobDownloader
 import dev.benyamin.lethe.data.sync.BlobUploader
@@ -33,6 +34,7 @@ import dev.benyamin.lethe.data.sync.FreeSpace
 import dev.benyamin.lethe.data.sync.HttpSyncApiFactory
 import dev.benyamin.lethe.data.sync.MirrorGate
 import dev.benyamin.lethe.data.sync.MirrorManager
+import dev.benyamin.lethe.data.sync.MirrorTrigger
 import dev.benyamin.lethe.data.sync.PendingSyncChanges
 import dev.benyamin.lethe.data.sync.ServerConfigRepository
 import dev.benyamin.lethe.data.sync.ServerUrlSelector
@@ -146,6 +148,7 @@ class SyncSetupTest {
             uploader = BlobUploader { hash, _, _ -> TransferResult.Success(hash, 0) },
         )
         val clock = Clock { 1_700_000_000_000L }
+        val mirrorTrigger = MirrorTrigger {}
         viewModel = SyncViewModel(
             configRepository = repository,
             tokenStore = tokens,
@@ -156,7 +159,16 @@ class SyncSetupTest {
             progressStore = SyncProgressStore(dataStore, json, clock),
             pendingChanges = PendingSyncChanges { flowOf(0) },
             syncTrigger = SyncTrigger { _ -> },
+            mirrorTrigger = mirrorTrigger,
             trackDao = trackDao,
+            exclusionDao = database.exclusionDao(),
+            exclusionRepository = ExclusionRepository(
+                trackDao = trackDao,
+                exclusionDao = database.exclusionDao(),
+                storage = storage,
+                mirror = mirrorTrigger,
+                clock = clock,
+            ),
             mirrorManager = mirror,
             uploadQueue = uploads,
         )

@@ -44,6 +44,13 @@ class MirrorScheduler @Inject constructor(
         enqueue(policy, ExistingWorkPolicy.REPLACE)
     }
 
+    /** Stops the current mirror pass; partial files stay resumable. */
+    fun cancel() {
+        runCatching {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        }
+    }
+
     private fun enqueue(policy: NetworkPolicy, workPolicy: ExistingWorkPolicy) {
         WorkManager.getInstance(context).enqueueUniqueWork(
             WORK_NAME,
