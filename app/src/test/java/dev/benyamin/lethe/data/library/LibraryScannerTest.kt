@@ -6,6 +6,7 @@ import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.artwork.ArtworkProcessor
 import dev.benyamin.lethe.data.artwork.ArtworkRepository
 import dev.benyamin.lethe.data.artwork.ArtworkTestStorage
+import dev.benyamin.lethe.data.db.entity.ExclusionEntity
 import dev.benyamin.lethe.data.tags.TagReader
 import dev.benyamin.lethe.data.trackEntity
 import dev.benyamin.lethe.util.Clock
@@ -26,12 +27,14 @@ class LibraryScannerTest {
 
     private lateinit var storage: ArtworkTestStorage
     private lateinit var trackDao: FakeTrackDao
+    private lateinit var exclusions: FakeExclusionDao
     private lateinit var scanner: LibraryScanner
 
     @Before
     fun setUp() {
         storage = ArtworkTestStorage(temporaryFolder.newFolder("library"))
         trackDao = FakeTrackDao()
+        exclusions = FakeExclusionDao()
         scanner = LibraryScanner(
             storage = storage,
             trackDao = trackDao,
@@ -39,7 +42,7 @@ class LibraryScannerTest {
             artworkRepository = ArtworkRepository(storage, ArtworkProcessor()),
             blobHasher = BlobHasher(),
             folderIndexer = FolderIndexer(trackDao, FakeFolderDao()),
-            exclusionDao = FakeExclusionDao(),
+            exclusionDao = exclusions,
             clock = Clock { 2_000L },
         )
     }
@@ -101,6 +104,20 @@ class LibraryScannerTest {
         }
         assertEquals(0, scanner.rescan().added)
         assertEquals(1, trackDao.storedById.size)
+    }
+
+    @Test
+    fun excludedTracksAreNotCountedAsMissing() = runBlocking {
+        val track = trackEntity(id = "excluded", filePath = "").copy(
+            relativePath = "Root/excluded.mp3",
+            blobHash = null,
+        )
+        trackDao.storedById[track.id] = track
+        exclusions.insert(ExclusionEntity(trackId = track.id, createdAt = 1_000L))
+
+        val result = scanner.rescan()
+
+        assertEquals(0, result.missing)
     }
 
     @Test

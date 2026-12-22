@@ -131,7 +131,7 @@ class LibraryScanner @Inject constructor(
         }
 
         val missing = active
-            .filter { track -> track.id !in seen && track.filePath.isNotBlank() && track.id !in excluded }
+            .filter { track -> track.id !in seen && track.filePath.isNotBlank() }
         missing.forEach { track ->
             trackDao.upsert(
                 track.copy(filePath = "", updatedAt = now, dirty = true),
