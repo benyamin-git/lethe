@@ -14,6 +14,8 @@ There is no account, no telemetry and no cloud you do not control.
   folders, from the library's folder views
 - Library views for songs, albums, artists, genres, folders, playlists,
   favourites, search and the sync server
+- Server dashboard with library and storage breakdown, missing-file filters
+  and per-file actions, live transfer controls, and a connection editor
 - Download every missing track and cover from the Server tab in one action
 - Single-track and bulk metadata editing, plus an explicit "write tags to file"
 - Full-screen reorderable queue and Now Playing as bottom-navigation tabs,
@@ -31,7 +33,7 @@ Download the latest signed universal APK from
 your device. Android 10 (API 29) or newer is required.
 
 Release assets carry the version in the filename, for example
-`Lethe-v0.5.1.apk`; each APK is published with a `.sha256` checksum and the
+`Lethe-v0.6.0.apk`; each APK is published with a `.sha256` checksum and the
 checksum also appears in the release notes. Older versions and prereleases are
 on the releases page. Current builds are signed with the permanent release key
 (`CN=Lethe Releases`). v0.1.0 to v0.1.3 used a temporary test key, so installing

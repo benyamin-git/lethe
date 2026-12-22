@@ -6,6 +6,48 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+A server dashboard and sync reliability release. Same signing key and server
+schema; no uninstall or server upgrade is needed.
+
+### Added
+
+- Server health card with a contextual primary action, active URL, live last
+  sync/check labels, manual refresh and token-rejected recovery
+- Library and storage breakdown covering server counts, library rows, files on
+  device, excluded tracks, pending local uploads, local-only/server-only tracks,
+  missing files and local/server storage, with links to Storage and Exclusions
+  plus Restore all
+- Missing-file list with search, All/Tracks/Covers/Failed filters, sorting,
+  per-row failure reasons and Download now, Exclude from device and Open album
+  actions
+- Unified activity section with Cancel sync, Pause downloads, Retry failed and
+  a completed-download summary; upload failures now keep their reason and track
+  details for retry
+- Collapsible Connection editor with unsaved-change Save/Discard bar, copy URL
+  action and active URL summary; inline blocked/error shortcuts to Network
+  settings and Storage
+
+### Changed
+
+- Server page is ordered around health and needs-attention status, live
+  activity, library/storage breakdown, missing files and connection settings
+- Sync now handles metadata both ways while Download missing starts a mirror
+  pass directly, shows required size and explains why it is disabled
+- Missing section only appears when files are actually missing; the library
+  breakdown shows a compact all-synced state otherwise
+
+### Fixed
+
+- Mirror downloads apply each finished file immediately, remove it from the
+  waiting list, refresh after cancellation or failure, serialize plan updates
+  so stale refreshes cannot restore old rows, and repair rows whose file is on
+  disk without a saved path
+- The sync empty-state message now compares against files actually on this
+  device, so excluded or not-downloaded tracks no longer show “Everything on
+  the server is on this device.”
+
 ## [0.5.1] - 2026-12-22
 
 A library and sync dashboard patch with folder moves, a Library Server tab,
