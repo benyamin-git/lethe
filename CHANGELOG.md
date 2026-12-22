@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-22
+
+A library and sync dashboard patch with folder moves, a Library Server tab,
+Download all and a fix for large mirror crashes. Same signing key and server
+schema; no uninstall or server upgrade is needed.
+
 ### Added
 
 - Library → Folders selection action to move tracks into an existing or new
