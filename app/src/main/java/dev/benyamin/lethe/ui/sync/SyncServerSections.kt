@@ -234,16 +234,16 @@ internal fun LazyListScope.syncMissingItems(
             listOfNotNull(ref.title, ref.artist, ref.album)
                 .any { value -> value.contains(text, ignoreCase = true) }
         matchesFilter && matchesQuery
-    }.let { sequence ->
+    }.toList().let { list ->
         when (sort) {
-            MissingSort.Default -> sequence.toList()
-            MissingSort.Title -> sequence.sortedWith(
+            MissingSort.Default -> list
+            MissingSort.Title -> list.sortedWith(
                 compareBy(
                     { ref -> ref.title.orEmpty().lowercase() },
                     { ref -> ref.artist.orEmpty().lowercase() },
                 ),
             )
-            MissingSort.Size -> sequence.sortedByDescending { ref -> ref.size }
+            MissingSort.Size -> list.sortedByDescending { ref -> ref.size }
         }
     }
     val showToggle = filtered.size > MISSING_PREVIEW_LIMIT
