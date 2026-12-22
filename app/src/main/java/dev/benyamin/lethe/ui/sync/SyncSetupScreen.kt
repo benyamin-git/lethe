@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import dev.benyamin.lethe.ui.components.LetheTextField
@@ -72,6 +73,61 @@ private enum class SyncDialog { None, ServerName, DeviceName, Token, Url, Insecu
 fun SyncSetupScreen(
     state: SyncSetupUiState,
     actions: SyncSetupActions,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLetheColors.current
+
+    ChromeScreen(
+        chrome = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = actions.back,
+                    modifier = Modifier.testTag("detail-back"),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_back),
+                        contentDescription = stringResource(R.string.detail_back),
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.sync_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp),
+                )
+                Box(modifier = Modifier.padding(end = 12.dp)) {
+                    SyncHeaderChip(state)
+                }
+            }
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("sync-setup-screen"),
+    ) { topInset ->
+        SyncServerContent(
+            state = state,
+            actions = actions,
+            topInset = topInset,
+        )
+    }
+}
+
+/** Shared server page body, used by the Library Server tab and onboarding route. */
+@Composable
+fun SyncServerContent(
+    state: SyncSetupUiState,
+    actions: SyncSetupActions,
+    topInset: Dp,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLetheColors.current
@@ -107,6 +163,13 @@ fun SyncSetupScreen(
         pendingNetworkAction = action
         localNetworkLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
     }
+
+    val resolvedActions = actions.copy(
+        testConnection = { withLocalNetworkAccess(actions.testConnection) },
+        save = { withLocalNetworkAccess(actions.save) },
+        syncNow = { withLocalNetworkAccess(actions.syncNow) },
+        downloadAll = { withLocalNetworkAccess(actions.downloadAll) },
+    )
 
     if (dialog == SyncDialog.ServerName) {
         SyncNameDialog(
@@ -208,43 +271,7 @@ fun SyncSetupScreen(
         )
     }
 
-    ChromeScreen(
-        chrome = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = actions.back,
-                    modifier = Modifier.testTag("detail-back"),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_back),
-                        contentDescription = stringResource(R.string.detail_back),
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.sync_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 4.dp),
-                )
-                Box(modifier = Modifier.padding(end = 12.dp)) {
-                    SyncHeaderChip(state)
-                }
-            }
-        },
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("sync-setup-screen"),
-    ) { topInset ->
+    Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -290,13 +317,14 @@ fun SyncSetupScreen(
         }
 
         if (state.configured && !state.authRevoked &&
-            (state.missing.isNotEmpty() || state.localTracks > 0 ||
+            (state.missing.isNotEmpty() || state.libraryTracks > 0 ||
                 state.status?.online == true)
         ) {
             syncMissingItems(
                 state = state,
                 expanded = missingExpanded,
                 onToggleExpanded = { missingExpanded = !missingExpanded },
+                onDownloadAll = resolvedActions.downloadAll,
             )
         }
 
@@ -425,11 +453,7 @@ fun SyncSetupScreen(
         item(key = "actions") {
             SyncActions(
                 state = state,
-                actions = actions.copy(
-                    testConnection = { withLocalNetworkAccess(actions.testConnection) },
-                    save = { withLocalNetworkAccess(actions.save) },
-                    syncNow = { withLocalNetworkAccess(actions.syncNow) },
-                ),
+                actions = resolvedActions,
             )
         }
 
@@ -445,7 +469,7 @@ fun SyncSetupScreen(
                 )
             }
         }
-    }
+        }
     }
 }
 

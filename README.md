@@ -10,8 +10,11 @@ There is no account, no telemetry and no cloud you do not control.
 
 - Offline playback of MP3, FLAC, M4A, OGG/Opus and WAV from an app-managed library
 - Add songs one at a time, in batches, or as whole folders from the library
+- Move tracks or whole folders between folders, and create new destination
+  folders, from the library's folder views
 - Library views for songs, albums, artists, genres, folders, playlists,
-  favourites and search
+  favourites, search and the sync server
+- Download every missing track and cover from the Server tab in one action
 - Single-track and bulk metadata editing, plus an explicit "write tags to file"
 - Full-screen reorderable queue and Now Playing as bottom-navigation tabs,
   with in-order and shuffle modes, a fit-to-height Now Playing page and the

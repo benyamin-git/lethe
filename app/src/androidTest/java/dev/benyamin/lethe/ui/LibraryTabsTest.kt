@@ -104,6 +104,7 @@ class LibraryTabsTest {
                 "Genres",
                 "Playlists",
                 "Folders",
+                "Server",
             ),
             LibraryTab.entries.map { tab -> tab.name },
         )
@@ -141,6 +142,9 @@ class LibraryTabsTest {
 
         selectTab(LibraryTab.Folders)
         compose.onNodeWithTag("folder-row-/music/Root").assertExists()
+
+        selectTab(LibraryTab.Server)
+        compose.onNodeWithTag("sync-screen").assertExists()
     }
 
     @Test

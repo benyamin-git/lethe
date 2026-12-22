@@ -49,16 +49,23 @@ order is in the [plan](superpowers/plans/2026-12-05-lethe.md).
   5. The library is the source of truth for metadata, playlists, listening
   history, favourites and sync state.
 - `data/library/` imports SAF folders and picked audio files (one or a batch)
-  into app-managed storage, rescans missing files and owns the exclusion list.
-  `data/tags/` reads and writes tags through the vendored TagLib JNI bridge.
+  into app-managed storage, rescans missing files, moves tracks between folders
+  and owns the exclusion list. `MoveManager` renames local files, updates the
+  track path and rebuilds the folder tree; a folder selection preserves its
+  subtree below the destination. `data/tags/` reads and writes tags through
+  the vendored TagLib JNI bridge.
 - `data/sync/` is the client: one configured server with ordered URLs, a
   Keystore-backed device token, revision-based pulls/pushes, conflict records,
   a full-mirror download queue and resumable blob transfers. The current pass
   writes its phase, file and byte counters to the `sync` DataStore so progress
   survives the app being closed; per-file upload/download activity and the
   missing-blob plan stay in memory and feed the server page's live indicators.
-  The track payload carries the favourite flag, so it follows the same revision
-  rules and appears in the conflict inbox.
+  Only the transfers holding a download permit are marked active, so a large
+  mirror does not queue hundreds of live rows. The Library Server tab exposes
+  the server dashboard, missing-file counts split into tracks and covers,
+  on-device vs total library track counts and a Download all action. The track
+  payload carries the favourite flag, so it follows the same revision rules and
+  appears in the conflict inbox.
 - `playback/` wraps Media3 ExoPlayer and a `MediaSessionService`; the queue,
   position, shuffle and repeat state survive process death. Bottom destinations
   are Library, Queue, Playing (the Now Playing page), Stats and Settings (Now

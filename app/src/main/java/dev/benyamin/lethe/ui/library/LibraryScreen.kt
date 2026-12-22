@@ -41,6 +41,9 @@ import dev.benyamin.lethe.ui.components.LetheMark
 import dev.benyamin.lethe.ui.components.SelectionBar
 import dev.benyamin.lethe.ui.components.SelectionHeaderContent
 import dev.benyamin.lethe.ui.playlist.PlaylistEditSheet
+import dev.benyamin.lethe.ui.sync.SyncServerContent
+import dev.benyamin.lethe.ui.sync.SyncSetupActions
+import dev.benyamin.lethe.ui.sync.SyncSetupUiState
 import dev.benyamin.lethe.ui.theme.LocalLetheColors
 import kotlinx.coroutines.flow.Flow
 
@@ -56,6 +59,8 @@ fun LibraryScreen(
     selectionActions: SelectionActions = SelectionActions(),
     folderMarks: Map<String, Set<String>> = emptyMap(),
     importState: ImportUiState = ImportUiState(),
+    serverState: SyncSetupUiState = SyncSetupUiState(),
+    serverActions: SyncSetupActions = SyncSetupActions(),
 ) {
     val colors = LocalLetheColors.current
     val pagedSongs = songs.collectAsLazyPagingItems()
@@ -165,6 +170,14 @@ fun LibraryScreen(
                     selectionActions = selectionActions,
                     folderMarks = folderMarks,
                 )
+                LibraryTab.Server -> SyncServerContent(
+                    state = serverState,
+                    actions = serverActions,
+                    topInset = topInset,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("library-server"),
+                )
             }
         }
     }
@@ -214,6 +227,11 @@ fun LibraryScreen(
                     onDelete = selectionActions.requestDelete,
                     onWriteTags = selectionActions.writeTags,
                     onAddToPlaylist = selectionActions.addToPlaylist,
+                    onMove = if (state.selectedTab == LibraryTab.Folders) {
+                        selectionActions.requestMove
+                    } else {
+                        null
+                    },
                 )
             }
         }

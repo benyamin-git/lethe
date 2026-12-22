@@ -1,5 +1,6 @@
 package dev.benyamin.lethe.data.library
 
+import dev.benyamin.lethe.data.FakeExclusionDao
 import dev.benyamin.lethe.data.FakeFolderDao
 import dev.benyamin.lethe.data.FakeTrackDao
 import dev.benyamin.lethe.data.artwork.ArtworkProcessor
@@ -38,6 +39,7 @@ class LibraryScannerTest {
             artworkRepository = ArtworkRepository(storage, ArtworkProcessor()),
             blobHasher = BlobHasher(),
             folderIndexer = FolderIndexer(trackDao, FakeFolderDao()),
+            exclusionDao = FakeExclusionDao(),
             clock = Clock { 2_000L },
         )
     }

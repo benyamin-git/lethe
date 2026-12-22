@@ -59,7 +59,10 @@ data class SyncSetupUiState(
     val mirrorStatus: MirrorStatus = MirrorStatus(),
     val downloads: TransferActivity = TransferActivity(),
     val uploads: TransferActivity = TransferActivity(),
+    /** Tracks with a usable file on this device. */
     val localTracks: Int = 0,
+    /** Tracks in this device's library, including ones not downloaded yet. */
+    val libraryTracks: Int = 0,
 )
 
 data class SyncStatus(
@@ -90,19 +93,20 @@ sealed interface SyncSetupError {
 }
 
 data class SyncSetupActions(
-    val back: () -> Unit,
-    val setServerName: (String) -> Unit,
-    val setDeviceName: (String) -> Unit,
-    val setToken: (String) -> Unit,
-    val addUrl: (String) -> Unit,
-    val removeUrl: (String) -> Unit,
-    val moveUrlUp: (String) -> Unit,
-    val moveUrlDown: (String) -> Unit,
-    val testConnection: () -> Unit,
-    val save: () -> Unit,
-    val confirmInsecureHttp: () -> Unit,
-    val dismissInsecureHttp: () -> Unit,
-    val syncNow: () -> Unit,
+    val back: () -> Unit = {},
+    val setServerName: (String) -> Unit = {},
+    val setDeviceName: (String) -> Unit = {},
+    val setToken: (String) -> Unit = {},
+    val addUrl: (String) -> Unit = {},
+    val removeUrl: (String) -> Unit = {},
+    val moveUrlUp: (String) -> Unit = {},
+    val moveUrlDown: (String) -> Unit = {},
+    val testConnection: () -> Unit = {},
+    val save: () -> Unit = {},
+    val confirmInsecureHttp: () -> Unit = {},
+    val dismissInsecureHttp: () -> Unit = {},
+    val syncNow: () -> Unit = {},
+    val downloadAll: () -> Unit = {},
     val openNetwork: () -> Unit = {},
     val openConflicts: () -> Unit = {},
     val openConflict: (String) -> Unit = {},
@@ -163,24 +167,30 @@ class SyncViewModel @Inject constructor(
         val downloads: TransferActivity = TransferActivity(),
         val uploads: TransferActivity = TransferActivity(),
         val localTracks: Int = 0,
+        val libraryTracks: Int = 0,
     )
 
     init {
         viewModelScope.launch { mirrorManager.refreshStatus() }
         viewModelScope.launch {
+            val trackCounts = combine(
+                trackDao.observeCount(),
+                trackDao.observeLocalCount(),
+            ) { library, local -> library to local }
             val live = combine(
                 mirrorManager.status,
                 mirrorManager.missing,
                 mirrorManager.downloads,
                 uploadQueue.transfers,
-                trackDao.observeCount(),
-            ) { mirror, missing, downloads, uploads, localTracks ->
+                trackCounts,
+            ) { mirror, missing, downloads, uploads, counts ->
                 LiveState(
                     mirror = mirror,
                     missing = missing,
                     downloads = downloads,
                     uploads = uploads,
-                    localTracks = localTracks,
+                    localTracks = counts.second,
+                    libraryTracks = counts.first,
                 )
             }
             combine(
@@ -394,6 +404,21 @@ class SyncViewModel @Inject constructor(
         syncTrigger.request(foreground = true)
     }
 
+    /**
+     * Pulls any server tracks this device does not know yet and asks the
+     * mirror to fetch every missing audio file and cover.
+     */
+    fun downloadAll() {
+        val current = _state.value
+        if (!current.configured || current.authRevoked || current.busy ||
+            current.downloads.running
+        ) {
+            return
+        }
+        _state.update { it.copy(error = null) }
+        syncTrigger.request(foreground = true)
+    }
+
     private suspend fun apply(snapshot: Snapshot) {
         httpAcknowledged = snapshot.acknowledged
         conflictCount = snapshot.conflicts.size
@@ -443,6 +468,7 @@ class SyncViewModel @Inject constructor(
                 downloads = snapshot.live.downloads,
                 uploads = snapshot.live.uploads,
                 localTracks = snapshot.live.localTracks,
+                libraryTracks = snapshot.live.libraryTracks,
             )
         }
         if (syncCompleted && !configChanged && config != null) {

@@ -86,4 +86,5 @@ private fun LibraryTab.labelRes(): Int = when (this) {
     LibraryTab.Genres -> R.string.library_tab_genres
     LibraryTab.Playlists -> R.string.library_tab_playlists
     LibraryTab.Folders -> R.string.library_tab_folders
+    LibraryTab.Server -> R.string.library_tab_server
 }

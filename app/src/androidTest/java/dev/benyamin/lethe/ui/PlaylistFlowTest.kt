@@ -6,6 +6,8 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dev.benyamin.lethe.data.db.LetheDatabase
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.library.DeleteManager
+import dev.benyamin.lethe.data.library.LibraryRepository
+import dev.benyamin.lethe.data.library.MoveManager
 import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.tags.TagRepository
 import dev.benyamin.lethe.ui.tags.BulkEditUiState
@@ -40,6 +42,12 @@ class PlaylistFlowTest {
     lateinit var deleteManager: DeleteManager
 
     @Inject
+    lateinit var moveManager: MoveManager
+
+    @Inject
+    lateinit var libraryRepository: LibraryRepository
+
+    @Inject
     lateinit var playlistRepository: PlaylistRepository
 
     @Inject
@@ -54,6 +62,8 @@ class PlaylistFlowTest {
             tagRepository = tagRepository,
             playlistRepository = playlistRepository,
             deleteManager = deleteManager,
+            moveManager = moveManager,
+            libraryRepository = libraryRepository,
             tagWriteScheduler = tagWriteScheduler,
             trackDao = database.trackDao(),
         )

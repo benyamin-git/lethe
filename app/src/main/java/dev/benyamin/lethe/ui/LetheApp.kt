@@ -28,6 +28,7 @@ import dev.benyamin.lethe.ui.dialogs.DeleteTracksDialog
 import dev.benyamin.lethe.ui.library.MergeActions
 import dev.benyamin.lethe.ui.library.MergeSheet
 import dev.benyamin.lethe.ui.library.MergeViewModel
+import dev.benyamin.lethe.ui.library.MoveTracksSheet
 import dev.benyamin.lethe.ui.library.SelectionActions
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingUiState
 import dev.benyamin.lethe.ui.nowplaying.NowPlayingViewModel
@@ -119,6 +120,7 @@ fun LetheRoot(
     val mergeViewModel: MergeViewModel = hiltViewModel()
     val mergeState by mergeViewModel.state.collectAsStateWithLifecycle()
     val playlists by bulkEditViewModel.playlists.collectAsStateWithLifecycle()
+    val moveFolders by bulkEditViewModel.moveFolders.collectAsStateWithLifecycle()
     val selectionActions = SelectionActions(
         enterSelection = bulkEditViewModel::enterSelection,
         toggle = bulkEditViewModel::toggle,
@@ -127,6 +129,7 @@ fun LetheRoot(
         editTags = bulkEditViewModel::openBulkEdit,
         writeTags = bulkEditViewModel::writeTags,
         addToPlaylist = bulkEditViewModel::openPlaylistPicker,
+        requestMove = bulkEditViewModel::openMovePicker,
         requestDelete = bulkEditViewModel::requestDelete,
         enterFolderSelection = bulkEditViewModel::enterFolderSelection,
         toggleFolder = bulkEditViewModel::toggleFolder,
@@ -224,6 +227,16 @@ fun LetheRoot(
                     onNewPlaylist = bulkEditViewModel::startCreatingPlaylist,
                     onDismiss = bulkEditViewModel::closePlaylistPicker,
                     error = bulkState.playlistError,
+                )
+            }
+            if (bulkState.movePicker) {
+                MoveTracksSheet(
+                    folders = moveFolders,
+                    trackCount = bulkState.selection.count,
+                    busy = bulkState.busy,
+                    error = bulkState.error,
+                    onMove = bulkEditViewModel::moveSelection,
+                    onDismiss = bulkEditViewModel::closeMovePicker,
                 )
             }
             if (bulkState.creatingPlaylist) {
