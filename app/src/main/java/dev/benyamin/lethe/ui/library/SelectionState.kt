@@ -37,6 +37,7 @@ data class SelectionActions(
     val editTags: () -> Unit = {},
     val writeTags: () -> Unit = {},
     val addToPlaylist: () -> Unit = {},
+    val requestMove: () -> Unit = {},
     val requestDelete: () -> Unit = {},
     val enterFolderSelection: (String) -> Unit = {},
     val toggleFolder: (String) -> Unit = {},

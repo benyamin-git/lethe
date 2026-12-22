@@ -7,7 +7,11 @@ import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.library.DeleteManager
 import dev.benyamin.lethe.data.library.DeleteResult
 import dev.benyamin.lethe.data.library.DeleteScope
+import dev.benyamin.lethe.data.library.FolderSummary
+import dev.benyamin.lethe.data.library.LibraryRepository
+import dev.benyamin.lethe.data.library.MoveManager
 import dev.benyamin.lethe.data.library.PlaylistSummary
+import dev.benyamin.lethe.data.library.normalizeMoveDestination
 import dev.benyamin.lethe.data.playlist.PlaylistRepository
 import dev.benyamin.lethe.data.tags.BulkField
 import dev.benyamin.lethe.data.tags.TagPatch
@@ -29,6 +33,8 @@ import kotlinx.coroutines.withContext
 enum class BulkEditError {
     ApplyFailed,
     DeleteFailed,
+    InvalidDestination,
+    MoveFailed,
 }
 
 data class BulkEditUiState(
@@ -41,6 +47,7 @@ data class BulkEditUiState(
     val deleteDeviceAvailable: Boolean = false,
     val playlistPicker: Boolean = false,
     val creatingPlaylist: Boolean = false,
+    val movePicker: Boolean = false,
     val duplicatePrompt: DuplicatePrompt? = null,
     val playlistError: Boolean = false,
     val busy: Boolean = false,
@@ -66,6 +73,8 @@ class BulkEditViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val playlistRepository: PlaylistRepository,
     private val deleteManager: DeleteManager,
+    private val moveManager: MoveManager,
+    private val libraryRepository: LibraryRepository,
     private val tagWriteScheduler: TagWriteScheduler,
     private val trackDao: TrackDao,
 ) : ViewModel() {
@@ -74,6 +83,13 @@ class BulkEditViewModel @Inject constructor(
     val state: StateFlow<BulkEditUiState> = mutableState.asStateFlow()
 
     val playlists: StateFlow<List<PlaylistSummary>> = playlistRepository.observeAll()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val moveFolders: StateFlow<List<FolderSummary>> = libraryRepository.allFolders()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -197,6 +213,7 @@ class BulkEditViewModel @Inject constructor(
                 deleteDeviceAvailable = false,
                 playlistPicker = false,
                 creatingPlaylist = false,
+                movePicker = false,
                 duplicatePrompt = null,
                 playlistError = false,
                 error = null,
@@ -213,11 +230,82 @@ class BulkEditViewModel @Inject constructor(
                 state.copy(
                     playlistPicker = true,
                     creatingPlaylist = false,
+                    movePicker = false,
                     duplicatePrompt = null,
                     playlistError = false,
                     editing = false,
                     confirmingDelete = false,
                 )
+            }
+        }
+    }
+
+    fun openMovePicker() {
+        mutableState.update { state ->
+            if (state.selection.count == 0) {
+                state
+            } else {
+                state.copy(
+                    movePicker = true,
+                    editing = false,
+                    confirmingDelete = false,
+                    playlistPicker = false,
+                    creatingPlaylist = false,
+                    duplicatePrompt = null,
+                    playlistError = false,
+                    error = null,
+                )
+            }
+        }
+    }
+
+    fun closeMovePicker() {
+        mutableState.update { state ->
+            state.copy(movePicker = false, error = null)
+        }
+    }
+
+    fun moveSelection(destination: String) {
+        val current = mutableState.value
+        if (current.busy || current.selection.count == 0) {
+            return
+        }
+        val normalized = normalizeMoveDestination(destination)
+        if (normalized == null) {
+            mutableState.update { state ->
+                state.copy(movePicker = true, error = BulkEditError.InvalidDestination)
+            }
+            return
+        }
+        val trackIds = current.selection.selectedIds.toList()
+        val sourceFolders = current.folderMarks
+            .filter { (_, ids) ->
+                ids.isNotEmpty() && current.selection.selectedIds.containsAll(ids)
+            }
+            .keys
+            .toList()
+        mutableState.update { state -> state.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            val result = runCatching {
+                moveManager.move(
+                    trackIds = trackIds,
+                    destinationFolder = normalized,
+                    sourceFolders = sourceFolders,
+                )
+            }
+            mutableState.update { state ->
+                val move = result.getOrNull()
+                if (move == null || move.failed > 0) {
+                    state.copy(busy = false, error = BulkEditError.MoveFailed)
+                } else {
+                    state.copy(
+                        selection = SelectionState(),
+                        folderMarks = emptyMap(),
+                        movePicker = false,
+                        busy = false,
+                        error = null,
+                    )
+                }
             }
         }
     }
@@ -354,6 +442,7 @@ class BulkEditViewModel @Inject constructor(
             state.copy(
                 editing = true,
                 confirmingDelete = false,
+                movePicker = false,
                 error = null,
                 sharedValues = emptyMap(),
             )
@@ -394,6 +483,7 @@ class BulkEditViewModel @Inject constructor(
             state.copy(
                 confirmingDelete = true,
                 editing = false,
+                movePicker = false,
                 error = null,
                 deleteTrackIds = trackIds,
                 deleteTrackCount = trackIds.size,

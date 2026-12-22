@@ -310,6 +310,51 @@ class MirrorManagerTest {
     }
 
     @Test
+    fun queuedDownloadsOnlyBecomeActiveWhenAPermitIsHeld() = runBlocking {
+        for (index in 1..3) {
+            trackDao.upsert(
+                trackEntity(id = "track-$index").copy(
+                    blobHash = index.toString().repeat(64),
+                    fileSize = 4,
+                    artworkHash = null,
+                    filePath = "",
+                    relativePath = "Root/song-$index.flac",
+                ),
+            )
+        }
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val startedCount = java.util.concurrent.atomic.AtomicInteger()
+        val cappedMirror = MirrorManager(
+            trackDao = trackDao,
+            exclusionDao = exclusions,
+            storage = storage,
+            preflight = StoragePreflight(FreeSpace { freeBytes }),
+            downloadQueue = DownloadQueue(
+                BlobDownloader { hash, destination, _ ->
+                    if (startedCount.incrementAndGet() == 2) {
+                        started.complete(Unit)
+                    }
+                    release.await()
+                    destination.parentFile?.mkdirs()
+                    destination.writeBytes(byteArrayOf(1, 2, 3, 4))
+                    TransferResult.Success(hash, 4)
+                },
+            ),
+            gate = MirrorGate { true },
+        )
+
+        val job = launch { cappedMirror.download(cappedMirror.plan()) }
+
+        started.await()
+        assertEquals(2, cappedMirror.downloads.value.active.size)
+        release.complete(Unit)
+        job.join()
+        assertTrue(cappedMirror.downloads.value.active.isEmpty())
+        assertEquals(3, cappedMirror.downloads.value.filesDone)
+    }
+
+    @Test
     fun disabledMirroringPlansNothing() = runBlocking {
         val disabled = MirrorManager(
             trackDao = trackDao,

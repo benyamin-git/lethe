@@ -71,10 +71,11 @@ of those builds requires uninstalling it once.
 - Rust: `cargo fmt`, clippy with warnings denied, no `unwrap` in request paths.
 - Android 17 (API 37) gates sockets to the local network behind the dangerous
   `ACCESS_LOCAL_NETWORK` permission. It is declared in the manifest and
-  requested in `SyncSetupScreen` before Test, Save and Sync Now and from
-  Settings → Permissions; without it any LAN server is unreachable, even over
-  HTTPS, though the same URL loads in a browser. Internet and VPN/tailnet
-  destinations are exempt.
+  requested on the server page (`SyncServerContent`, shared by the Library
+  Server tab and onboarding route) before Test, Save, Sync Now and Download all,
+  and from Settings → Permissions; without it any LAN server is unreachable,
+  even over HTTPS, though the same URL loads in a browser. Internet and
+  VPN/tailnet destinations are exempt.
 - Reordering the queue while shuffle is on must move the existing media item
   through `MediaController.moveMediaItem` and update only its shuffle position;
   rebuilding the player queue restarts the current track.

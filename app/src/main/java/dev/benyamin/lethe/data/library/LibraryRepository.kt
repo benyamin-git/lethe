@@ -91,6 +91,9 @@ class LibraryRepository @Inject constructor(
 
     fun folders(): Flow<List<FolderSummary>> = rootFolders()
 
+    fun allFolders(): Flow<List<FolderSummary>> = folderDao.observeAll()
+        .map { rows -> rows.map { it.toSummary() } }
+
     /**
      * Device-only delete for Task 2.6: drops the rows and their mirrored files,
      * then rebuilds the folder tree. Server tombstones replace this in Task 6.6.

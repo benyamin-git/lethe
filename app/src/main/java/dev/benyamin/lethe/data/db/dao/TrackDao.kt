@@ -180,6 +180,9 @@ interface TrackDao {
     @Query("SELECT COUNT(*) FROM tracks WHERE deletedAt IS NULL")
     fun observeCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM tracks WHERE deletedAt IS NULL AND filePath != ''")
+    fun observeLocalCount(): Flow<Int>
+
     @Query("SELECT COALESCE(SUM(fileSize), 0) FROM tracks WHERE deletedAt IS NULL AND filePath != ''")
     fun observeLibrarySize(): Flow<Long>
 

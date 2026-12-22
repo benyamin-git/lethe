@@ -161,6 +161,7 @@ fun FolderScreen(
                     onDelete = selectionActions.requestDelete,
                     onWriteTags = selectionActions.writeTags,
                     onAddToPlaylist = selectionActions.addToPlaylist,
+                    onMove = selectionActions.requestMove,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }

@@ -1,6 +1,7 @@
 package dev.benyamin.lethe.data.library
 
 import dev.benyamin.lethe.data.artwork.ArtworkRepository
+import dev.benyamin.lethe.data.db.dao.ExclusionDao
 import dev.benyamin.lethe.data.db.dao.TrackDao
 import dev.benyamin.lethe.data.db.entity.TrackEntity
 import dev.benyamin.lethe.data.tags.TagReader
@@ -33,6 +34,7 @@ class LibraryScanner @Inject constructor(
     private val artworkRepository: ArtworkRepository,
     private val blobHasher: BlobHasher,
     private val folderIndexer: FolderIndexer,
+    private val exclusionDao: ExclusionDao,
     private val clock: Clock,
 ) {
 
@@ -46,6 +48,7 @@ class LibraryScanner @Inject constructor(
 
     private suspend fun scan(): RescanResult {
         val active = trackDao.observeAll().first()
+        val excluded = exclusionDao.getAll().map { exclusion -> exclusion.trackId }.toSet()
         val byPath = active.associateBy { it.relativePath }.toMutableMap()
         val byHash = active
             .mapNotNull { track -> track.blobHash?.let { hash -> hash to track } }
@@ -140,7 +143,7 @@ class LibraryScanner @Inject constructor(
         return RescanResult(
             added = added,
             updated = updated,
-            missing = active.count { it.filePath.isBlank() && it.id !in seen } + missing.size,
+            missing = active.count { track -> track.id !in seen && track.id !in excluded },
         )
     }
 

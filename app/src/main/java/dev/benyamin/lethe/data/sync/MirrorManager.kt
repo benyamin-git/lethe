@@ -245,7 +245,6 @@ class MirrorManager @Inject constructor(
                 plan.missing.map { ref ->
                     async(Dispatchers.IO) {
                         val key = "${ref.kind.name}:${ref.hash}:${ref.trackId.orEmpty()}"
-                        addActive(ref, key)
                         val destination = destinationFor(ref)
                         if (destination == null) {
                             finishActive(ref, key, success = false, bytes = 0)
@@ -259,7 +258,14 @@ class MirrorManager @Inject constructor(
                             )
                         }
                         var lastPercent = -2
-                        val result = downloadQueue.download(ref, destination) { done, fileTotal ->
+                        // Mark the row active only once a concurrency permit is
+                        // held; otherwise a large mirror would queue hundreds of
+                        // "active" rows and bloat the server page.
+                        val result = downloadQueue.download(
+                            ref = ref,
+                            destination = destination,
+                            onStart = { addActive(ref, key) },
+                        ) { done, fileTotal ->
                             val percent = if (fileTotal > 0) {
                                 ((done * 100) / fileTotal).toInt().coerceIn(0, 100)
                             } else {

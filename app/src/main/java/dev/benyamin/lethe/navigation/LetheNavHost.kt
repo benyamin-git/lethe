@@ -23,6 +23,8 @@ import dev.benyamin.lethe.navigation.CONFLICT_DETAIL_ROUTE
 import dev.benyamin.lethe.navigation.CONFLICT_ID_ARG
 import dev.benyamin.lethe.navigation.FOLDER_ROUTE
 import dev.benyamin.lethe.navigation.GENRE_ROUTE
+import dev.benyamin.lethe.navigation.LIBRARY_TAB_KEY
+import dev.benyamin.lethe.navigation.LibraryTab
 import dev.benyamin.lethe.navigation.PLAYLIST_ROUTE
 import dev.benyamin.lethe.navigation.TAG_EDITOR_ROUTE
 import dev.benyamin.lethe.navigation.YEAR_REVIEW_ROUTE
@@ -96,6 +98,32 @@ import dev.benyamin.lethe.ui.tags.TagEditorScreen
 import dev.benyamin.lethe.ui.tags.TagEditorViewModel
 import kotlinx.coroutines.launch
 
+private fun syncSetupActions(
+    viewModel: SyncViewModel,
+    onOpenNetwork: () -> Unit,
+    onOpenConflicts: () -> Unit,
+    onOpenConflict: (String) -> Unit,
+    onBack: () -> Unit = {},
+): SyncSetupActions = SyncSetupActions(
+    back = onBack,
+    setServerName = viewModel::setServerName,
+    setDeviceName = viewModel::setDeviceName,
+    setToken = viewModel::setToken,
+    addUrl = viewModel::addUrl,
+    removeUrl = viewModel::removeUrl,
+    moveUrlUp = viewModel::moveUrlUp,
+    moveUrlDown = viewModel::moveUrlDown,
+    testConnection = viewModel::testConnection,
+    save = viewModel::save,
+    confirmInsecureHttp = viewModel::confirmInsecureHttp,
+    dismissInsecureHttp = viewModel::dismissInsecureHttp,
+    syncNow = viewModel::syncNow,
+    downloadAll = viewModel::downloadAll,
+    openNetwork = onOpenNetwork,
+    openConflicts = onOpenConflicts,
+    openConflict = onOpenConflict,
+)
+
 @Composable
 fun LetheNavHost(
     navController: NavHostController,
@@ -125,6 +153,8 @@ fun LetheNavHost(
             val viewModel: LibraryViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
             val importState by viewModel.importState.collectAsStateWithLifecycle()
+            val syncViewModel: SyncViewModel = hiltViewModel()
+            val syncState by syncViewModel.state.collectAsStateWithLifecycle()
 
             LibraryScreen(
                 state = state,
@@ -184,6 +214,25 @@ fun LetheNavHost(
                 selectionActions = selectionActions,
                 folderMarks = folderMarks,
                 importState = importState,
+                serverState = syncState,
+                serverActions = syncSetupActions(
+                    viewModel = syncViewModel,
+                    onOpenNetwork = {
+                        navController.navigate(Destination.NetworkSettings.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenConflicts = {
+                        navController.navigate(Destination.Conflicts.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenConflict = { id ->
+                        navController.navigate(Destination.ConflictDetail(id).route) {
+                            launchSingleTop = true
+                        }
+                    },
+                ),
             )
         }
         composable(ALBUM_ROUTE) {
@@ -391,8 +440,19 @@ fun LetheNavHost(
                         }
                     },
                     openSync = {
-                        navController.navigate(Destination.SyncSetup.route) {
-                            launchSingleTop = true
+                        val libraryEntry = runCatching {
+                            navController.getBackStackEntry(Destination.Library.route)
+                        }.getOrNull()
+                        if (libraryEntry != null) {
+                            libraryEntry.savedStateHandle[LIBRARY_TAB_KEY] = LibraryTab.Server
+                            navController.popBackStack(
+                                Destination.Library.route,
+                                inclusive = false,
+                            )
+                        } else {
+                            navController.navigate(Destination.Library.route) {
+                                launchSingleTop = true
+                            }
                         }
                     },
                     openConflicts = {
@@ -474,35 +534,24 @@ fun LetheNavHost(
 
             SyncSetupScreen(
                 state = state,
-                actions = SyncSetupActions(
-                    back = { navController.popBackStack() },
-                    setServerName = viewModel::setServerName,
-                    setDeviceName = viewModel::setDeviceName,
-                    setToken = viewModel::setToken,
-                    addUrl = viewModel::addUrl,
-                    removeUrl = viewModel::removeUrl,
-                    moveUrlUp = viewModel::moveUrlUp,
-                    moveUrlDown = viewModel::moveUrlDown,
-                    testConnection = viewModel::testConnection,
-                    save = viewModel::save,
-                    confirmInsecureHttp = viewModel::confirmInsecureHttp,
-                    dismissInsecureHttp = viewModel::dismissInsecureHttp,
-                    syncNow = viewModel::syncNow,
-                    openNetwork = {
+                actions = syncSetupActions(
+                    viewModel = viewModel,
+                    onOpenNetwork = {
                         navController.navigate(Destination.NetworkSettings.route) {
                             launchSingleTop = true
                         }
                     },
-                    openConflicts = {
+                    onOpenConflicts = {
                         navController.navigate(Destination.Conflicts.route) {
                             launchSingleTop = true
                         }
                     },
-                    openConflict = { id ->
+                    onOpenConflict = { id ->
                         navController.navigate(Destination.ConflictDetail(id).route) {
                             launchSingleTop = true
                         }
                     },
+                    onBack = { navController.popBackStack() },
                 ),
             )
         }

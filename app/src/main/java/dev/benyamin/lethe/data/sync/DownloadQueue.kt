@@ -24,11 +24,13 @@ class DownloadQueue @Inject constructor(
     suspend fun download(
         ref: BlobRef,
         destination: File,
+        onStart: () -> Unit = {},
         onProgress: (Long, Long) -> Unit,
     ): TransferResult {
         val lock = locks.computeIfAbsent(ref.hash) { Mutex() }
         return lock.withLock {
             permits.withPermit {
+                onStart()
                 downloader.download(ref.hash, destination, onProgress)
             }
         }

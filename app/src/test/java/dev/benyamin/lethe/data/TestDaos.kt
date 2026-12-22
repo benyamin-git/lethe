@@ -68,6 +68,8 @@ class FakeTrackDao(
         return flowOf(recentRecords)
     }
     override fun observeCount(): Flow<Int> = flowOf(storedById.size)
+    override fun observeLocalCount(): Flow<Int> =
+        flowOf(storedById.values.count { it.deletedAt == null && it.filePath.isNotBlank() })
     override fun observeLibrarySize(): Flow<Long> =
         flowOf(storedById.values.filter { it.filePath.isNotBlank() }.sumOf { it.fileSize })
     override suspend fun getAnyByBlobHash(hash: String): TrackEntity? =
@@ -207,7 +209,14 @@ class FakeTrackDao(
         }
     }
 
-    override suspend fun getRelativePaths(): List<String> = relativePaths
+    override suspend fun getRelativePaths(): List<String> =
+        if (storedById.isNotEmpty()) {
+            storedById.values
+                .filter { track -> track.deletedAt == null }
+                .map { track -> track.relativePath }
+        } else {
+            relativePaths
+        }
 
     override suspend fun getIdsUnderFolder(folder: String): List<String> =
         storedById.values

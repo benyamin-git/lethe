@@ -31,6 +31,7 @@ import dev.benyamin.lethe.data.sync.SyncProgressStore
 import dev.benyamin.lethe.data.stats.StatsRepository
 import dev.benyamin.lethe.data.stats.fallbackContinueAlbums
 import dev.benyamin.lethe.navigation.LibraryTab
+import dev.benyamin.lethe.navigation.LIBRARY_TAB_KEY
 import dev.benyamin.lethe.playback.PlaybackController
 import java.time.LocalTime
 import javax.inject.Inject
@@ -128,7 +129,7 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch { mirrorManager.refreshStatus() }
     }
 
-    private val selectedTab = savedStateHandle.getStateFlow(TAB_KEY, LibraryTab.Home)
+    private val selectedTab = savedStateHandle.getStateFlow(LIBRARY_TAB_KEY, LibraryTab.Home)
 
     private val _importState = MutableStateFlow(ImportUiState())
     val importState: StateFlow<ImportUiState> = _importState.asStateFlow()
@@ -229,7 +230,7 @@ class LibraryViewModel @Inject constructor(
     )
 
     fun selectTab(tab: LibraryTab) {
-        savedStateHandle[TAB_KEY] = tab
+        savedStateHandle[LIBRARY_TAB_KEY] = tab
     }
 
     fun setSongSort(sort: SongSort) {
@@ -330,7 +331,6 @@ class LibraryViewModel @Inject constructor(
     private companion object {
         const val RECENT_LIMIT = 6
         const val CONTINUE_LIMIT = 6
-        const val TAB_KEY = "library_tab"
     }
 }
 

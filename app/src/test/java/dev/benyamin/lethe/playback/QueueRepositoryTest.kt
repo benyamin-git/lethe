@@ -371,6 +371,10 @@ internal class FakeTrackDao : TrackDao {
 
     override fun observeCount(): Flow<Int> = flowOf(tracks.size)
 
+    override fun observeLocalCount(): Flow<Int> = flowOf(
+        tracks.values.count { track -> track.deletedAt == null && track.filePath.isNotBlank() },
+    )
+
     override fun observeLibrarySize(): Flow<Long> =
         flowOf(tracks.values.sumOf { it.fileSize })
 

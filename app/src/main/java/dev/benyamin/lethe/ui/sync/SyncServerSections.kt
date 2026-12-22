@@ -39,6 +39,7 @@ import dev.benyamin.lethe.data.sync.BlobKind
 import dev.benyamin.lethe.data.sync.BlobRef
 import dev.benyamin.lethe.data.sync.ConflictType
 import dev.benyamin.lethe.data.sync.ConflictUi
+import dev.benyamin.lethe.ui.components.Button
 import dev.benyamin.lethe.ui.components.ListPanel
 import dev.benyamin.lethe.ui.components.SectionHeader
 import dev.benyamin.lethe.ui.components.metaLine
@@ -184,11 +185,14 @@ internal fun LazyListScope.syncMissingItems(
     state: SyncSetupUiState,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
+    onDownloadAll: () -> Unit,
 ) {
     val missing = state.missing
     val mirror = state.mirrorStatus
     val serverTracks = state.status?.serverTracks ?: 0
     val serverPlaylists = state.status?.serverPlaylists ?: 0
+    val audioCount = missing.count { ref -> ref.kind == BlobKind.Audio }
+    val artworkCount = missing.count { ref -> ref.kind == BlobKind.Artwork }
     val showToggle = missing.size > MISSING_PREVIEW_LIMIT
     val shown = if (expanded) missing else missing.take(MISSING_PREVIEW_LIMIT)
 
@@ -219,9 +223,12 @@ internal fun LazyListScope.syncMissingItems(
     item(key = "sync-missing-summary") {
         MissingSummary(
             missingCount = missing.size,
+            audioCount = audioCount,
+            artworkCount = artworkCount,
             state = state,
             serverTracks = serverTracks,
             serverPlaylists = serverPlaylists,
+            onDownloadAll = onDownloadAll,
         )
     }
     if (missing.isEmpty()) {
@@ -263,9 +270,12 @@ internal fun LazyListScope.syncMissingItems(
 @Composable
 private fun MissingSummary(
     missingCount: Int,
+    audioCount: Int,
+    artworkCount: Int,
     state: SyncSetupUiState,
     serverTracks: Int,
     serverPlaylists: Int,
+    onDownloadAll: () -> Unit,
 ) {
     val colors = LocalLetheColors.current
     val mirror = state.mirrorStatus
@@ -287,21 +297,59 @@ private fun MissingSummary(
                 modifier = Modifier.testTag("sync-missing-blocked"),
             )
         } else if (missingCount > 0) {
+            val audioLabel = pluralStringResource(
+                R.plurals.sync_missing_audio_count,
+                audioCount,
+                audioCount,
+            )
+            val artworkLabel = pluralStringResource(
+                R.plurals.sync_missing_artwork_count,
+                artworkCount,
+                artworkCount,
+            )
+            val summary = if (mirror.bytesNeeded > 0) {
+                val size = FileSize.format(mirror.bytesNeeded)
+                when {
+                    audioCount > 0 && artworkCount > 0 -> stringResource(
+                        R.string.sync_missing_summary_both,
+                        audioLabel,
+                        artworkLabel,
+                        size,
+                    )
+                    audioCount > 0 -> pluralStringResource(
+                        R.plurals.sync_missing_audio_summary,
+                        audioCount,
+                        audioCount,
+                        size,
+                    )
+                    else -> pluralStringResource(
+                        R.plurals.sync_missing_artwork_summary,
+                        artworkCount,
+                        artworkCount,
+                        size,
+                    )
+                }
+            } else {
+                when {
+                    audioCount > 0 && artworkCount > 0 -> stringResource(
+                        R.string.sync_missing_summary_both_no_size,
+                        audioLabel,
+                        artworkLabel,
+                    )
+                    audioCount > 0 -> pluralStringResource(
+                        R.plurals.sync_missing_audio_summary_no_size,
+                        audioCount,
+                        audioCount,
+                    )
+                    else -> pluralStringResource(
+                        R.plurals.sync_missing_artwork_summary_no_size,
+                        artworkCount,
+                        artworkCount,
+                    )
+                }
+            }
             Text(
-                text = if (mirror.bytesNeeded > 0) {
-                    pluralStringResource(
-                        R.plurals.sync_missing_summary,
-                        missingCount,
-                        missingCount,
-                        FileSize.format(mirror.bytesNeeded),
-                    )
-                } else {
-                    pluralStringResource(
-                        R.plurals.sync_missing_summary_no_size,
-                        missingCount,
-                        missingCount,
-                    )
-                },
+                text = summary,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 modifier = Modifier.testTag("sync-missing-summary-text"),
@@ -327,8 +375,8 @@ private fun MissingSummary(
                 modifier = Modifier.testTag("sync-missing-comparison"),
             )
         }
-        if (serverTracks > state.localTracks) {
-            val notLocal = serverTracks - state.localTracks
+        if (serverTracks > state.libraryTracks) {
+            val notLocal = serverTracks - state.libraryTracks
             Text(
                 text = pluralStringResource(
                     R.plurals.sync_missing_pull_hint,
@@ -340,7 +388,7 @@ private fun MissingSummary(
                 modifier = Modifier.testTag("sync-missing-pull-hint"),
             )
         }
-        if (missingCount == 0 && serverTracks <= state.localTracks &&
+        if (missingCount == 0 && serverTracks <= state.libraryTracks &&
             (state.status?.online == true || serverTracks > 0 || serverPlaylists > 0)
         ) {
             Text(
@@ -349,6 +397,27 @@ private fun MissingSummary(
                 color = colors.textSecondary,
                 modifier = Modifier.testTag("sync-missing-empty"),
             )
+        }
+        if (state.configured && !state.authRevoked &&
+            (missingCount > 0 || serverTracks > state.libraryTracks)
+        ) {
+            Button(
+                onClick = onDownloadAll,
+                enabled = !state.busy && !state.downloads.running && !mirror.lowStorage,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .heightIn(min = 48.dp)
+                    .testTag("sync-download-all"),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_download),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.sync_download_all))
+            }
         }
     }
 }

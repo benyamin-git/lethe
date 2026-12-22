@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Library → Folders selection action to move tracks into an existing or new
+  folder, moving a selected folder subtree intact and updating the library
+  folder tree; moved rows sync their new path
+- Library → Server tab replacing the separate Settings server page entry, with
+  a Download all from server action that pulls metadata and mirrors every
+  missing track and cover
+
+### Changed
+
+- Server page counts now separate tracks actually on this device from library
+  rows, and missing files are split into tracks and covers, so server totals,
+  rescan missing counts and device counts agree
+
+### Fixed
+
+- Large mirror downloads no longer mark every queued blob active at once,
+  which could blow up the server page's per-file activity list and crash the
+  app; rescan also ignores server-only excluded tracks when counting missing
+  files
+
 ## [0.5.0] - 2026-12-21
 
 A library and metadata-editing pass with the latest ClyTrade-matched glass
